@@ -1,0 +1,136 @@
+import { Node, sys } from 'cc';
+import { storage } from './StorageService';
+import { MockAdProvider } from '../modals/MockAdModal';
+import { AdMobProvider } from './AdMobProvider';
+
+/**
+ * Ads (Core only – games never touch an ad SDK; they ask through GameHost).
+ *
+ * Rules (user 2026-12-05, see CORE-FLOWS.md section 6 + 8):
+ * - Interstitial: ONE ad every time the player enters a game from the street (tap a stall / "Play now" after an unlock),
+ *   shown before the loading screen. Never on "Play again" / "Back to map", never in the middle of a round.
+ *   Skipped for: the 20-minute ad-free time, trial rounds, and when no ad could be loaded (the game opens right away).
+ *   No free entries for new players (user removed that rule 2026-12-05): the very first entry already shows an ad.
+ * - Rewarded: try a locked game once (max TRIALS_PER_DAY per game per day, reset 00:00 Vietnam time, counted on the device)
+ *   and the Settings card "20 minutes without ads".
+ *
+ * The actual ad network sits behind AdProvider: AdMobProvider on the iPhone build (native bridge, step 2, 2026-12-05),
+ * MockAdProvider ("TEST AD" card) in the browser Preview.
+ */
+export type RewardResult = 'rewarded' | 'skipped' | 'failed';
+/** Which rewarded ad unit: try a locked game / Settings "20 minutes without ads". */
+export type RewardPlacement = 'trial' | 'noAds';
+
+export interface AdProvider {
+    readonly name: string;
+    /** Start the ad SDK (consent + tracking prompts, preload). Called once after the splash starts. */
+    init?(): void;
+    /** Show a full-screen ad; `done(shown)` is called once when it is closed (or could not be shown). */
+    showInterstitial(done: (shown: boolean) => void): void;
+    /** Show a rewarded ad; `done` is called once: watched to the end / closed early / not available. */
+    showRewarded(placement: RewardPlacement, done: (r: RewardResult) => void): void;
+}
+
+/** DEV (Preview): 'normal' | 'fail' (no ad available) | 'off' (ads never shown). Set by ?ads=… in MapScreen. */
+export type AdsDevMode = 'normal' | 'fail' | 'off';
+
+export const NO_ADS_MINUTES = 20;
+export const TRIALS_PER_DAY = 5;
+
+const K_NO_ADS_UNTIL = 'ads.noAdsUntil';
+const K_TRIALS = 'ads.trials';
+
+interface TrialLog { day: string; counts: Record<string, number>; }
+
+/** Day key in Vietnam time (UTC+7, no daylight saving) – the trial counter resets at 00:00 VN. No Intl (native has no ICU). */
+function vnDay(now = Date.now()): string {
+    const d = new Date(now + 7 * 3600 * 1000);
+    return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
+}
+
+export class AdsService {
+    private host: Node | null = null;
+    private provider: AdProvider;
+    private showing = false;
+    devMode: AdsDevMode = 'normal';
+
+    constructor() {
+        this.provider = sys.isNative && sys.os === sys.OS.IOS && AdMobProvider.available()
+            ? new AdMobProvider()
+            : new MockAdProvider(() => this.host, () => this.devMode === 'fail');
+    }
+
+    /** Call once at app start (MapScreen.start): starts AdMob on the iPhone (consent + tracking prompts, preload). */
+    init(): void { this.provider.init?.(); }
+
+    /** Node the simulated ads are drawn on (MapScreen's Top layer, above the running game). */
+    setHost(node: Node): void { this.host = node; }
+
+    get isShowing(): boolean { return this.showing; }
+
+    // ------------------------------------------------------------ interstitial when entering a game
+
+    /** Call when the player enters a game from the street (not a trial). Shows an ad if the rules allow, then `done()`. */
+    beforeGame(done: () => void): void {
+        if (this.noAdsActive() || this.devMode === 'off' || this.showing) { done(); return; }
+        this.showing = true;
+        let called = false;
+        this.provider.showInterstitial((shown) => {
+            if (called) return;
+            called = true;
+            this.showing = false;
+            console.log(`[Ads] interstitial ${shown ? 'shown' : 'not available'} (${this.provider.name})`);
+            done();
+        });
+    }
+
+    // ------------------------------------------------------------ rewarded
+
+    showRewarded(placement: RewardPlacement, done: (r: RewardResult) => void): void {
+        if (this.showing) return;
+        if (this.devMode === 'off') { done('rewarded'); return; }
+        this.showing = true;
+        let called = false;
+        this.provider.showRewarded(placement, (r) => {
+            if (called) return;
+            called = true;
+            this.showing = false;
+            console.log(`[Ads] rewarded: ${r} (${this.provider.name})`);
+            done(r);
+        });
+    }
+
+    // ------------------------------------------------------------ 20 minutes without ads
+
+    noAdsActive(): boolean { return this.noAdsLeftMs() > 0; }
+
+    noAdsLeftMs(): number { return Math.max(0, storage.get<number>(K_NO_ADS_UNTIL, 0) - Date.now()); }
+
+    /** After a rewarded ad in Settings: 20 minutes from now. */
+    grantNoAds(): void { storage.set(K_NO_ADS_UNTIL, Date.now() + NO_ADS_MINUTES * 60 * 1000); }
+
+    // ------------------------------------------------------------ trial rounds of locked games
+
+    private trialLog(): TrialLog {
+        const log = storage.get<TrialLog>(K_TRIALS, { day: '', counts: {} });
+        return log.day === vnDay() ? log : { day: vnDay(), counts: {} };
+    }
+
+    trialsLeft(gameId: string): number { return Math.max(0, TRIALS_PER_DAY - (this.trialLog().counts[gameId] ?? 0)); }
+
+    /** Count one trial round (call after the rewarded ad was watched). */
+    useTrial(gameId: string): void {
+        const log = this.trialLog();
+        log.counts[gameId] = (log.counts[gameId] ?? 0) + 1;
+        storage.set(K_TRIALS, log);
+    }
+
+    /** DEV ?ads=reset: forget trial counts and ad-free time. */
+    devReset(): void {
+        storage.remove('ads.entries');      // old counter (new-player free entries, removed 2026-12-05)
+        storage.remove(K_NO_ADS_UNTIL);
+        storage.remove(K_TRIALS);
+    }
+}
+
+export const ads = new AdsService();

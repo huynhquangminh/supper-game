@@ -1,0 +1,142 @@
+import type { Lang } from '../services/I18nService';
+
+/**
+ * Game catalog: everything Core must know about a game WITHOUT loading its bundle
+ * (map node, colors, unlock rule...). Adding a game = adding one entry here + its bundle.
+ *
+ * Unlock rules — 3 business phases (user, 2026-11-22), switch with UNLOCK_PHASE below:
+ * - 'dev'    (phase 1, development): every game unlocks at DEV_UNLOCK_SCORE (10) points in the previous game.
+ * - 'launch' (phase 2, App Store release): per-game score written in each entry's `unlock` (score only, no top %).
+ * - 'top'    (phase 3, stable player base ~200 players): per-game score OR top X% of the 3-day leaderboard.
+ *   The exact top rule is decided later by the user.
+ * Game 1 is always open in every phase. Entries keep their planned rule; `GAME_CATALOG` exposes the effective one.
+ */
+export type UnlockPhase = 'dev' | 'launch' | 'top';
+/** 'launch' since 2026-12-05 (user: test the real per-game scores; the top-% rule is on hold). */
+export const UNLOCK_PHASE: UnlockPhase = 'launch';
+export const DEV_UNLOCK_SCORE = 10;
+/**
+ * Leaderboards (S3 per-game boards) exist only after phase 1 (user, 2026-11-24). In phase 'dev' the S3 page
+ * only lists each game with the player's own best score, and the games cannot be opened.
+ */
+/** Off until the backend exists (user 2026-12-05: phase 'launch' for the unlock scores, but no leaderboard yet). */
+export const LEADERBOARD_ENABLED: boolean = false;
+
+export type Orientation = 'portrait' | 'landscape';
+
+export type UnlockRule =
+    | { kind: 'always' }
+    | { kind: 'score'; fromGameId: string; minScore: number }
+    | { kind: 'scoreOrTopPercent'; fromGameId: string; minScore: number; topPercent: number };
+
+export interface GameEntry {
+    /** Stable id, also the bundle folder name and i18n namespace (e.g. "game-01"). */
+    id: string;
+    /** Position on the map, 1 = first game. */
+    order: number;
+    /** Asset Bundle name (folder assets/games/<bundle>). */
+    bundle: string;
+    /** Display name per language (official names announced later). */
+    name: Record<Lang, string>;
+    /** Main color of the game's region on the map / loading screen (hex). */
+    color: string;
+    orientation: Orientation;
+    unlock: UnlockRule;
+    /** Icon in Core's resources bundle (e.g. 'catalog/game-01/icon' = assets/resources/catalog/game-01/icon.png). Shown on the map node; no icon = order number. */
+    icon?: string;
+    /** TRUE while the entry is only sample data for building Core (no real bundle yet). */
+    placeholder?: boolean;
+    /** "Coming soon" stall added automatically after the last real game: never unlocks, cannot be played. */
+    comingSoon?: boolean;
+    /** Cover (3:2 PNG, e.g. 'catalog/game-01/cover'), shown on the loading screen S5 and locked-game modal M4. No cover = striped placeholder. */
+    cover?: string;
+}
+
+// Sample data so the map can show every state (open / locked / under clouds).
+// Until a real game exists, every entry plays the demo bundle (game-00-demo); scores are still saved per id.
+// Replace each entry when the real game is built.
+/** Unlock scores (minScore) chosen by the user 2026-12-05 (table in the chat, to be checked by play-testing). */
+const ENTRIES: GameEntry[] = [
+    { id: 'game-01', order: 1, bundle: 'game-01',      name: { vi: 'Bird Jump', en: 'Bird Jump' }, color: '#F0A955', orientation: 'portrait',  unlock: { kind: 'always' }, icon: 'catalog/game-01/icon', cover: 'catalog/game-01/cover' },
+    { id: 'game-02', order: 2, bundle: 'game-02',      name: { vi: 'ColorFind', en: 'ColorFind' }, color: '#C8372D', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-01', minScore: 30 }, icon: 'catalog/game-02/icon', cover: 'catalog/game-02/cover' },
+    { id: 'game-03', order: 3, bundle: 'game-03',      name: { vi: 'Ball Jump', en: 'Ball Jump' }, color: '#3D7BFF', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-02', minScore: 40 }, icon: 'catalog/game-03/icon', cover: 'catalog/game-03/cover' },
+    { id: 'game-04', order: 4, bundle: 'game-04',      name: { vi: 'Tí Rơi Tháp', en: 'Tower Drop' }, color: '#2BA39A', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-03', minScore: 40, topPercent: 10 }, icon: 'catalog/game-04/icon', cover: 'catalog/game-04/cover' },
+    { id: 'game-05', order: 5, bundle: 'game-05',      name: { vi: 'Xe Đôi', en: 'Xe Đôi' } /* official name (user 2026-12-04), was the temporary "2Car" */, color: '#2BC4E8', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-04', minScore: 90, topPercent: 10 }, icon: 'catalog/game-05/icon', cover: 'catalog/game-05/cover' },
+    { id: 'game-06', order: 6, bundle: 'game-06',      name: { vi: 'Ball Color', en: 'Ball Color' }, color: '#FF4D8D', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-05', minScore: 75, topPercent: 10 }, icon: 'catalog/game-06/icon', cover: 'catalog/game-06/cover' /* art polished 2026-12-04 (user: keep the provisional layout) */ },
+    { id: 'game-07', order: 7, bundle: 'game-07',      name: { vi: 'Trượt Tranh', en: 'Tile Slide' } /* temporary name (user 2026-11-24) */, color: '#F7743B', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-06', minScore: 40 /* user 2026-12-05, was 55 */, topPercent: 10 }, icon: 'catalog/game-07/icon', cover: 'catalog/game-07/cover' },
+    { id: 'game-08', order: 8, bundle: 'game-08',      name: { vi: 'Lăn Bi', en: 'Tilt Maze' } /* temporary name (user 2026-11-24) */, color: '#FF7A59', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-07', minScore: 60, topPercent: 10 }, icon: 'catalog/game-08/icon', cover: 'catalog/game-08/cover' },
+    { id: 'game-09', order: 9, bundle: 'game-09',      name: { vi: 'Né Gai', en: 'Spike Dodge' } /* temporary name (user 2026-11-24) */, color: '#E3262B', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-08', minScore: 100, topPercent: 10 }, icon: 'catalog/game-09/icon', cover: 'catalog/game-09/cover' },
+    { id: 'game-10', order: 10, bundle: 'game-10',     name: { vi: 'Bắn Thiên Hà', en: 'Galaxy Shooter' } /* temporary name (user 2026-11-24) */, color: '#7B5CFF', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-09', minScore: 80, topPercent: 10 }, icon: 'catalog/game-10/icon', cover: 'catalog/game-10/cover' },
+    { id: 'game-11', order: 11, bundle: 'game-11',     name: { vi: 'Lái Xee', en: 'Lái Xee' } /* name chosen by the user 2026-11-26 */, color: '#C4553A', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-10', minScore: 300, topPercent: 10 }, icon: 'catalog/game-11/icon', cover: 'catalog/game-11/cover' },
+    { id: 'game-12', order: 12, bundle: 'game-12',     name: { vi: 'Làm Toán', en: 'Quick Math' } /* name chosen by the user 2026-11-28 */, color: '#2F5BD3', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-11', minScore: 150, topPercent: 10 }, icon: 'catalog/game-12/icon', cover: 'catalog/game-12/cover' },
+    { id: 'game-13', order: 13, bundle: 'game-13',     name: { vi: 'Đu Dây', en: 'Rope Swing' } /* VI name chosen by the user 2026-11-28, EN temporary */, color: '#D9922E', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-12', minScore: 150, topPercent: 10 }, icon: 'catalog/game-13/icon', cover: 'catalog/game-13/cover' },
+    { id: 'game-14', order: 14, bundle: 'game-14',     name: { vi: 'Môtô', en: 'Moto' } /* renamed by the user 2026-11-29 (was Leo Núi / Peak Rider) */, color: '#3FA34D', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-13', minScore: 40, topPercent: 10 }, icon: 'catalog/game-14/icon', cover: 'catalog/game-14/cover' },
+    { id: 'game-15', order: 15, bundle: 'game-15',     name: { vi: 'Rượt Đuổi', en: 'Getaway' } /* VI name chosen by the user 2026-12-01, EN temporary */, color: '#FF9F1C', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-14', minScore: 150, topPercent: 10 }, icon: 'catalog/game-15/icon', cover: 'catalog/game-15/cover' },
+];
+
+/** Applies UNLOCK_PHASE to a planned rule. */
+function effectiveUnlock(rule: UnlockRule, phase: UnlockPhase): UnlockRule {
+    if (rule.kind === 'always') return rule;
+    if (phase === 'dev') return { kind: 'score', fromGameId: rule.fromGameId, minScore: DEV_UNLOCK_SCORE };
+    if (phase === 'launch') return { kind: 'score', fromGameId: rule.fromGameId, minScore: rule.minScore };
+    return rule;
+}
+
+/**
+ * "Coming soon" stalls after the last real game (user, 2026-11-24): the map / street always shows
+ * 1–2 locked games ahead and clouds that recede, even when the player has reached the last real game.
+ * They never unlock. A new real game simply takes the place of the first one.
+ */
+export const COMING_SOON_COUNT = 4;
+const SOON_COLORS = ['#B197FC', '#FFA94D', '#38D9A9', '#748FFC'];
+
+function comingSoonEntries(real: readonly GameEntry[]): GameEntry[] {
+    const out: GameEntry[] = [];
+    let prev = real[real.length - 1];
+    for (let k = 0; k < COMING_SOON_COUNT; k++) {
+        const order = real.length + k + 1;
+        const e: GameEntry = {
+            id: `soon-${String(order).padStart(2, '0')}`, order, bundle: '',
+            name: { vi: `Game ${order}`, en: `Game ${order}` },
+            color: SOON_COLORS[k % SOON_COLORS.length], orientation: 'portrait',
+            unlock: { kind: 'score', fromGameId: prev.id, minScore: DEV_UNLOCK_SCORE },
+            comingSoon: true,
+        };
+        out.push(e);
+        prev = e;
+    }
+    return out;
+}
+
+const REAL_GAMES: GameEntry[] = [...ENTRIES]
+    .sort((a, b) => a.order - b.order)
+    .map((g) => ({ ...g, unlock: effectiveUnlock(g.unlock, UNLOCK_PHASE) }));
+
+/** All games, sorted by map order, with the unlock rule of the current phase, then the "coming soon" stalls. */
+export const GAME_CATALOG: readonly GameEntry[] = [...REAL_GAMES, ...comingSoonEntries(REAL_GAMES)];
+
+/** Number of real (playable) games. */
+export const PLAYABLE_COUNT = REAL_GAMES.length;
+
+export function getGame(id: string): GameEntry | undefined {
+    return GAME_CATALOG.find((g) => g.id === id);
+}
+
+/** Checks the catalog for mistakes; returns a list of problems (empty = OK). */
+export function validateCatalog(list: readonly GameEntry[] = GAME_CATALOG): string[] {
+    const problems: string[] = [];
+    const ids = new Set<string>();
+    list.forEach((g, i) => {
+        if (ids.has(g.id)) problems.push(`Duplicate id "${g.id}"`);
+        ids.add(g.id);
+        if (g.order !== i + 1) problems.push(`"${g.id}": order should be ${i + 1}, got ${g.order}`);
+        if (!/^#[0-9A-Fa-f]{6}$/.test(g.color)) problems.push(`"${g.id}": color must be #RRGGBB`);
+        if (i === 0 && g.unlock.kind !== 'always') problems.push(`First game must be "always" open`);
+        if (g.unlock.kind !== 'always') {
+            const from = g.unlock.fromGameId;
+            const prev = list[i - 1];
+            if (!prev || prev.id !== from) problems.push(`"${g.id}": unlock must depend on the previous game ("${prev?.id}"), got "${from}"`);
+        }
+    });
+    return problems;
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "peach",
+    "vi": "Cam đào",
+    "en": "Peach",
+    "frame": "#F0A955",
+    "field": "#F9D9A9",
+    "circle": "#FDF2E2",
+    "digit": "#6B5B4B"
+  },
+  {
+    "id": "sky",
+    "vi": "Xanh trời",
+    "en": "Sky",
+    "frame": "#BFC6D1",
+    "field": "#9DB4D6",
+    "circle": "#E3EAF4",
+    "digit": "#5C6370"
+  },
+  {
+    "id": "mint",
+    "vi": "Bạc hà",
+    "en": "Mint",
+    "frame": "#6CC4A1",
+    "field": "#BDE8D3",
+    "circle": "#EEF9F3",
+    "digit": "#3F6B5A"
+  },
+  {
+    "id": "lavender",
+    "vi": "Oải hương",
+    "en": "Lavender",
+    "frame": "#A88BD8",
+    "field": "#D9CBF1",
+    "circle": "#F4EFFC",
+    "digit": "#5B4A7A"
+  },
+  {
+    "id": "rose",
+    "vi": "Hồng",
+    "en": "Rose",
+    "frame": "#F28CA8",
+    "field": "#FBD0DC",
+    "circle": "#FEF1F5",
+    "digit": "#7A4A57"
+  },
+  {
+    "id": "lemon",
+    "vi": "Vàng chanh",
+    "en": "Lemon",
+    "frame": "#E3C84B",
+    "field": "#F6EBB0",
+    "circle": "#FDFAEA",
+    "digit": "#6E6332"
+  },
+  {
+    "id": "lagoon",
+    "vi": "Ngọc lam",
+    "en": "Lagoon",
+    "frame": "#4FB6C9",
+    "field": "#B4E2EA",
+    "circle": "#ECF8FA",
+    "digit": "#33636D"
+  },
+  {
+    "id": "night",
+    "vi": "Đêm",
+    "en": "Night",
+    "frame": "#2E3350",
+    "field": "#4A5280",
+    "circle": "#6A73A8",
+    "digit": "#E8EBFF"
+  }
+]

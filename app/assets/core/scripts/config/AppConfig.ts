@@ -1,0 +1,12 @@
+/** App-wide constants. Bump APP_VERSION / APP_BUILD for every store release. */
+export const APP_VERSION = '0.1.0';
+export const APP_BUILD = 1;
+
+/**
+ * ⚠️ RELEASE CHECK (user, 2026-11-24): set to FALSE before building the version for real players
+ * (App Store release / public TestFlight). See RELEASE-CHECKLIST.md at the project root.
+ * true  = Settings shows the "Developer mode" switch; when the switch is on the player cannot lose
+ *         in any game, to test every level on a real device.
+ * false = switch hidden and developer mode forced off (even if it was saved as on).
+ */
+export const DEV_TOOLS_ENABLED: boolean = true;

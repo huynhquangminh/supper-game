@@ -1,0 +1,20 @@
+# Cocos Creator tự sinh (không commit)
+app/library/
+app/temp/
+app/build/
+app/local/
+app/profiles/
+app/node_modules/
+
+# Công cụ tải về (cloudflared...)
+tools/bin/
+
+# Python / hệ thống
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

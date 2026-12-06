@@ -1,0 +1,1 @@
+GoogleMobileAds iOS SDK 13.13.0 (googlemobileadssdkios.zip), copied 2026-12-05. Static xcframeworks.

@@ -1,0 +1,27 @@
+{
+  "platform": "ios",
+  "name": "XomGem",
+  "outputName": "ios",
+  "debug": true,
+  "startScene": "afa1f441-e75e-42f0-a809-cf9c6f38ba83",
+  "packages": {
+    "ios": {
+      "packageName": "com.minhhuynh.xomgem.dev",
+      "orientation": {
+        "portrait": true,
+        "landscapeLeft": false,
+        "landscapeRight": false
+      },
+      "renderBackEnd": {
+        "metal": true
+      },
+      "skipUpdateXcodeProject": false,
+      "targetVersion": "15.0",
+      "osTarget": {
+        "iphoneos": true,
+        "simulator": false
+      },
+      "developerTeam": "472DH7APG8"
+    }
+  }
+}
