@@ -29,6 +29,10 @@ export interface AdProvider {
     showInterstitial(done: (shown: boolean) => void): void;
     /** Show a rewarded ad; `done` is called once: watched to the end / closed early / not available. */
     showRewarded(placement: RewardPlacement, done: (r: RewardResult) => void): void;
+    /** EU/UK (UMP): true when the player must be able to reopen the consent choices from Settings. */
+    privacyOptionsRequired?(): boolean;
+    /** Open Google's privacy options form; `done(ok)` when it is closed (false = could not be shown). */
+    showPrivacyOptions?(done: (ok: boolean) => void): void;
 }
 
 /** DEV (Preview): 'normal' | 'fail' (no ad available) | 'off' (ads never shown). Set by ?ads=… in MapScreen. */
@@ -53,6 +57,8 @@ export class AdsService {
     private provider: AdProvider;
     private showing = false;
     devMode: AdsDevMode = 'normal';
+    /** DEV ?ads=privacy: show the "Ad privacy options" Settings row in the Preview. */
+    devPrivacy = false;
 
     constructor() {
         this.provider = sys.isNative && sys.os === sys.OS.IOS && AdMobProvider.available()
@@ -98,6 +104,17 @@ export class AdsService {
             console.log(`[Ads] rewarded: ${r} (${this.provider.name})`);
             done(r);
         });
+    }
+
+    // ------------------------------------------------------------ privacy options (EU / UK, 2026-12-06)
+
+    /** Settings shows the "Ad privacy options" row only when Google says it is required (players in the EEA / UK). */
+    privacyOptionsRequired(): boolean { return this.devPrivacy || !!this.provider.privacyOptionsRequired?.(); }
+
+    /** Open the consent choices again; `done(ok)` – false = no form (Preview / error). */
+    showPrivacyOptions(done: (ok: boolean) => void): void {
+        if (!this.provider.showPrivacyOptions) { done(false); return; }
+        this.provider.showPrivacyOptions(done);
     }
 
     // ------------------------------------------------------------ 20 minutes without ads

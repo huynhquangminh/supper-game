@@ -41,6 +41,8 @@ export const CORE_STRINGS_EN: Record<CoreStringKey, string> = {
     'settings.saveProgress': 'Save progress',
     'settings.notLinked': 'Not linked to Apple / Google',
     'settings.privacy': 'Privacy policy',
+    'settings.adPrivacy': 'Ad privacy options',
+    'settings.adPrivacySub': 'Change your consent choices',
     'settings.deleteAccount': 'Delete data',
     'settings.devMode': 'Developer mode',
     'settings.devModeSub': "All games open, can't lose",
@@ -157,6 +159,7 @@ export const CORE_STRINGS_EN: Record<CoreStringKey, string> = {
     'settings.sfx': 'Sound effects',
     'toast.needNetwork': 'Internet connection needed',
     'toast.noAd': 'No ad available, try again later',
+    'toast.privacyFail': "Couldn't open it, try again later",
     'toast.comingSoon': 'This game unlocks soon',
     'toast.serverError': 'Something went wrong, try again later',
     // ads (2026-12-05)

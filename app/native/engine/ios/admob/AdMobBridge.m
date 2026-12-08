@@ -53,6 +53,9 @@ static AdMobBridge *shared = nil;
     [w addScriptEventListener:@"admob.showRewarded" listener:^(NSString *arg) {
         dispatch_async(dispatch_get_main_queue(), ^{ [shared showRewarded:arg]; });
     }];
+    [w addScriptEventListener:@"admob.showPrivacyOptions" listener:^(NSString *arg) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [shared showPrivacyOptions]; });
+    }];
 }
 
 #pragma mark - events to JS
@@ -84,6 +87,7 @@ static AdMobBridge *shared = nil;
             [UMPConsentForm loadAndPresentIfRequiredFromViewController:self.root
                 completionHandler:^(NSError *_Nullable formError) {
                     if (formError) [self log:[NSString stringWithFormat:@"consent form error: %@", formError.localizedDescription]];
+                    [self sendPrivacyStatus];
                     [self askTrackingThenStart];
                 }];
         }];
@@ -119,7 +123,29 @@ static AdMobBridge *shared = nil;
     if (self.started || !self.initRequested) return;
     UMPRequestParameters *params = [[UMPRequestParameters alloc] init];
     [UMPConsentInformation.sharedInstance requestConsentInfoUpdateWithParameters:params
-        completionHandler:^(NSError *_Nullable error) { [self startAds]; }];
+        completionHandler:^(NSError *_Nullable error) { [self sendPrivacyStatus]; [self startAds]; }];
+}
+
+#pragma mark - privacy options (EU / UK: Settings row "Ad privacy options", 2026-12-06)
+
+/** Tell JS whether the Settings row must be shown: "required" (EEA/UK user) | "notRequired" | "unknown". */
+- (void)sendPrivacyStatus {
+    UMPPrivacyOptionsRequirementStatus st = UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus;
+    [self send:@"admob.privacy" arg:st == UMPPrivacyOptionsRequirementStatusRequired ? @"required"
+                                  : st == UMPPrivacyOptionsRequirementStatusNotRequired ? @"notRequired" : @"unknown"];
+}
+
+/** Settings row tapped: show Google's privacy options form, then answer "admob.privacyDone" ("" or an error text). */
+- (void)showPrivacyOptions {
+    [UMPConsentForm presentPrivacyOptionsFormFromViewController:self.root
+        completionHandler:^(NSError *_Nullable error) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (error) [self log:[NSString stringWithFormat:@"privacy options error: %@", error.localizedDescription]];
+                [self send:@"admob.privacyDone" arg:error ? error.localizedDescription : @""];
+                [self sendPrivacyStatus];
+                [self startAds];   // consent may have just been given (no-op when already started / still not allowed)
+            });
+        }];
 }
 
 #pragma mark - loading

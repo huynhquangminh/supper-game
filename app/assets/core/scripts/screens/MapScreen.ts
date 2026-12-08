@@ -148,6 +148,7 @@ export class MapScreen extends Component {
      *   ?play=3        unlock games 1..3 and open game 3 right after the splash
      *   ?figure=A / ?figure=C / ?figure=random   street figure style (random = draw again)
      *   ?ads=fail / ?ads=off / ?ads=reset   ads: "no ad available" / never show ads / forget ad counters (trials, ad-free time)
+     *   ?ads=privacy                        show the EU "Ad privacy options" row in Settings (Preview: tapping it shows a toast)
      * Core's parameters are removed from the address bar after use, so a reload does not repeat them.
      * Other parameters (a game's own DEV switches, e.g. Ball Jump ?ballStart=119) are KEPT for the game to read.
      */
@@ -170,6 +171,7 @@ export class MapScreen extends Component {
         const ad = q.get('ads');
         if (ad === 'fail' || ad === 'off') { ads.devMode = ad; used = true; }
         else if (ad === 'reset') { ads.devReset(); used = true; }
+        else if (ad === 'privacy') { ads.devPrivacy = true; used = true; }
         if (used) {
             console.log(`[MapScreen] DEV url params applied: ${window.location.search}`);
             const CORE_KEYS = ['reset', 'devGame', 'newPlayer', 'update', 'oldVisits', 'play', 'figure', 'ads'];

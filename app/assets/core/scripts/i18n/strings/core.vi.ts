@@ -43,6 +43,8 @@ export const CORE_STRINGS_VI = {
     'settings.saveProgress': 'Lưu tiến trình',
     'settings.notLinked': 'Chưa liên kết Apple / Google',
     'settings.privacy': 'Chính sách quyền riêng tư',
+    'settings.adPrivacy': 'Quyền riêng tư quảng cáo',
+    'settings.adPrivacySub': 'Đổi lựa chọn đồng ý của bạn',
     'settings.deleteAccount': 'Xóa dữ liệu',
     'settings.devMode': 'Chế độ nhà phát triển',
     'settings.devModeSub': 'Mở mọi game, không thua',
@@ -159,6 +161,7 @@ export const CORE_STRINGS_VI = {
     'settings.sfx': 'Hiệu ứng',
     'toast.needNetwork': 'Cần kết nối mạng',
     'toast.noAd': 'Chưa có quảng cáo, thử lại sau',
+    'toast.privacyFail': 'Chưa mở được, thử lại sau',
     'toast.comingSoon': 'Game này sắp mở khóa',
     'toast.serverError': 'Có lỗi, thử lại sau',
     // ads (2026-12-05)

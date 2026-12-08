@@ -9,7 +9,9 @@ const OPEN_TIMEOUT_MS = 8000;
  * Real ads on the iPhone build: talks to AdMobBridge.m (app/native/engine/ios/admob/) through Cocos jsbBridgeWrapper events.
  *   JS -> native : admob.init (JSON ad units), admob.showInterstitial, admob.showRewarded ("trial" | "noAds")
  *   native -> JS : admob.ready, admob.opened, admob.interstitialDone ("shown" | "failed"),
- *                  admob.rewardedDone ("rewarded" | "skipped" | "failed"), admob.log
+ *                  admob.rewardedDone ("rewarded" | "skipped" | "failed"), admob.log,
+ *                  admob.privacy ("required" | "notRequired" | "unknown"), admob.privacyDone ("" | error)
+ *   JS -> native (2026-12-06): admob.showPrivacyOptions (EU/UK consent choices, Settings row)
  * Consent (UMP) + App Tracking Transparency prompts run natively on admob.init.
  */
 export class AdMobProvider implements AdProvider {
@@ -18,6 +20,8 @@ export class AdMobProvider implements AdProvider {
     private pendingInterstitial: ((shown: boolean) => void) | null = null;
     private pendingRewarded: ((r: RewardResult) => void) | null = null;
     private timer: ReturnType<typeof setTimeout> | null = null;
+    private privacyRequired = false;
+    private pendingPrivacy: ((ok: boolean) => void) | null = null;
 
     /** True when the native bridge exists (iOS / Android / macOS native builds). */
     static available(): boolean {
@@ -31,6 +35,12 @@ export class AdMobProvider implements AdProvider {
         b.addNativeEventListener('admob.ready', () => console.log('[AdMob] ready'));
         b.addNativeEventListener('admob.log', (arg: string) => console.log(`[AdMob] ${arg}`));
         b.addNativeEventListener('admob.opened', () => this.clearTimer());
+        b.addNativeEventListener('admob.privacy', (arg: string) => { this.privacyRequired = arg === 'required'; });
+        b.addNativeEventListener('admob.privacyDone', (arg: string) => {
+            const cb = this.pendingPrivacy;
+            this.pendingPrivacy = null;
+            cb?.(!arg);
+        });
         b.addNativeEventListener('admob.interstitialDone', (arg: string) => {
             this.clearTimer();
             const cb = this.pendingInterstitial;
@@ -66,6 +76,14 @@ export class AdMobProvider implements AdProvider {
             cb?.('failed');
         });
         native.jsbBridgeWrapper.dispatchEventToNative('admob.showRewarded', placement);
+    }
+
+    privacyOptionsRequired(): boolean { return this.privacyRequired; }
+
+    showPrivacyOptions(done: (ok: boolean) => void): void {
+        this.init();
+        this.pendingPrivacy = done;
+        native.jsbBridgeWrapper.dispatchEventToNative('admob.showPrivacyOptions', '');
     }
 
     private armTimer(onTimeout: () => void): void {

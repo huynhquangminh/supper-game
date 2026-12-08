@@ -20,12 +20,15 @@ const at = (h: number, m: number) => h / 2 - m * M;
  * No server (user 2026-12-05): no "save progress" (account linking) row; "Delete data" wipes this device.
  * Ad-free card: watch 1 rewarded ad -> 20 minutes without the "enter a game" interstitial (AdsService); shows the minutes left.
  * Still "coming later": privacy policy link.
+ * "Ad privacy options" row (2026-12-06): only for players Google marks as EEA/UK (UMP privacyOptionsRequirementStatus = required);
+ * reopens Google's consent form. Preview: ?ads=privacy shows the row.
  * Test builds only (DEV_TOOLS_ENABLED): "Developer mode" switch row at the bottom (player cannot lose + every game open).
  */
 export function showSettingsModal(parent: Node, screenBottomY: number, openProfile: () => void, onAccountDeleted: () => void, onDevModeChanged?: () => void): Node {
     const layer = modalLayer(parent, 'M3');
     const devRow = DEV_TOOLS_ENABLED ? 56 : 0;
-    const h = (560 + devRow) * M;
+    const privRow = ads.privacyOptionsRequired() ? 56 : 0;   // EU/UK only
+    const h = (560 + devRow + privRow) * M;
     const face = modalCard(layer, CARD_W, h);
     closeButton(face, CARD_W, h, () => layer.destroy());
     const soon = () => toast(parent, i18n.t('common.soon'), screenBottomY);
@@ -124,12 +127,17 @@ export function showSettingsModal(parent: Node, screenBottomY: number, openProfi
     row(376, CoreColors.pink, drawUser, i18n.t('settings.profile'), CoreColors.ink,
         i18n.t('settings.profileSub', { name: player.displayName() }), () => { layer.destroy(); openProfile(); });
     row(432, CoreColors.white, drawShield, i18n.t('settings.privacy'), CoreColors.ink, null, soon);
-    row(488, CoreColors.red, drawTrash, i18n.t('settings.deleteAccount'), '#C92A2A', null, () => { layer.destroy(); showDeleteAccountModal(parent, screenBottomY, onAccountDeleted); });
+    if (privRow) {
+        row(488, CoreColors.blue, drawShield, i18n.t('settings.adPrivacy'), CoreColors.ink, i18n.t('settings.adPrivacySub'), () => {
+            ads.showPrivacyOptions((ok) => { if (!ok) toast(parent, i18n.t('toast.privacyFail'), screenBottomY); });
+        });
+    }
+    row(488 + privRow, CoreColors.red, drawTrash, i18n.t('settings.deleteAccount'), '#C92A2A', null, () => { layer.destroy(); showDeleteAccountModal(parent, screenBottomY, onAccountDeleted); });
 
     if (DEV_TOOLS_ENABLED) {
         // developer mode: icon + text + switch (no chevron); removed for release by DEV_TOOLS_ENABLED = false
         const r = uiNode('devRow', face, INNER_W, 52 * M);
-        r.setPosition(0, at(h, 544));
+        r.setPosition(0, at(h, 544 + privRow));
         const ic = panel(r, 'ico', { w: 40 * M, h: 40 * M, fill: CoreColors.yellow, radius: 12 * M, raise: 0, border: Math.round(2.5 * M) });
         ic.root.setPosition(-INNER_W / 2 + 20 * M, 0);
         drawGear(iconGraphics(ic.face));
@@ -140,6 +148,6 @@ export function showSettingsModal(parent: Node, screenBottomY: number, openProfi
         toggleSwitch(r, settings.devMode, (on) => { settings.setDevMode(on); onDevModeChanged?.(); }).setPosition(INNER_W / 2 - 29 * M, 0);
     }
 
-    label(face, i18n.t('settings.version', { v: `${APP_VERSION} (${APP_BUILD})` }), { size: 14 * M, bold: false, color: CoreColors.muted }).node.setPosition(0, at(h, 536 + devRow));
+    label(face, i18n.t('settings.version', { v: `${APP_VERSION} (${APP_BUILD})` }), { size: 14 * M, bold: false, color: CoreColors.muted }).node.setPosition(0, at(h, 536 + devRow + privRow));
     return layer;
 }

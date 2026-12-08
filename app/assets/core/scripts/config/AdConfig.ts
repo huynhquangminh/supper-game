@@ -21,10 +21,13 @@ const TEST_UNITS: AdUnits = {
     },
 };
 
-/** TODO(user): fill from AdMob (Apps > XómGem > Ad units) before release. */
+/** Real XómGem ad units from AdMob (set 2026-12-06). Used only when ADS_USE_TEST_IDS = false. */
 const REAL_UNITS: AdUnits = {
-    interstitial: '',
-    rewarded: { trial: '', noAds: '' },
+    interstitial: 'ca-app-pub-7529693328536425/9333226116', // vao-game
+    rewarded: {
+        trial: 'ca-app-pub-7529693328536425/4644665357', // choi-thu (also character unlocks)
+        noAds: 'ca-app-pub-7529693328536425/8421480024', // kh-qc-20p
+    },
 };
 
 export const ADMOB_UNITS: AdUnits = ADS_USE_TEST_IDS ? TEST_UNITS : REAL_UNITS;
