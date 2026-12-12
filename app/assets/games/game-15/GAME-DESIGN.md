@@ -63,7 +63,7 @@
    **Tốc độ thật = cột Tốc độ −10%, nhưng không chậm hơn xe mình** (ND 2026-12-01, `COP_SPEED_SCALE` + `copSpeed()`): Tuần Tra 100%, Mô Tô 103,5%, SUV 100%, Xe Thùng 100%, Truy Kích 112,5%, Xe Ủi 100%.
    **Chỉnh sau lần chạy thử đầu (2026-12-01)**: xe CS phần lớn **nhanh hơn xe mình nhưng cua kém** (bản đầu chậm hơn nên chạy thẳng không bao giờ bị bắt); 40% xe mới lao tới từ phía trước chéo (60% từ sau/hai bên, không bao giờ thẳng phía trước); xe CS chạy cùng hướng không tông đuôi nhau (xe sau giảm tốc theo xe trước); xe CS nhìn trước và lách quanh nhà/vật cản (trừ Xe Ủi).
    Tỉ lệ bốc: Tuần Tra 4, Mô Tô 3, SUV 3, Thùng 2, Truy Kích 2, Ủi 1 (trong các loại đã mở).
-26. Mục tiêu cân bằng: người mới 30–60 điểm, người giỏi 200+. Mốc mở game 16: 200 điểm (tạm).
+26. Mục tiêu cân bằng: người mới 30–60 điểm, người giỏi 200+.
 27. Mũi tên đỏ ở mép màn hình chỉ xe CS ngoài màn hình; tiếng còi to dần khi xe CS lại gần.
 
 ## E. Nhận diện
@@ -96,7 +96,7 @@ Xem bảng `STRINGS` trong `scripts/RuotDuoi.ts` (vi / en).
 
 ## I. Gắn với Core
 
-38. Mở game 16: top 10% hoặc 200 điểm (tạm).
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **150 điểm Môtô**; đây là game cuối (game 16 đang hoãn), chưa có mốc mở game sau.
 39. Gửi kèm điểm: thời gian chơi, số lần chạm cần lái, `kills`, `hits`, `pickups`, `maxCops`. Điểm tối đa hợp lý ≈ 1/giây + 5 × số xe nổ.
 - `ctx.info.devMode` (và `?rdGod=1`): không thua — hết máu thì hồi lại 100 và hiện "Chế độ dev: không thua".
 

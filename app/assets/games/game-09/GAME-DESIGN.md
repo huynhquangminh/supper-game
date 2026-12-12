@@ -74,7 +74,7 @@
 | 50–70 s | 3 | 2 | từ 45 s: bánh gai lăn mỗi 7–10 s |
 | từ 70 s | +1 bóng mỗi 20 s (xen kẽ thường / gai), tối đa 8 vật | | từ 90 s: sự kiện dày hơn (4–6 s / 5–7 s) |
 
-Bóng cũ nảy mãi, không tự biến mất **[Đề xuất]**. Mốc mở game 10: theo danh mục (giai đoạn dev: 10 điểm).
+Bóng cũ nảy mãi, không tự biến mất **[Đề xuất]**. (Mốc mở khóa: xem câu 38.)
 
 ## E. Nhận diện
 
@@ -98,6 +98,7 @@ Bóng cũ nảy mãi, không tự biến mất **[Đề xuất]**. Mốc mở ga
 - Kết quả (bố cục chung): nhân vật choáng + bóng gai, HẾT VÁN, điểm, Kỷ lục mới!, "Sống N giây · M sao (+2M)", kỷ lục, tiến độ mở khóa, hạng tạm thời, **Chơi lại** (mũi tên vòng) + **Về bản đồ** (bản đồ gấp); ván chơi thử: **Xem QC chơi thử thêm 1 ván** (màn hình + nút play).
 
 ## I. Gắn với Core
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **100 điểm Lăn Bi**; đạt **80 điểm** ở game này → mở game 10 (Bắn Thiên Hà).
 
 39. Gửi kèm điểm: thời gian chơi, số lần chạm (`actions`), `extra`: số giây sống, số sao, số lần nhảy, số vật nhiều nhất cùng lúc. Điểm hợp lý: ≤ 1 điểm/giây + 2 × số sao (sao ~ 1 mỗi 3 giây).
 40. Lưu trên máy: `tutorialSeen`.

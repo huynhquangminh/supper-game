@@ -137,8 +137,7 @@
 
 ## I. Gắn với Core
 
-- Mở game này: top 10% hoặc **200 điểm Làm Toán** (tạm). Giai đoạn `'dev'`: 10 điểm như mọi game.
-- Mốc khó của game này để mở game 14: **100 điểm** (tạm).
+- **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **150 điểm Làm Toán**; đạt **40 điểm** ở game này → mở game 14 (Môtô).
 - Tôn trọng `ctx.info.devMode` (không thua).
 - Lệnh thử trên Preview: `?ddStart=N` (bắt đầu như đã đáp N mái), `?ddChar=boy|girl|news|cat`, `?ddBg=1..6`, `?ddGod=1`, `?ddGrow=` (U/s), `?ddWind=` (U/s², ép gió mọi mái).
 

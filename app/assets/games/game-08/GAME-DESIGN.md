@@ -11,7 +11,7 @@
 | Mã game | `game-08` |
 | Vị trí trên bản đồ | Game 8 **[ND 2026-11-24]** (game 7 là Trượt Tranh) |
 | Tên game (VI / EN) | **Lăn Bi** / **Tilt Maze** — tên tạm **[ND 2026-11-24]** |
-| Trạng thái | Thiết kế, bảng độ khó, luật 2 bi **đã duyệt 2026-11-24**. **Bước 1 đã code 2026-11-24** (`scripts/TiltMaze.ts`, bundle `game-08`): cấp độ 1 (1 bi, bậc 1–8), sao + sao thưởng, lỗ đích rơi xuống màn sau, đồng hồ để bàn, màn bắt đầu / cách chơi / lấy mốc phẳng / kết quả. Âm thanh thêm cùng ngày. Chưa có: cấp độ 2 (2 bi) |
+| Trạng thái | Thiết kế, bảng độ khó, luật 2 bi **đã duyệt 2026-11-24**. **Bước 1 đã code 2026-11-24** (`scripts/TiltMaze.ts`, bundle `game-08`): cấp độ 1 (1 bi, bậc 1–8), sao + sao thưởng, lỗ đích rơi xuống màn sau, đồng hồ để bàn, màn bắt đầu / cách chơi / lấy mốc phẳng / kết quả. Âm thanh thêm cùng ngày. **Bước 2 đã code 2026-12-04: cấp độ 2 (2 bi, 2 lỗ đích, từ màn 17)**, xem mục cuối |
 
 ## A. Ý tưởng
 
@@ -112,7 +112,7 @@ Màn bắt đầu → (Cách chơi lần đầu) → Lấy mốc phẳng 3-2-1 �
 
 ## I. Gắn với Core
 
-38. Mốc mở game 9: theo danh mục (giai đoạn dev: 10 điểm). Mốc khó cho giai đoạn ra mắt: `?` (người dùng quyết sau).
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **60 điểm Trượt Tranh**; đạt **100 điểm** ở game này → mở game 9 (Né Gai).
 39. Gửi kèm điểm: thời gian chơi, số màn qua, số sao bạc/vàng, cấp độ cao nhất, số lần chạm tường.
 40. Lưu trên máy: `tutorialSeen`.
 41. Có thể cần: đọc gia tốc kế (Cocos `input.setAccelerometerEnabled` — game tự làm được), rung máy (lệnh GameHost mới — hỏi trước).

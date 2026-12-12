@@ -156,7 +156,7 @@ Nhạc cụ Nhật: koto, shamisen, chuông gió fūrin, mõ gỗ, trống taiko
 
 ## I. Gắn với MixMapG
 
-38. **Mốc mở khóa**: game 2 mở khi đạt **50 điểm ở game 1**; đạt **50 điểm ColorFind** → mở game 3 (quy tắc chung).
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **30 điểm Bird Jump**; đạt **40 điểm** ở game này → mở game 3 (Ball Jump).
 39. **Dữ liệu chống gian lận**: `durationMs`, số vòng qua, cấp cao nhất, thời gian từng vòng. Server kiểm: tổng điểm ≤ Σ(cấp + thời gian vòng) theo số vòng đã qua; mỗi vòng ≥ ~0,25s.
 40. **Lưu trên máy** (`ctx.storage`): đã xem hướng dẫn chế độ 1, chế độ 2.
 41. **Lệnh GameHost mới**: rung máy (để sau, cần duyệt).

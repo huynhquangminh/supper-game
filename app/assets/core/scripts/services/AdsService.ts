@@ -14,17 +14,27 @@ import { AdMobProvider } from './AdMobProvider';
  * - Rewarded: try a locked game once (max TRIALS_PER_DAY per game per day, reset 00:00 Vietnam time, counted on the device)
  *   and the Settings card "20 minutes without ads".
  *
+ * - Consent (user 2026-12-12): the first time, right after the name screen M1 (before the first game), Google's EU/UK
+ *   form (only there) and then OUR explanation screen + the iPhone tracking prompt (ATT). Only asked when the device is
+ *   online; offline -> remembered as pending and asked again at the next chance (app start, back from a game, app back
+ *   in front). Before that, no ad is requested (an entry ad simply does not show).
  * The actual ad network sits behind AdProvider: AdMobProvider on the iPhone build (native bridge, step 2, 2026-12-05),
  * MockAdProvider ("TEST AD" card) in the browser Preview.
  */
 export type RewardResult = 'rewarded' | 'skipped' | 'failed';
 /** Which rewarded ad unit: try a locked game / Settings "20 minutes without ads". */
 export type RewardPlacement = 'trial' | 'noAds';
+/** Consent flow outcome: finished (whatever the player chose) / could not run now (offline), ask again later. */
+export type ConsentResult = 'done' | 'offline';
 
 export interface AdProvider {
     readonly name: string;
-    /** Start the ad SDK (consent + tracking prompts, preload). Called once after the splash starts. */
+    /** Set up the ad SDK bridge (no prompt). Called once when the app starts. */
     init?(): void;
+    /** First-time consent flow; `onNeedAtt(ask)` shows the explanation screen, which calls `ask()` to open the tracking prompt. */
+    gatherConsent?(onNeedAtt: (ask: () => void) => void, done: (r: ConsentResult) => void): void;
+    /** Consent gathered in an earlier session: start ads without any prompt. */
+    startQuiet?(): void;
     /** Show a full-screen ad; `done(shown)` is called once when it is closed (or could not be shown). */
     showInterstitial(done: (shown: boolean) => void): void;
     /** Show a rewarded ad; `done` is called once: watched to the end / closed early / not available. */
@@ -43,6 +53,8 @@ export const TRIALS_PER_DAY = 5;
 
 const K_NO_ADS_UNTIL = 'ads.noAdsUntil';
 const K_TRIALS = 'ads.trials';
+/** true once the consent flow (EU form + tracking prompt) has run on this device (2026-12-12). */
+const K_CONSENT_DONE = 'ads.consentDone';
 
 interface TrialLog { day: string; counts: Record<string, number>; }
 
@@ -59,6 +71,9 @@ export class AdsService {
     devMode: AdsDevMode = 'normal';
     /** DEV ?ads=privacy: show the "Ad privacy options" Settings row in the Preview. */
     devPrivacy = false;
+    /** DEV ?ads=consent: the Preview shows the tracking explanation screen once (nothing is saved). */
+    devConsent = false;
+    private consentRunning = false;
 
     constructor() {
         this.provider = sys.isNative && sys.os === sys.OS.IOS && AdMobProvider.available()
@@ -66,8 +81,39 @@ export class AdsService {
             : new MockAdProvider(() => this.host, () => this.devMode === 'fail');
     }
 
-    /** Call once at app start (MapScreen.start): starts AdMob on the iPhone (consent + tracking prompts, preload). */
-    init(): void { this.provider.init?.(); }
+    /** Call once at app start (MapScreen.start). Consent already gathered earlier: start AdMob quietly (preload ads). */
+    init(): void {
+        this.provider.init?.();
+        if (this.consentDone()) this.provider.startQuiet?.();
+    }
+
+    consentDone(): boolean { return storage.get<boolean>(K_CONSENT_DONE, false); }
+
+    /**
+     * Ask for ad consent if it is still pending (first launch after M1, or pending because the player was offline).
+     * `explain(ask)` must show the explanation screen and call `ask()` from its button. `done()` is always called once
+     * (right away when nothing is pending, offline, or in the Preview).
+     */
+    ensureConsent(explain: (ask: () => void) => void, done: () => void): void {
+        if (this.devConsent && !this.consentRunning) {           // Preview: look at the explanation screen once
+            this.devConsent = false;
+            explain(() => done());
+            return;
+        }
+        if (!this.provider.gatherConsent || this.consentDone() || this.consentRunning) { done(); return; }
+        if (sys.getNetworkType() === sys.NetworkType.NONE) {     // offline: stays pending, ask again later
+            console.log('[Ads] consent pending (offline)');
+            done();
+            return;
+        }
+        this.consentRunning = true;
+        this.provider.gatherConsent(explain, (r) => {
+            this.consentRunning = false;
+            if (r === 'done') storage.set(K_CONSENT_DONE, true);
+            console.log(`[Ads] consent: ${r}`);
+            done();
+        });
+    }
 
     /** Node the simulated ads are drawn on (MapScreen's Top layer, above the running game). */
     setHost(node: Node): void { this.host = node; }

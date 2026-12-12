@@ -186,7 +186,7 @@ Từ dưới lên:
 
 ## I. Gắn với MixMapG
 
-38. ⭐ **Mốc mở game 6** → top 10% chu kỳ 3 ngày HOẶC **10 điểm** **[ND 2026-11-22]** (giá trị tạm để test, như game 3/4; chốt mốc thật sau).
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **90 điểm Tí Rơi Tháp**; đạt **75 điểm** ở game này → mở game 6 (Ball Color).
 39. **Chống gian lận** → `durationMs`, số lần chạm trái/phải, số vật đã vượt. Điểm tối đa hợp lý ~2,5 điểm/giây ở tốc độ trần.
 40. **Lưu trên máy** → đã xem hướng dẫn.
 41. **Lệnh GameHost mới** → Không cần.

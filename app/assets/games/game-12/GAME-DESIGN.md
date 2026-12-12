@@ -82,7 +82,7 @@ Thời gian = đề xuất của Claude **giảm 1 s mỗi bậc** **[ND 2026-11
 Bắt đầu (tên, kỷ lục, Chơi ▶, Cách chơi ?) → Chơi → Kết quả ("Hết giờ!", **đáp án đúng của câu cuối**, điểm, Kỷ lục mới, kỷ lục / câu đúng / số lần Quá giỏi, tới bậc nào, Chơi lại ↻, Về bản đồ 🗺).
 
 ## I. Gắn với Core
-38. Mốc mở game tiếp theo: giai đoạn dev **10 điểm** **[ND đồng ý]**; mốc khó cho giai đoạn launch: quyết sau.
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **150 điểm Lái Xee**; đạt **150 điểm** ở game này → mở game 13 (Đu Dây).
 - Tôn trọng `ctx.info.devMode`: bật thì đồng hồ không hết giờ.
 
 ## J. Phạm vi

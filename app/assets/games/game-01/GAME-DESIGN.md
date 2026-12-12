@@ -12,7 +12,7 @@
 | ⭐ Tên game — Tiếng Việt | Bird Jump **[ND]** |
 | ⭐ Tên game — English | Bird Jump **[ND]** |
 | Tên tạm hay chính thức? | ? |
-| Trạng thái | Đang làm — bước 2 xong code (sâu, vật thể rơi), chờ chơi thử; chưa có hướng dẫn lần đầu, font riêng |
+| Trạng thái | Đang làm — bước 2 xong code (sâu, vật thể rơi), chờ chơi thử; chưa có hướng dẫn lần đầu. Đã có font riêng Baloo 2 ExtraBold (câu 12) |
 
 ## A. Ý tưởng & thể loại
 
@@ -107,7 +107,7 @@
 - **Cứ mỗi 7 điểm** (49, 56, 63...): **1 lượt sâu bò ở 1 bên tường (ngẫu nhiên) + 1 vật thể rơi**.
 
 25. **Đường cong** → Tăng theo bậc, có trần (5 gai). **[ND]**
-26. **Cân bằng** → Người mới đạt 50 điểm (mở game 2) sau khoảng ? ván. ?
+26. **Cân bằng** → Người mới đạt 30 điểm (mở game 2) sau khoảng ? ván. ?
 27. **Cảm giác "suýt nữa"** → Vùng va chạm của chim, sâu, vật rơi nhỏ hơn hình vẽ một chút; gai mọc có hoạt ảnh rõ. **[Đề xuất]**
 28. **Hướng dẫn lần đầu** → Bàn tay nhấp nháy + chữ "Chạm để bay". Đã có: chữ "Chạm để bay / Tap to fly" + "Kỷ lục" phía dưới vòng điểm lúc chờ bắt đầu. **[Đề xuất]**
 
@@ -155,5 +155,7 @@ Không dùng âm thanh của Flappy Bird (bản quyền game khác). **Tự tạ
 Nhạc nền: chưa có. ?
 
 ## H–K
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): đạt **30 điểm** ở game này → mở game 2 (ColorFind).
 
-Làm ở các bước sau (màn hình, bảng chữ song ngữ, mốc mở khóa = 50 điểm, kiểm thử).
+
+Làm ở các bước sau (màn hình, bảng chữ song ngữ, mốc mở khóa = 30 điểm (xem câu 38), kiểm thử).

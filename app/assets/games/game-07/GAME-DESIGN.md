@@ -123,7 +123,7 @@ Màn bắt đầu → (Cách chơi lần đầu) → [Giới thiệu cấp → C
 
 ## I. Gắn với Core
 
-38. Mốc mở game 8: theo danh mục (giai đoạn dev: 10 điểm).
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **40 điểm Ball Color**; đạt **60 điểm** ở game này → mở game 8 (Lăn Bi).
 39. Gửi kèm điểm: thời gian chơi, số lần chạm (`actions`), cấp cao nhất, tổng số bước, số giây giữ xem tranh, seed trộn của từng cấp.
 40. Lưu trên máy: `tutorialSeen`.
 

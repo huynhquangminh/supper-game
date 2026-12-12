@@ -101,7 +101,7 @@ Màn bắt đầu → (Cách chơi lần đầu) → Chơi → bóng nổ (~0,8 
 
 ## I. Gắn với Core
 
-38. Mốc mở game 7: theo danh mục (giai đoạn dev: 10 điểm).
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **75 điểm Xe Đôi**; đạt **40 điểm** ở game này → mở game 7 (Trượt Tranh).
 39. Gửi kèm điểm: thời gian chơi, số lần chạm tay (`actions`), số chướng ngại, tốc độ.
 40. Lưu trên máy: `tutorialSeen`.
 

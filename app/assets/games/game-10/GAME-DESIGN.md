@@ -117,7 +117,7 @@ Tự tổng hợp bằng `art-src/game-10/sfx.py` (chỉ thư viện chuẩn Pyt
 
 ## I. Gắn với Core
 
-38. Mốc mở game 10: top 10% hoặc **200 điểm Né Gai** (tạm, như game 8/9). Mốc mở game 11 từ game này: chưa có game 11.
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **80 điểm Né Gai**; đạt **300 điểm** ở game này → mở game 11 (Lái Xee).
 39. Gửi kèm điểm: thời gian chơi, số lần chạm/phím, `extra`: bậc, số địch hạ, thiên thạch phá, số viên đã bắn, số lần trúng, số vật phẩm, mẫu phi thuyền. Điểm hợp lý tối đa ~3 điểm/giây.
 40. Lưu trên máy: đã xem Cách chơi (`tutorialSeen`), mẫu phi thuyền ván trước (`lastShip`), nền đầu ván trước (`lastBg`).
 - Lệnh thử trên Preview: `?gsTier=N` (bắt đầu ở bậc N), `?gsAmmo=N` (số đạn đầu ván), `?gsGod=1` (không mất máu), `?gsBg=1..7` (nền đầu ván: 5 = Mưa Sao Băng, 6 = Dải Ngân Hà, 7 = Hành Tinh Đỏ).

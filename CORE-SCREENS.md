@@ -163,7 +163,7 @@ Thứ tự: **A → B (game 1) → C → D → E**. Mỗi việc chạy được
 - Xin quyền **thông báo đẩy** → ngay sau khi nhập tên ở M1.
 - Cập nhật app → **chỉ cập nhật từ store**, **không dùng cập nhật nóng** (mục 9).
 - Âm thanh → **phương án A**: module game tự quản lý hình ảnh, layer, âm thanh của game đó; Core chỉ đưa trạng thái bật/tắt.
-- **ATT (iOS)**: người dùng đã hiểu hộp chỉ hiện 1 lần. Tạm áp dụng (Claude đề xuất, người dùng không phản đối): hỏi ngay **trước quảng cáo đầu tiên** (sớm nhất sau ván thứ 3), có 1 màn giải thích ngắn trước hộp của hệ thống.
+- **ATT (iOS)** (chốt lại 2026-12-12, thay "trước quảng cáo đầu tiên"): lần mở app đầu tiên, **ngay sau khi nhập tên ở M1**, trước khi vào game đầu tiên: form đồng ý của Google (UMP, chỉ EEA/Anh) → màn giải thích của XómGem (`modals/AdConsentModal.ts`, 1 nút "Tiếp tục", không hứa thưởng) → hộp hỏi của iPhone → khởi động AdMob. **Không có mạng thì để dành**, hỏi lại ở lần sau có mạng (mở app, từ game về con phố, app quay lại từ nền); trước đó không xin quảng cáo nào. Thử trên Preview: `?ads=consent`.
 
 **Còn mở**
 1. **Trạng thái "đang tải/lỗi" khi server không phản hồi** (khác với offline): dùng chung toast O4 là đủ?

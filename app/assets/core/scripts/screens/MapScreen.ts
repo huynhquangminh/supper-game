@@ -1,4 +1,5 @@
-import { _decorator, Component, Node, Graphics, UITransform, Vec2, Vec3, view, tween, EventTouch, sys, profiler } from 'cc';
+import { _decorator, Component, Node, Graphics, UITransform, Vec2, Vec3, view, tween, EventTouch, sys, profiler, game, Game } from 'cc';
+import { showAdConsentModal } from '../modals/AdConsentModal';
 import { storage } from '../services/StorageService';
 import { i18n, I18nService } from '../services/I18nService';
 import { progress, MapNodeState, VISIBLE_LOCKED_COUNT } from '../services/ProgressService';
@@ -136,6 +137,7 @@ export class MapScreen extends Component {
         i18n.events.on(I18nService.EVENT_CHANGED, this.build, this);
         player.events.on(PlayerService.EVENT_CHANGED, this.build, this);
         view.on('canvas-resize', this.onResize, this);
+        game.on(Game.EVENT_SHOW, this.onAppShown, this);
     }
 
     /**
@@ -172,6 +174,7 @@ export class MapScreen extends Component {
         if (ad === 'fail' || ad === 'off') { ads.devMode = ad; used = true; }
         else if (ad === 'reset') { ads.devReset(); used = true; }
         else if (ad === 'privacy') { ads.devPrivacy = true; used = true; }
+        else if (ad === 'consent') { ads.devConsent = true; used = true; }
         if (used) {
             console.log(`[MapScreen] DEV url params applied: ${window.location.search}`);
             const CORE_KEYS = ['reset', 'devGame', 'newPlayer', 'update', 'oldVisits', 'play', 'figure', 'ads'];
@@ -183,7 +186,7 @@ export class MapScreen extends Component {
     }
 
     start(): void {
-        ads.init();                      // iPhone: AdMob consent + tracking prompts, preload ads (no-op in the Preview)
+        ads.init();                      // iPhone: AdMob bridge; consent gathered before -> start + preload (prompts: askAdConsent)
         checkStoreVersion().then((info) => { this.storeInfo = info; });
         const splash = new SplashOverlay(this.top, () => this.afterSplash());
         this.busy = true;
@@ -233,6 +236,23 @@ export class MapScreen extends Component {
         i18n.events.off(I18nService.EVENT_CHANGED, this.build, this);
         player.events.off(PlayerService.EVENT_CHANGED, this.build, this);
         view.off('canvas-resize', this.onResize, this);
+        game.off(Game.EVENT_SHOW, this.onAppShown, this);
+    }
+
+    /** App back in front: ad consent still pending (player was offline before) -> ask now if on the street and idle. */
+    private onAppShown(): void {
+        if (!this.ready || this.busy || this.frame || this.introWalk || this.top.children.length > 0) return;
+        this.askAdConsent(() => this.playCelebrations());
+    }
+
+    /**
+     * Ad consent (user 2026-12-12): after M1 on the first launch, before any game. EU/UK form (Google, only there),
+     * then our explanation + the iPhone tracking prompt. Offline -> pending, asked again at app start / back from a game /
+     * app back in front. Keeps the street busy while it runs; `then` always follows.
+     */
+    private askAdConsent(then: () => void): void {
+        this.busy = true;
+        ads.ensureConsent((ask) => showAdConsentModal(this.top, ask), () => { this.busy = false; then(); });
     }
 
     private onResize(): void {
@@ -257,7 +277,8 @@ export class MapScreen extends Component {
 
     /** After the splash + avatar entrance: update check, M1 name (first launch), unlock celebrations. */
     private afterIntro(): void {
-        const next = () => {
+        const next = () => this.askAdConsent(afterConsent);
+        const afterConsent = () => {
             this.busy = false;
             if (this.devPlay) {                       // DEV ?play=N
                 const g = GAME_CATALOG[this.devPlay - 1];
@@ -565,7 +586,7 @@ export class MapScreen extends Component {
             this.mapHost.active = true;
             this.invites.pause(3);
             this.build();
-            this.playCelebrations();
+            this.askAdConsent(() => this.playCelebrations());
         });
     }
 

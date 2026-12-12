@@ -14,7 +14,7 @@
 | ⭐ Tên game — Tiếng Việt | Tí Rơi Tháp **[ND]** |
 | ⭐ Tên game — English | Tower Drop **[ND]** |
 | Tên tạm hay chính thức? | ? |
-| Trạng thái | Đang làm — bước 1 đã code (đủ lối chơi, độ khó cố định để chơi thử); chưa có font riêng, nền chưa đổi theo bối cảnh mượt hơn |
+| Trạng thái | Đang làm — bước 1 đã code (đủ lối chơi, độ khó cố định để chơi thử); đã có font riêng Be Vietnam Pro + Press Start 2P (câu 12); nền chưa đổi theo bối cảnh mượt hơn |
 
 ## A. Ý tưởng & thể loại
 
@@ -152,7 +152,7 @@
 
 ## I. Gắn với MixMapG
 
-38. ⭐ **Mốc mở game 5** → top 10% chu kỳ 3 ngày HOẶC **5 điểm** **[ND 2026-11-22]** (giá trị test, chốt mốc thật sau).
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **40 điểm Ball Jump**; đạt **90 điểm** ở game này → mở game 5 (Xe Đôi).
 39. **Chống gian lận** → `durationMs`, số thanh đã vượt, số xu/ngọc nhặt, số mạng mất. Điểm tối đa hợp lý ~1,5 điểm/giây ở tốc độ trần. **[Đề xuất]**
 40. **Lưu trên máy** → đã xem hướng dẫn chưa.
 41. **Lệnh GameHost mới** → Không cần cho MVP.

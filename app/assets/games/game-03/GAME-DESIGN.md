@@ -9,11 +9,11 @@
 | Mục | Trả lời |
 |---|---|
 | ⭐ Mã game | `game-03` |
-| ⭐ Vị trí trên bản đồ | Game 3 (mở khi đạt 50 điểm ở game 2) |
+| ⭐ Vị trí trên bản đồ | Game 3 (mở khi đạt 40 điểm ColorFind) |
 | ⭐ Tên game — Tiếng Việt | Ball Jump **[ND]** |
 | ⭐ Tên game — English | Ball Jump **[ND]** |
 | Tên tạm hay chính thức? | ? |
-| Trạng thái | Đang làm — **bước 1 đã code (2026-11-22)**: cả cấp độ 1 và 2, hướng dẫn lần đầu, màn kết quả, âm thanh; chờ chơi thử trên Preview. Đã có icon + ảnh bìa (`resources/catalog/game-03/`). Chưa có: font riêng (đang dùng Arial đậm) |
+| Trạng thái | Đang làm — **bước 1 đã code (2026-11-22)**: cả cấp độ 1 và 2, hướng dẫn lần đầu, màn kết quả, âm thanh; chờ chơi thử trên Preview. Đã có icon + ảnh bìa (`resources/catalog/game-03/`). Đã có font riêng (câu 12) |
 
 ## A. Ý tưởng & thể loại
 
@@ -43,7 +43,7 @@
     | Xanh dương | `#3D7BFF` |
     | Tím | `#B26BFF` |
     Màu chính (vùng bản đồ, màn tải): ? (đề xuất `#3D7BFF`).
-12. **Phông chữ** → Fredoka (SIL OFL, cần kiểm tra đủ dấu tiếng Việt khi đưa vào bundle). **[Đề xuất]**
+12. **Phông chữ** → đang dùng trong code: **Fredoka SemiBold** cho số điểm, chữ "+1/+2" và chữ "BALL JUMP" (giống canvas) + **M PLUS Rounded 1c Bold** cho mọi câu chữ đã dịch (tiêu đề, nút, hướng dẫn, màn kết quả), vì Fredoka **không có dấu tiếng Việt**. Bản sao trong `fonts/` kèm `OFL-Fredoka.txt`, `OFL-MPLUSRounded1c.txt` (SIL OFL). **[ND duyệt 2026-12-12]**; canvas đã cập nhật cùng ngày (chữ: M PLUS Rounded 1c Bold, số + "BALL JUMP": Fredoka SemiBold).
 
 ## C. Lối chơi
 
@@ -119,7 +119,7 @@
 
 ## I. Gắn với MixMapG
 
-38. ⭐ **Mốc điểm khó mở Game 4** → **Tạm 50 điểm để chạy thử** (ND 2026-11-22, trước đó nói 120); quyết định mốc thật sau khi test. Song song với top 10% chu kỳ 3 ngày.
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **40 điểm ColorFind**; đạt **40 điểm** ở game này → mở game 4 (Tí Rơi Tháp).
 
 ## Còn mở
 

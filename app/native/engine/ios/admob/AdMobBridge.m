@@ -1,8 +1,13 @@
 // XómGem – AdMob bridge (ads step 2, 2026-12-05). See AdMobBridge.h for the event list.
 // Compiled with -fobjc-arc -fmodules (see CMakeLists.txt): @import links the SDKs and their system frameworks.
 //
-// Start-up order (on "admob.init"): UMP consent (EU/UK form when required) -> App Tracking Transparency prompt
-// -> start Google Mobile Ads -> preload 1 interstitial + 1 rewarded ad per placement.
+// Start-up (changed 2026-12-12, user: ask for tracking after the name screen, and only when online):
+//   "admob.init"           config only (ad unit ids), no prompt.
+//   "admob.gatherConsent"  first time: UMP consent info update (needs the network; offline -> "admob.consent" = "offline",
+//                          JS asks again later) -> EU/UK form when required -> "needAtt" when the tracking prompt was never
+//                          shown (JS shows its explanation screen, then sends "admob.askAtt") -> start ads -> "done".
+//   "admob.start"          consent already gathered in an earlier session: quiet update (no form), start ads.
+// Start = Google Mobile Ads SDK start -> preload 1 interstitial + 1 rewarded ad per placement.
 // A show request when no ad is loaded answers "failed" at once (the game opens right away) and loads the next one.
 @import GoogleMobileAds;
 @import UserMessagingPlatform;
@@ -23,6 +28,8 @@ extern void XGAdAudioResume(void);
 @property (nonatomic, strong) NSMutableSet<NSString *> *loading;                 // ad unit ids being loaded
 @property (nonatomic, assign) BOOL started;
 @property (nonatomic, assign) BOOL initRequested;
+/** Consent flow finished in this session (or in an earlier one, "admob.start"): ads may be started / retried. */
+@property (nonatomic, assign) BOOL consentGathered;
 /** The ad on screen right now: "interstitial" or a rewarded placement, nil when none. */
 @property (nonatomic, copy) NSString *showing;
 @property (nonatomic, assign) BOOL earned;
@@ -46,6 +53,15 @@ static AdMobBridge *shared = nil;
     JsbBridgeWrapper *w = [JsbBridgeWrapper sharedInstance];
     [w addScriptEventListener:@"admob.init" listener:^(NSString *arg) {
         dispatch_async(dispatch_get_main_queue(), ^{ [shared initWithJson:arg]; });
+    }];
+    [w addScriptEventListener:@"admob.gatherConsent" listener:^(NSString *arg) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [shared gatherConsent]; });
+    }];
+    [w addScriptEventListener:@"admob.askAtt" listener:^(NSString *arg) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [shared askAtt]; });
+    }];
+    [w addScriptEventListener:@"admob.start" listener:^(NSString *arg) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [shared startQuiet]; });
     }];
     [w addScriptEventListener:@"admob.showInterstitial" listener:^(NSString *arg) {
         dispatch_async(dispatch_get_main_queue(), ^{ [shared showInterstitial]; });
@@ -79,28 +95,66 @@ static AdMobBridge *shared = nil;
     if (![cfg isKindOfClass:[NSDictionary class]]) { [self log:@"bad init config"]; return; }
     self.interstitialId = cfg[@"interstitial"];
     self.rewardedIds = cfg[@"rewarded"];
+}
 
+/** True when the consent info update failed because there is no (usable) connection: ask again later. */
+- (BOOL)isOfflineError:(NSError *)error {
+    if (!error) return NO;
+    if ([error.domain isEqualToString:UMPErrorDomain] && error.code == UMPRequestErrorCodeNetwork) return YES;
+    return [error.domain isEqualToString:NSURLErrorDomain];
+}
+
+/** First-time consent flow (JS calls it after the name screen, only when the device says it is online). */
+- (void)gatherConsent {
     UMPRequestParameters *params = [[UMPRequestParameters alloc] init];
     [UMPConsentInformation.sharedInstance requestConsentInfoUpdateWithParameters:params
         completionHandler:^(NSError *_Nullable updateError) {
-            if (updateError) [self log:[NSString stringWithFormat:@"consent update error: %@", updateError.localizedDescription]];
-            [UMPConsentForm loadAndPresentIfRequiredFromViewController:self.root
-                completionHandler:^(NSError *_Nullable formError) {
-                    if (formError) [self log:[NSString stringWithFormat:@"consent form error: %@", formError.localizedDescription]];
-                    [self sendPrivacyStatus];
-                    [self askTrackingThenStart];
-                }];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (updateError) {
+                    [self log:[NSString stringWithFormat:@"consent update error: %@", updateError.localizedDescription]];
+                    if ([self isOfflineError:updateError]) { [self send:@"admob.consent" arg:@"offline"]; return; }
+                }
+                [self send:@"admob.consent" arg:@"asking"];
+                [UMPConsentForm loadAndPresentIfRequiredFromViewController:self.root
+                    completionHandler:^(NSError *_Nullable formError) {
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            if (formError) [self log:[NSString stringWithFormat:@"consent form error: %@", formError.localizedDescription]];
+                            [self sendPrivacyStatus];
+                            if (ATTrackingManager.trackingAuthorizationStatus == ATTrackingManagerAuthorizationStatusNotDetermined)
+                                [self send:@"admob.consent" arg:@"needAtt"];   // JS shows its explanation, then "admob.askAtt"
+                            else
+                                [self finishConsent];
+                        });
+                    }];
+            });
         }];
 }
 
-- (void)askTrackingThenStart {
+/** After the explanation screen: the system tracking prompt, then start ads. */
+- (void)askAtt {
     if (ATTrackingManager.trackingAuthorizationStatus == ATTrackingManagerAuthorizationStatusNotDetermined) {
         [ATTrackingManager requestTrackingAuthorizationWithCompletionHandler:^(ATTrackingManagerAuthorizationStatus status) {
-            dispatch_async(dispatch_get_main_queue(), ^{ [self startAds]; });
+            dispatch_async(dispatch_get_main_queue(), ^{ [self finishConsent]; });
         }];
     } else {
-        [self startAds];
+        [self finishConsent];
     }
+}
+
+- (void)finishConsent {
+    self.consentGathered = YES;
+    [self startAds];
+    [self send:@"admob.consent" arg:@"done"];
+}
+
+/** Consent was gathered in an earlier session: refresh quietly (no form, no prompt) and start ads. */
+- (void)startQuiet {
+    self.consentGathered = YES;
+    UMPRequestParameters *params = [[UMPRequestParameters alloc] init];
+    [UMPConsentInformation.sharedInstance requestConsentInfoUpdateWithParameters:params
+        completionHandler:^(NSError *_Nullable error) {
+            dispatch_async(dispatch_get_main_queue(), ^{ [self sendPrivacyStatus]; [self startAds]; });
+        }];
 }
 
 - (void)startAds {
@@ -118,9 +172,10 @@ static AdMobBridge *shared = nil;
     }];
 }
 
-/** Start-up did not finish (offline at launch / consent unknown): try again quietly (no form) when an ad is requested. */
+/** Ads not started yet although consent was gathered (offline at launch): try again quietly (no form) when an ad is requested.
+ *  Before the consent flow has run, nothing is requested: shows answer "failed" and the game opens. */
 - (void)retryStartIfNeeded {
-    if (self.started || !self.initRequested) return;
+    if (self.started || !self.consentGathered) return;
     UMPRequestParameters *params = [[UMPRequestParameters alloc] init];
     [UMPConsentInformation.sharedInstance requestConsentInfoUpdateWithParameters:params
         completionHandler:^(NSError *_Nullable error) { [self sendPrivacyStatus]; [self startAds]; }];

@@ -96,7 +96,7 @@ Lời khen **[ND]**: mỗi 15–30 giây ngẫu nhiên hiện 1,5 giây trên xe
 
 ## I. Gắn với Core
 
-38. Mở game này: top 10% hoặc **200 điểm Bắn Thiên Hà** (tạm). Mốc khó của chính game này để mở game 12: **3000 điểm** (= 30 km, tạm). Giai đoạn `'dev'` dùng 10 điểm như mọi game.
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **300 điểm Bắn Thiên Hà**; đạt **150 điểm** ở game này → mở game 12 (Làm Toán).
 - Nút tạm dừng của Core **nằm đè lên góc trên trái** (đã chừa trống).
 - **Chế độ nhà phát triển** (`ctx.info.devMode`): không thua — xe ra khỏi đường thì được kéo về tim đường gần nhất.
 - Lệnh thử trên Preview: `?lxSpeed=` (giữ cố định km/h), `?lxK=` (độ cong đường 0–1 ngay từ đầu), `?lxGod=1` (không thua), `?lxCar=goc|dua|bat|rom`, `?lxRoad=dat|ql|lang|lua|cat|tuyet`, `?lxNight=0|1` (chọn cố định thay vì bốc ngẫu nhiên).

@@ -96,7 +96,7 @@ Bắt đầu (LEO / NÚI, PEAK RIDER, Kỷ lục, Chơi, Cách chơi) → Cách 
 
 ## I. Gắn với Core
 
-38. Mốc mở game 15: top 10 % hoặc **200 điểm** (tạm). Mở game 14: top 10 % hoặc 200 điểm Đu Dây (tạm).
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **40 điểm Đu Dây**; đạt **150 điểm** ở game này → mở game 15 (Rượt Đuổi).
 39. Gửi kèm: thời gian chơi, số lần chạm, `meters`, `perfects`, `jumps`, `flips`, `cleared`, `startMeters`. Điểm hợp lý ≲ 0,5 + 2 × số lần bay mỗi giây.
 40. Lưu: `tutorialSeen`, `rounds`.
 - **Chế độ nhà phát triển** (`ctx.info.devMode`) và `?lnGod=1`: ngã thì xe dựng lại chạy tiếp.
