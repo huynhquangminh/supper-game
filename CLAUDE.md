@@ -1,6 +1,6 @@
 # CLAUDE.md — XómGem
 
-> File này chỉ ghi **những gì đang đúng** (viết lại 2026-12-12). Lịch sử, phương án đã bỏ và ngày chốt từng chi tiết: `DECISIONS-LOG.md`.
+> File này chỉ ghi **những gì đang đúng** (viết lại 2026-12-12, sửa 2026-12-15). Lịch sử, phương án đã bỏ và ngày chốt từng chi tiết: `DECISIONS-LOG.md`.
 > Chi tiết từng game: `app/assets/games/game-XX/GAME-DESIGN.md` (nếu thiếu chi tiết mới, tra mục của game đó trong phần lưu trữ của `DECISIONS-LOG.md`).
 > Có quyết định mới thì ghi vào "Nhật ký" của `DECISIONS-LOG.md` rồi sửa file này cho khớp.
 
@@ -18,7 +18,7 @@ Tài liệu khác: `CORE-FLOWS.md` (kịch bản thao tác Core) · `CORE-SCREEN
    - Font thiết kế **không có dấu tiếng Việt**: báo người dùng và **sửa bản thiết kế trước**, không tự đổi font trong code.
    - **Mọi nút hành động có icon**: Chơi = tam giác, Chơi lại = mũi tên vòng, Về bản đồ = bản đồ gấp, Xem QC chơi thử = màn hình + nút play, Cách chơi = dấu hỏi. Mỗi game có bản sao `drawBtnIcon` / `addBtnIcon` riêng.
    - Ghi font đã chốt vào `GAME-DESIGN.md` (câu 12) và comment đầu file code; trước khi báo xong, so ảnh chụp Preview với canvas.
-6. **Game mới bắt buộc**: `icon.png` + `cover.png` (nguồn + `art-src/<game-id>/gen.py`), khai báo `icon`, `cover`, `color` thật trong `GameCatalog.ts`, không `placeholder`; tôn trọng `ctx.info.devMode`; có hàng nhân vật mở bằng QC có thưởng (mục 6).
+6. **Game mới bắt buộc**: `icon.png` + `cover.png` (nguồn + `art-src/<game-id>/gen.py`), khai báo `icon`, `cover`, `color` thật trong `GameCatalog.ts`, không `placeholder`; (Core luôn đưa `ctx.info.devMode = false`: chế độ nhà phát triển không làm game "không thua"); có hàng nhân vật mở bằng QC có thưởng (mục 6).
 7. **Không dùng nhân vật / hình / âm thanh / tên có bản quyền**: không Mario/Nintendo (game 4), không Flappy Bird (game 1), không hình/âm thanh game "2 Cars" (game 5), không Pikachu, Doraemon, Naruto, Tom & Jerry, Sonic, không bìa sách giáo khoa thật, không nhãn hiệu Cô Gái Hà Lan (game 7). Chỉ giữ lối chơi, hình tự vẽ.
 
 ## 2. Sản phẩm
@@ -53,9 +53,9 @@ XómGem — 1 project Cocos Creator 3.8.8 (TypeScript), thư mục app/
 
 ## 4. Trang chủ: con phố XómGem
 
-- Đường thẳng là chính, cua nhẹ cố định ở gian 3, 6, 10, 12, 15 (`STREET_BENDS`, sâu 24px), đèn lồng chỉ ở đoạn thẳng. Gian game so le hai bên (6 kiểu gian, `ui/Stalls.ts`); **cổng xóm** ở chân phố (`drawGate()`, cùng kiểu icon app). Logo header = cổng xóm (`drawGateLogo`), chữ 2 dòng "Xó"/"Ge" chung chữ M lớn (`drawStackedWordmark`).
+- Đường thẳng là chính, cua nhẹ cố định ở gian 3, 6, 10, 12, 15 (`STREET_BENDS`, sâu 24px), đèn lồng chỉ ở đoạn thẳng. Gian game so le hai bên (6 kiểu gian, `ui/Stalls.ts`); gian đã mở có chi tiết nhỏ chuyển động (`tickStalls`: hàng hóa nảy, đèn lồng đung đưa, dù lắc, bóng đèn nhấp nháy, cờ bay, chậu cây đung đưa), gian khóa đứng yên; **cổng xóm** ở chân phố (`drawGate()`, cùng kiểu icon app). Logo header = cổng xóm (`drawGateLogo`), chữ 2 dòng "Xó"/"Ge" chung chữ M lớn (`drawStackedWordmark`).
 - Header: trái logo + tên; phải **chuông thông báo · cúp (Kỷ lục của bạn) · cài đặt**. Hồ sơ mở bằng chạm avatar. Không có thanh điều hướng dưới.
-- Hiện game đã mở + **2 game khóa kế tiếp** (rõ, có ổ khóa, chơi thử bằng QC); xa hơn phủ mây, mở khóa thì mây lùi/tan. Sau game thật cuối luôn có `COMING_SOON_COUNT = 4` gian **"Sắp ra mắt"** (`soon-XX`, không mở khóa, chạm hiện toast).
+- Hiện game đã mở + **3 game khóa kế tiếp** (rõ, có ổ khóa, chơi thử bằng QC); xa hơn phủ mây, mở khóa thì mây lùi/tan. Sau game thật cuối luôn có `COMING_SOON_COUNT = 4` gian **"Sắp ra mắt"** (`soon-XX`, không mở khóa, chạm hiện toast).
 - Chạm gian → người đi tới rồi vào game. Mở app: người xuất hiện ở cổng rồi đi tới gian cao nhất đã mở; bước chân `step_a`/`step_b`.
 - Mở khóa gian mới: người đi tới gian, bong bóng vàng **"Mở cửa rồi, xin mời vào!"** + chuông cửa tiệm (`shopOpen`) ~2 s, rồi thẻ mở khóa.
 - Bong bóng mời (`screens/StreetInvites.ts`), theo ưu tiên: "Mới mở nè, vào thử!" → "Mời vào chơi!" → "Lâu quá chưa ghé!" (3 ngày); 1 bong bóng mỗi lúc (~2,5 s, nghỉ 4–7 s), chỉ gian nằm trọn trên màn hình, tối đa 3 lần/gian/phiên, không hiện lúc splash/đi bộ/mở khóa/modal/cuộn, không âm thanh.
@@ -82,8 +82,8 @@ XómGem — 1 project Cocos Creator 3.8.8 (TypeScript), thư mục app/
 Pha `'dev'` (10 điểm mỗi game, `DEV_UNLOCK_SCORE`) và `'top'` (luật top %, cần backend) vẫn có trong code nhưng không dùng. Trong catalog còn ghi `scoreOrTopPercent`, pha `'launch'` chỉ đọc `minScore`.
 
 **Quảng cáo** (`core/scripts/services/AdsService.ts`, luồng chi tiết `CORE-FLOWS.md` mục 6–9):
-- **QC xen giữa**: mỗi lần vào game **từ con phố**; không khi Chơi lại / Về bản đồ, không giữa ván, không trong 20 phút không QC, không khi vào ván chơi thử; không tải được thì vào game luôn. Không miễn cho người mới.
-- **QC có thưởng**: chơi thử 1 ván ở 2 game khóa kế tiếp (tối đa **5 lần/game/ngày**, đếm trên máy; ván chơi thử không tính điểm, không tính mở khóa) · "chơi thử thêm 1 ván" · Cài đặt: xem 1 QC → **20 phút không QC xen giữa** · mở nhân vật trong game (lệnh `requestRewardedAd`, dùng chung đơn vị "choi-thu").
+- **QC xen giữa** (2026-12-15): đếm ván chơi xong (mọi game, không tính ván chơi thử), đủ **ngẫu nhiên 3–5 ván** (`ROUNDS_PER_AD_MIN/MAX`) thì hiện 1 QC khi rời màn kết quả (Chơi lại / Về bản đồ), rồi bốc số mới. Không hiện lúc vào game từ con phố, không giữa ván, không từ bảng tạm dừng; không tải được thì chơi tiếp và thử lại sau ván kế. Code: `AdsService.countRound/afterRound`, `GameFrame.leaveResult`.
+- **QC có thưởng**: chơi thử 1 ván ở 3 game khóa kế tiếp (tối đa **5 lần/game/ngày**, đếm trên máy; ván chơi thử không tính điểm, không tính mở khóa) · "chơi thử thêm 1 ván" · ~~Cài đặt: xem 1 QC → 20 phút không QC xen giữa~~ (**tạm ẩn** 2026-12-15, `NO_ADS_ENABLED = false`, code còn giữ) · mở nhân vật trong game (lệnh `requestRewardedAd`, dùng chung đơn vị "choi-thu").
 - **Nhân vật mở bằng QC**: màn bắt đầu có hàng nhân vật (vòng viền = nhân vật ván này, khóa = mờ + ổ khóa + "Xem QC"); mỗi ván bốc ngẫu nhiên trong các nhân vật đã mở; mở sẵn 2 cái đầu; lưu trong storage của game. **Đã có** ở game 1, 5, 9, 10, 13, 14, 15; **8 game còn lại chờ người dùng duyệt ảnh màn chờ**.
 - **AdMob** (cầu nối Objective-C tự viết, không plugin): `app/native/engine/ios/admob/` (`AdMobBridge.m`: cấu hình → (khi JS gọi) UMP → ATT → khởi động AdMob → tải sẵn QC; `AdAudio.mm` tắt tiếng Cocos khi QC chạy), gọi từ `AppDelegate.mm`, khai báo trong `CMakeLists.txt`. SDK **13.13.0 framework tĩnh** đặt tay ở `app/native/engine/ios/libs/` (chỉ link, không nhúng; `-force_load`; thiếu SDK vẫn build, chỉ không có QC). JS: `services/AdMobProvider.ts` qua `jsbBridgeWrapper` (sự kiện `admob.*`).
 - Mã: `config/AdConfig.ts` — `ADS_USE_TEST_IDS = true` (mã thử Google), `REAL_UNITS` đã điền (vao-game, choi-thu, kh-qc-20p). `Info.plist`: `GADApplicationIdentifier` mã thật `ca-app-pub-7529693328536425~6013587347`, `NSUserTrackingUsageDescription`, 50 `SKAdNetworkItems`.
@@ -151,7 +151,7 @@ export class Player extends Component {
 - **Android hoãn**, đừng tự cài.
 - **Thử trên điện thoại qua HTTPS**: `bash tools/https-preview.sh [cổng]` (Cloudflare Quick Tunnel, mặc định 7456; cần cho cảm biến nghiêng game 8).
 - **Lệnh thử Core trên Preview**: `?reset`, `?devGame=N`, `?play=N` (mở tới N và vào thẳng game N), `?newPlayer`, `?update=optional|forced`, `?ads=fail|off|reset|privacy|consent`, `?figure=A|C|random`. Core giữ lại tham số riêng của game.
-- **Chế độ nhà phát triển**: công tắc trong Cài đặt (`settings.devMode`), bật thì mọi game không thua và mọi game mở "ảo" (`progress.isUnlocked` vs `isUnlockedReal`). Công tắc tổng `DEV_TOOLS_ENABLED` (`config/AppConfig.ts`, hiện `true`).
+- **Chế độ nhà phát triển**: công tắc trong Cài đặt (`settings.devMode`), bật thì mọi game mở "ảo" (game vẫn thua như thường, 2026-12-15) (`progress.isUnlocked` vs `isUnlockedReal`). Công tắc tổng `DEV_TOOLS_ENABLED` (`config/AppConfig.ts`, hiện `true`).
 - ⏰ **Mỗi lần build app**: đọc `RELEASE-CHECKLIST.md` và nhắc các mục. **Khi release ra người dùng thật**: `DEV_TOOLS_ENABLED = false`, `ADS_USE_TEST_IDS = false`, tăng `APP_VERSION` / `APP_BUILD` (hiện `0.1.0` / `1`). (`UNLOCK_PHASE` đã là `'launch'`.)
 
 ## 11. Danh sách game

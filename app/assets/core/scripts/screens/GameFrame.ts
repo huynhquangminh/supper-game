@@ -7,6 +7,7 @@ import { i18n, I18nService } from '../services/I18nService';
 import { storage } from '../services/StorageService';
 import { settings, SettingsService } from '../services/SettingsService';
 import { progress } from '../services/ProgressService';
+import { network } from '../services/NetworkService';
 import { coreSfx } from '../services/CoreSfxService';
 import { ads } from '../services/AdsService';
 
@@ -186,7 +187,7 @@ export class GameFrame {
         const ns = this.entry.bundle;
         const self = this;
         return {
-            info: { gameId: this.entry.id, lang: i18n.lang, trial: this.trial, bestScore: progress.getBest(this.entry.id), devMode: settings.devMode },
+            info: { gameId: this.entry.id, lang: i18n.lang, trial: this.trial, bestScore: progress.getBest(this.entry.id), devMode: false },   // developer mode only opens every game; games lose as normal (user 2026-12-15)
             root: this.gameLayer,
             width: this.w,
             height: this.h,
@@ -199,8 +200,8 @@ export class GameFrame {
             t: (key, params) => i18n.t(key, params, ns),
             roundStarted: () => { this.inRound = true; },
             roundEnded: (r) => this.onRoundEnded(r),
-            requestRestart: () => this.doRestart(),
-            requestExit: () => this.close(),
+            requestRestart: () => this.leaveResult(() => this.doRestart()),
+            requestExit: () => this.leaveResult(() => this.close()),
             requestTrialAgain: () => this.trialAgain(),
             requestRewardedAd: (onResult) => this.rewardedForGame(onResult),
         };
@@ -216,7 +217,8 @@ export class GameFrame {
         if (this.trial) {
             return { score, best: progress.getBest(this.entry.id), newBest: false, trial: true, unlockedNames: [], progressText: null, rank: null };
         }
-        const res = progress.recordScore(this.entry.id, score);
+        ads.countRound();      // interstitial after a random 3–5 finished rounds (user 2026-12-15)
+        const res = progress.recordScore(this.entry.id, score, network.isOnline());   // offline: unlock held (2026-12-15)
         return {
             score,
             best: progress.getBest(this.entry.id),
@@ -235,7 +237,8 @@ export class GameFrame {
         const name = next.name[i18n.lang];
         if (progress.isUnlocked(next)) return i18n.t('unlock.done', { game: name });
         const missing = next.unlock.minScore - progress.getBest(this.entry.id);
-        return missing > 0 ? i18n.t('unlock.needScore', { points: missing, game: name }) : null;
+        if (missing <= 0) return i18n.t('unlock.needNetwork', { game: name });   // reached offline: held until online
+        return i18n.t('unlock.needScore', { points: missing, game: name });
     }
 
     // ---------------------------------------------------------------- pause flow
@@ -393,6 +396,16 @@ export class GameFrame {
             if (r !== 'rewarded') toast(this.root, i18n.t(r === 'skipped' ? 'toast.adSkipped' : 'toast.noAd'), bottom);
             try { onResult(r); } catch (e) { console.error('[GameFrame] requestRewardedAd callback failed', e); }
         });
+    }
+
+    /**
+     * Player leaves the result screen (Play again / Back to map): if 3–5 rounds were played since the last ad,
+     * the interstitial shows first (AdsService.afterRound). Trial rounds and the pause panel never show one.
+     */
+    private leaveResult(then: () => void): void {
+        if (this.state === 'closed' || ads.isShowing) return;
+        if (this.trial || this.state !== 'result') { then(); return; }
+        ads.afterRound(() => { if (this.state !== 'closed') then(); });
     }
 
     private doRestart(): void {

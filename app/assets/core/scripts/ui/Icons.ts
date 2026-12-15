@@ -161,6 +161,20 @@ export function drawClock(g: Graphics): void {
     g.moveTo(0, 5 * K); g.lineTo(0, 0); g.lineTo(3 * K, -2 * K); g.stroke();
 }
 
+/** Wi-Fi arcs with a slash (offline, M13). */
+export function drawWifiOff(g: Graphics): void {
+    for (const [r, a] of [[10, 0.75], [6.5, 0.72], [3, 0.7]] as const) {
+        const a0 = Math.PI / 2 - a, a1 = Math.PI / 2 + a;
+        for (let i = 0; i <= 10; i++) {
+            const t = a0 + (a1 - a0) * i / 10, x = Math.cos(t) * r * K, y = (Math.sin(t) * r - 6) * K;
+            if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+    }
+    g.circle(0, -6 * K, 1.2 * K); g.stroke();
+    g.moveTo(-8 * K, 7 * K); g.lineTo(8 * K, -9 * K); g.stroke();
+}
+
 export function drawSync(g: Graphics): void {
     g.moveTo(8 * K, 1 * K); g.bezierCurveTo(8 * K, 8 * K, -3 * K, 11 * K, -7 * K, 4 * K);
     g.moveTo(-8 * K, -1 * K); g.bezierCurveTo(-8 * K, -8 * K, 3 * K, -11 * K, 7 * K, -4 * K);

@@ -194,3 +194,7 @@ Nhạc cụ Nhật: koto, shamisen, chuông gió fūrin, mõ gỗ, trống taiko
   - `music_layer` (shamisen gảy phách lẻ + mõ gỗ): từ **cấp 4**.
   - `music_taiko` (trống taiko): **chương 2** (cấp 8+).
   - Lớp mới vào/ra từ từ (~1 s). Theo công tắc Nhạc nền của Core; dừng khi tạm dừng, tắt khi thua. Âm lượng trong `T.music*`.
+
+## Chỉnh 2026-12-15 (người dùng)
+
+- Bỏ thẻ dưới bảng: không còn "Tìm chấm cùng màu nền" (1 nền) lẫn "Đã tìm n/2" (2 nền).

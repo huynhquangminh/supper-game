@@ -5,6 +5,14 @@
 
 ## Nhật ký
 
+### 2026-12-15
+- **Quảng cáo xen giữa đổi luật** (người dùng): bỏ "mỗi lần vào game từ con phố"; nay đếm số ván chơi xong (mọi game, không tính ván chơi thử), đủ **ngẫu nhiên 3–5 ván** thì hiện 1 QC khi rời màn kết quả (Chơi lại / Về bản đồ), rồi bốc số mới. Không tải được QC thì chơi tiếp, QC vẫn "đến hạn" và thử lại sau ván kế. Code: `AdsService.countRound/afterRound` (khóa `mmg.ads.rounds`), `GameFrame.leaveResult`.
+- **Ẩn "20 phút không quảng cáo"** trong Cài đặt (tạm chưa dùng): `NO_ADS_ENABLED = false` trong `AdsService.ts`, code vẫn giữ.
+- **Chế độ nhà phát triển chỉ mở hết game**, thua như người chơi thường: Core luôn đưa `ctx.info.devMode = false` cho game (`GameFrame.makeContext`); code "không thua" trong 15 game vẫn còn nhưng không chạy.
+- **Gian hàng có chuyển động** (người dùng: con phố chưa sinh động): mỗi kiểu gian một chi tiết nhỏ động, chỉ gian đã mở, mỗi gian lệch nhịp ngẫu nhiên. Claude tự chọn chi tiết, chờ người dùng xem trên Preview.
+- **Vùng mây cuộn được tới hết cảnh trong mây** (`CLOUD_LIFE_H = 430`): con phố dài hơn (3 game khóa) làm gian "?" và sương mù bị cắt. Độ thu nhỏ bản đồ vẫn tính như cũ, chỉ cho cuộn thêm lên.
+- **Luôn hiện 3 game chưa mở khóa** trên con phố (trước 2): `VISIBLE_LOCKED_COUNT = 3`; cả 3 chơi thử được bằng QC.
+
 ### 2026-12-12
 - **Hỏi quyền theo dõi (ATT)**: người dùng đồng ý đề xuất của Claude — hỏi ngay sau khi nhập tên ở lần mở đầu (UMP → màn giải thích → ATT), thay cho "hỏi ngay khi mở app" (code cũ) và "trước QC đầu tiên" (CORE-SCREENS cũ). Người dùng thêm: **không có mạng thì ghi lại, hỏi vào lần sau có mạng**. Đã code (`AdConsentModal.ts`, `AdsService.ensureConsent`, `AdMobProvider.gatherConsent`, `AdMobBridge.m`), chưa build thử trên iPhone.
 - Rà soát tài liệu so với code. Người dùng chốt:

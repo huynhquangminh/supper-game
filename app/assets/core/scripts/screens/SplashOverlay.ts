@@ -66,7 +66,7 @@ export class SplashOverlay {
         roundRect(track, 0, 0, 230 * MOCK, 22 * MOCK, 11 * MOCK); track.fill(); track.stroke();
         this.barFill = uiNode('fill', bar).addComponent(Graphics);
         this.setProgress(0.1);
-        if (opens > 1) label(this.content, i18n.t('splash.tapToSkip'), { size: 14 * MOCK, bold: false, color: CoreColors.muted }).node.setPosition(0, -this.h / 2 + 160 * MOCK);
+        // (no "Chạm để bỏ qua" line any more, user 2026-12-15; tapping still skips from the 2nd open)
 
         // no "Tap to start" step any more (user, 2026-11-24): the splash always starts right away.
         // In a browser that has not been tapped yet, sounds stay silent until the first tap (browser rule).

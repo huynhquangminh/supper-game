@@ -878,25 +878,12 @@ export class ColorFind implements GameModule {
         this.drawTag();
     }
 
+    /** The tag under the board is gone (user 2026-12-15): no "Tìm chấm cùng màu nền", no "Đã tìm n/2". */
     private drawTag(): void {
         const g = this.tagGfx, l = this.tagLabel;
         if (!g || !l) return;
-        const two = !!LEVELS[this.level].two;
-        const w = this.u(two ? 280 : 220), h = this.u(30);
         g.clear();
-        drawCard(g, w, h, this.u(4), P.washi, this.u(2), 0);
-        if (two) {
-            for (let i = 0; i < 2; i++) {
-                const x = -w / 2 + this.u(20) + i * this.u(16);
-                g.fillColor = col(i < this.found ? P.ink : P.washi); g.circle(x, 0, this.u(6)); g.fill();
-                g.lineWidth = this.u(2); g.strokeColor = col(P.ink); g.circle(x, 0, this.u(6)); g.stroke();
-            }
-            l.string = this.t('found', { n: this.found });
-            l.node.setPosition(this.u(18), 0);
-        } else {
-            l.string = this.t('find');
-            l.node.setPosition(0, 0);
-        }
+        l.string = '';
     }
 
     private drawBarFill(): void {

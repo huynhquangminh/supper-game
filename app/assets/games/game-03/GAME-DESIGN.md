@@ -146,3 +146,7 @@
   | 136–150 | 2 đoạn | +30% | ~3,1 s |
   | 151+ | 3 đoạn | thêm +10% | ~2,8 s |
   Mép trên/dưới luôn 2 đoạn. Lên bậc ở 136 và 151 cũng hiện "Lên trình".
+
+## Chỉnh 2026-12-15 (người dùng)
+
+- **Bộ 7 màu, xáo ngẫu nhiên mỗi ván**: đỏ `#F0384B`, vàng `#FFD23F`, xanh dương `#3D7BFF`, xanh ngọc `#22C9B5`, tím `#B26BFF`, cam `#FF8A1F`, hồng `#FF6FC8`. Mỗi ván xáo thứ tự; các bậc vẫn dùng 3 / 4 / 5 màu đầu như cũ (độ khó không đổi), nên mỗi ván có một bộ màu khác. Code: `ALL_COLORS`, `shufflePalette()` trong `BallJump.ts`.

@@ -112,6 +112,8 @@ const T = {
     dyingTime: 0.9,
     bg2At: 56, bg3At: 220,   // user 2026-11-22
     bgParallax: 0.3,
+    // moving platforms (user 2026-12-15): from 50 points some platforms slide gently left / right
+    moveFrom: 50, moveP: 0.45, moveAmp: [8, 14] as [number, number], movePeriod: [3.2, 4.6] as [number, number],
 };
 
 /** Difficulty = speed + number of enemies (user 2026-11-22). speed = s for a platform to cross the field.
@@ -277,6 +279,7 @@ interface Item { kind: ItemKind; off: number }
 interface Plat {
     x: number; y: number; prevY: number; w: number; kind: Kind; counted: boolean;
     node: Node; walker: Walker | null; trap: number | null; trapKind: TrapKind; items: Item[];
+    move?: { baseX: number; amp: number; speed: number; phase: number };   // slides gently left / right (from MOVE_FROM)
 }
 type Phase = 'loading' | 'start' | 'tutorial' | 'playing' | 'dying' | 'result';
 type Hurt = 'top' | 'fall' | 'spike' | 'enemy' | 'trap';
@@ -524,6 +527,15 @@ export class TowerDrop implements GameModule {
         const kind: Kind = spike ? 'spike' : Math.random() < 0.5 ? 'stone' : 'grass';
         const p = this.addPlat(x, y, w, kind);
         this.lastPlat = p;
+        if (!safe && this.score >= T.moveFrom && Math.random() < T.moveP) {
+            // centre of the swing kept so the platform never leaves the field
+            const amp = Math.min(rnd(T.moveAmp[0], T.moveAmp[1]), (WL - w) / 2);
+            if (amp >= 4) {
+                const baseX = Math.max(amp, Math.min(WL - w - amp, x));
+                p.move = { baseX, amp, speed: Math.PI * 2 / rnd(T.movePeriod[0], T.movePeriod[1]), phase: Math.random() * Math.PI * 2 };
+                p.x = baseX + Math.sin(p.move.phase) * amp;
+            }
+        }
         if (spike) return;
         if (walker) {
             const kindW = Math.random() < 0.5 ? 'beetle' : 'caterpillar';
@@ -764,6 +776,13 @@ export class TowerDrop implements GameModule {
         let lowest = Infinity;
         for (const p of this.plats) {
             p.prevY = p.y; p.y += speed * dt;
+            if (p.move) {
+                const m = p.move;
+                m.phase += m.speed * dt;
+                const nx = m.baseX + Math.sin(m.phase) * m.amp;
+                if (this.on === p) this.tx = Math.max(0, Math.min(WL - 16, this.tx + nx - p.x));   // Tí rides along
+                p.x = nx;
+            }
             if (!p.counted && p.y >= this.stakeY) { p.counted = true; this.passed++; this.addScore(1); }
             if (p.walker) {
                 const w = p.walker, maxOff = p.w - PIX[w.kind].w;

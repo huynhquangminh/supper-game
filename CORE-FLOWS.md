@@ -80,6 +80,7 @@
 - Màn kết quả (game tự làm, theo mẫu chung): **điểm ván này**, **"Kỷ lục mới!"** nếu có, **tiến độ tới mốc mở khóa** (vd "Còn 12 điểm để mở Game 2"), hạng tạm thời nếu đang có mạng.
 - Nút: **Chơi lại** / **Về bản đồ**.
 - Điểm được **lưu vào máy ngay** khi hết ván, rồi đồng bộ ngầm (xem mục 9).
+- ⚠️ **Đã đổi 2026-12-15**: QC xen giữa sau mỗi 3–5 ván (ngẫu nhiên), hiện khi rời màn kết quả; không còn QC lúc vào game; thẻ "20 phút không QC" tạm ẩn. Luật đang đúng: `CLAUDE.md` mục 6. Đoạn dưới là luật cũ.
 - **Quảng cáo xen giữa** (toàn màn hình, bỏ qua được) — **đổi luật (người dùng 2026-12-05)**: hiện **mỗi lần vào game từ trang chủ (con phố)**: chạm gian → quảng cáo → tắt quảng cáo → vào game. **Chơi lại / Về bản đồ không hiện quảng cáo**, không bao giờ giữa ván. Người dùng đồng ý 2026-12-05: ~~miễn 2 lần vào game đầu tiên của người mới~~ (bỏ 2026-12-05: lần vào đầu tiên cũng có quảng cáo), không hiện trong thời gian "không quảng cáo", không hiện khi vào ván chơi thử (đã xem quảng cáo có thưởng), không tải được quảng cáo thì vào game luôn. Code: `services/AdsService.ts` (`ads.beforeGame`), gọi từ `MapScreen.enterGame`.
   - ~~Tần suất: 3 ván hiện 1 quảng cáo, chỉ sau khi bấm Chơi lại / Về bản đồ~~ (luật cũ 2026-11-15, bỏ 2026-12-05).
 - Về bản đồ → hiệu ứng thu nhỏ, avatar đứng ở game vừa chơi. Nếu vừa mở khóa game mới → chạy tiếp mục 7.
@@ -87,7 +88,8 @@
 ## 7. Mở khóa game mới
 
 **Khi nào mở**
-- **Theo mốc điểm** (game 2, 3 và mốc điểm khó từ game 4): máy tự xét **ngay khi hết ván**, kể cả offline; server xác nhận lại khi đồng bộ.
+- **Theo mốc điểm** (game 2, 3 và mốc điểm khó từ game 4): máy tự xét **ngay khi hết ván** nếu đang có mạng; server xác nhận lại khi đồng bộ.
+  - **[Người dùng, chốt 2026-12-15] Mở khóa cần có mạng.** Đạt mốc khi offline → kỷ lục vẫn lưu, game kế tiếp **được giữ** (chưa mở); màn kết quả ghi "Đạt mốc! Kết nối mạng để mở khóa {game}". Có mạng lại (hoặc lần mở app sau có mạng) → tự mở và phát hiệu ứng mở khóa như bình thường.
 - **Theo top 10%** (từ game 4): chỉ server xét được.
   - Xét **ngay khi nộp điểm**: lúc đó đang trong top 10% là mở luôn, game đã mở thì giữ mãi (đã đồng ý). Lưu ý: đầu chu kỳ ít người chơi nên dễ lọt top hơn — theo dõi trên dashboard.
 
@@ -116,13 +118,14 @@
 
 **Khi offline vẫn làm được**
 - Chơi mọi game đã mở; xem điểm cao nhất của mình.
-- Mở khóa bằng **mốc điểm** (máy tự xét, server xác nhận sau).
+- ~~Mở khóa bằng mốc điểm~~ → **đổi 2026-12-15**: đạt mốc khi offline chỉ được **giữ**, có mạng mới mở (mục 7).
 - Xem thông báo đã lưu; đổi cài đặt (ngôn ngữ, âm thanh).
 
 **Khi offline không làm được**
 - Bảng xếp hạng: hiện **bản đã lưu gần nhất** kèm dòng "Dữ liệu lúc 14:32 — đang offline".
 - Xem quảng cáo (chơi thử, mua thời gian không quảng cáo), liên kết tài khoản, đổi tên, xóa tài khoản.
 - Đúng như đã chốt: **không hiện trạng thái mạng/đồng bộ thường trực**. Chỉ khi người chơi bấm vào tính năng cần mạng mới báo nhẹ "Cần kết nối mạng".
+- **[Người dùng, chốt 2026-12-15] Modal M13 "Bạn đang offline"**: **1 lần mỗi lần mở app**, lần đầu con phố rảnh mà máy offline (sau splash / từ game về / app quay lại): vẫn chơi được game đã mở; cần mạng để mở khóa game mới; đạt mốc khi offline được giữ lại. Code: `NetworkService` (kiểm tra mạng 2 s/lần, báo khi có mạng lại), `modals/OfflineModal.ts`, `progress.recordScore(..., canUnlock)` / `unlockHeld()`. Thử trên Preview: `?offline` (cả phiên) hoặc `?offline=30` (30 giây đầu).
 
 **Đồng bộ**
 1. Mỗi ván kết thúc được ghi vào **hàng đợi trên máy**: mã ván (duy nhất), game, điểm, thời gian chơi, thời điểm chơi.

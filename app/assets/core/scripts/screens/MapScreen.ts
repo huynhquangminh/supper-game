@@ -12,8 +12,11 @@ import { MOCK, BORDER, uiNode, col, panel, label, chip, iconButton, pressable, t
 import { drawBell, drawTrophy, drawGear, drawLock, drawPlay } from '../ui/Icons';
 import { drawAppLogo, drawStackedWordmark } from '../ui/Logo';
 import { coreSfx } from '../services/CoreSfxService';
+import { CloudLife, CLOUD_LIFE_H } from '../ui/CloudLife';
+import { network, NetworkService } from '../services/NetworkService';
+import { showOfflineModal } from '../modals/OfflineModal';
 import { StreetInvites, InviteCandidate, inviteKindFor, visitLog } from './StreetInvites';
-import { drawStall, stallKindFor, stallPlateTop, stallPillTop, STALL_W, STALL_H } from '../ui/Stalls';
+import { drawStall, tickStalls, stallKindFor, stallPlateTop, stallPillTop, STALL_W, STALL_H } from '../ui/Stalls';
 import { GameFrame } from './GameFrame';
 import { PlayerFigure } from '../ui/PlayerFigure';
 import { SplashOverlay } from './SplashOverlay';
@@ -138,6 +141,10 @@ export class MapScreen extends Component {
         player.events.on(PlayerService.EVENT_CHANGED, this.build, this);
         view.on('canvas-resize', this.onResize, this);
         game.on(Game.EVENT_SHOW, this.onAppShown, this);
+        // unlocking needs the network (user 2026-12-15): scores reached offline wait here, open when back online
+        network.start();
+        network.events.on(NetworkService.EVENT_ONLINE, this.onBackOnline, this);
+        if (network.isOnline()) progress.unlockHeld();     // held from an earlier offline session
     }
 
     /**
@@ -151,6 +158,7 @@ export class MapScreen extends Component {
      *   ?figure=A / ?figure=C / ?figure=random   street figure style (random = draw again)
      *   ?ads=fail / ?ads=off / ?ads=reset   ads: "no ad available" / never show ads / forget ad counters (trials, ad-free time)
      *   ?ads=privacy                        show the EU "Ad privacy options" row in Settings (Preview: tapping it shows a toast)
+     *   ?offline / ?offline=30              pretend to be offline the whole session / the first 30 s (M13, held unlocks)
      * Core's parameters are removed from the address bar after use, so a reload does not repeat them.
      * Other parameters (a game's own DEV switches, e.g. Ball Jump ?ballStart=119) are KEPT for the game to read.
      */
@@ -175,9 +183,10 @@ export class MapScreen extends Component {
         else if (ad === 'reset') { ads.devReset(); used = true; }
         else if (ad === 'privacy') { ads.devPrivacy = true; used = true; }
         else if (ad === 'consent') { ads.devConsent = true; used = true; }
+        if (q.has('offline')) { network.devOffline(parseInt(q.get('offline') ?? '', 10) || 0); used = true; }
         if (used) {
             console.log(`[MapScreen] DEV url params applied: ${window.location.search}`);
-            const CORE_KEYS = ['reset', 'devGame', 'newPlayer', 'update', 'oldVisits', 'play', 'figure', 'ads'];
+            const CORE_KEYS = ['reset', 'devGame', 'newPlayer', 'update', 'oldVisits', 'play', 'figure', 'ads', 'offline'];
             CORE_KEYS.forEach((k) => q.delete(k));
             const rest = q.toString();
             window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : ''));
@@ -201,7 +210,10 @@ export class MapScreen extends Component {
     update(dt: number): void {
         if (this.invites) this.invites.tick(dt);
         this.stepScroll(dt);
+        this.cloudLife?.tick(dt);
+        tickStalls(dt);                   // small moving parts of open stalls (Stalls.ts, 2026-12-15)
     }
+    private cloudLife: CloudLife | null = null;
 
     /**
      * Smooth street scrolling (user 2026-12-04: dragging felt jerky). Touch moves set a target; every frame the street
@@ -237,12 +249,34 @@ export class MapScreen extends Component {
         player.events.off(PlayerService.EVENT_CHANGED, this.build, this);
         view.off('canvas-resize', this.onResize, this);
         game.off(Game.EVENT_SHOW, this.onAppShown, this);
+        network.events.off(NetworkService.EVENT_ONLINE, this.onBackOnline, this);
     }
+
+    /** Device back online: open the games held while offline; celebrate now if the street is idle (else later). */
+    private onBackOnline(): void {
+        const opened = progress.unlockHeld();
+        if (opened.length === 0) return;
+        if (!this.ready || this.busy || this.frame || this.introWalk || this.top.children.length > 0) return;
+        this.build();
+        this.playCelebrations();
+    }
+
+    /**
+     * M13 (user 2026-12-15): once per app session, the first time the street is idle while offline, explain that
+     * only unlocked games can be played and new games open with the network. `then` always follows.
+     */
+    private offlineNotice(then: () => void): void {
+        if (this.offlineNoticeShown || network.isOnline()) { then(); return; }
+        this.offlineNoticeShown = true;
+        this.busy = true;
+        showOfflineModal(this.top, () => { this.busy = false; then(); });
+    }
+    private offlineNoticeShown = false;
 
     /** App back in front: ad consent still pending (player was offline before) -> ask now if on the street and idle. */
     private onAppShown(): void {
         if (!this.ready || this.busy || this.frame || this.introWalk || this.top.children.length > 0) return;
-        this.askAdConsent(() => this.playCelebrations());
+        this.askAdConsent(() => this.offlineNotice(() => this.playCelebrations()));
     }
 
     /**
@@ -286,7 +320,7 @@ export class MapScreen extends Component {
                 if (g) { this.openGame(g, false); return; }
             }
             this.invites.pause(GAME_CATALOG.filter((g) => progress.isUnlocked(g)).length <= 1 ? 4 : 3);
-            this.playCelebrations();
+            this.offlineNotice(() => this.playCelebrations());
         };
         const afterUpdate = () => {
             if (!player.hasProfile()) showNameModal(this.top, next);
@@ -367,8 +401,11 @@ export class MapScreen extends Component {
         const headerH = HEADER_H * MOCK + this.insets.top;
         const available = this.screenH - headerH - this.insets.bottom;
         const contentH = (this.cloudBottomB() + 170) * MOCK;
+        // scale: fit the street + the cloud edge (as before); scroll: up to the top of the cloud scene (CloudLife),
+        // otherwise a long street hides the mystery stalls / fog above the edge (user 2026-12-15)
+        const scrollH = (this.cloudBottomB() + CLOUD_LIFE_H) * MOCK;
         this.mapScale = Math.max(MIN_SCALE, Math.min(1, available / contentH));
-        this.maxScroll = Math.max(0, contentH * this.mapScale - available);
+        this.maxScroll = Math.max(0, scrollH * this.mapScale - available);
         this.scrollY = Math.min(this.scrollY, this.maxScroll);
 
         this.drawBackground();
@@ -495,6 +532,8 @@ export class MapScreen extends Component {
         const c = chip(holder, i18n.t('map.moreAbove'), CoreColors.cream);
         c.setPosition(0, bottom + 60 * MOCK);
         pressable(c, () => this.say('toast.comingSoon'));
+        // mystery stalls, drifting fog, sparkles, bobbing chip + chevrons (user 2026-12-15: the area looked dull)
+        this.cloudLife = new CloudLife(holder, w, bottom, c);
         if (fromB < targetB) {
             // O3: the cloud bank drifts up and puffs away, revealing the newly visible game(s)
             cloudPuffs(this.mapLayer!, w, bottom);
@@ -552,14 +591,10 @@ export class MapScreen extends Component {
         else showLockedGameModal(this.top, game, state === 'locked' ? () => this.startTrial(game) : undefined);
     }
 
-    /** Enter a game from the street: one interstitial first (rules in AdsService.beforeGame, user 2026-12-05), then the game. */
+    /** Enter a game from the street: no ad here any more (user 2026-12-15, interstitials come after 3–5 rounds: AdsService.afterRound). */
     private enterGame(game: GameEntry): void {
         if (this.frame || this.busy) return;
-        this.busy = true;
-        ads.beforeGame(() => {
-            this.busy = false;
-            this.openGame(game, false);
-        });
+        this.openGame(game, false);
     }
 
     /** Locked game: rewarded ad watched to the end -> 1 trial round (no interstitial on top of it). */
@@ -586,7 +621,7 @@ export class MapScreen extends Component {
             this.mapHost.active = true;
             this.invites.pause(3);
             this.build();
-            this.askAdConsent(() => this.playCelebrations());
+            this.askAdConsent(() => this.offlineNotice(() => this.playCelebrations()));
         });
     }
 

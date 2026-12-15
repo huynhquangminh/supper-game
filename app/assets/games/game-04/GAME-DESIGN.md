@@ -171,3 +171,7 @@
 
 ## Cập nhật 2026-12-06 (người dùng)
 - Đầu ván thanh trôi chậm → **2 bậc đầu (0–35 điểm) nhanh thêm 20%**: thời gian thanh đi hết màn 7,0 → ~4,8 s (bậc 1) và 6,5 → ~4,5 s (bậc 2); từ 36 điểm giữ như cũ (đường độ khó vẫn tăng dần). Hằng `START_BOOST` trong `TowerDrop.ts`.
+
+## Chỉnh 2026-12-15 (người dùng)
+
+- **Thanh di động từ 50 điểm**: khoảng 45% thanh mới sinh ra trượt qua lại nhẹ (biên độ 8–14 px ảnh, chu kỳ 3,2–4,6 s, không ra khỏi khung). Tí đứng trên thanh thì được chở theo. Áp cho cả thanh gai, thanh có kẻ địch / cây bẫy. Tham số `moveFrom`, `moveP`, `moveAmp`, `movePeriod` trong `T` (`TowerDrop.ts`).

@@ -17,7 +17,7 @@ const KEY_CELEBRATED = 'progress.celebrated';
 export type MapNodeState = 'open' | 'locked' | 'cloud';
 
 /** How many locked games after the highest open one are shown (and trial-playable). */
-export const VISIBLE_LOCKED_COUNT = 2;
+export const VISIBLE_LOCKED_COUNT = 3;
 
 export class ProgressService {
     getBest(gameId: string): number {
@@ -46,15 +46,28 @@ export class ProgressService {
     /**
      * Save a finished (non-trial) round. Returns whether it is a new best and
      * which games got unlocked by score because of it.
+     * `canUnlock` = false when offline (user 2026-12-15): the best score is still saved, but a game whose score
+     * rule is now met is only HELD (`held`) — it opens with unlockHeld() as soon as the device is back online.
      */
-    recordScore(gameId: string, score: number): { newBest: boolean; unlocked: GameEntry[] } {
+    recordScore(gameId: string, score: number, canUnlock = true): { newBest: boolean; unlocked: GameEntry[]; held: GameEntry[] } {
         const best = storage.get<Record<string, number>>(KEY_BEST, {});
         const newBest = score > (best[gameId] ?? 0);
         if (newBest) {
             best[gameId] = score;
             storage.set(KEY_BEST, best);
         }
-        return { newBest, unlocked: this.applyScoreUnlocks() };
+        if (!canUnlock) return { newBest, unlocked: [], held: this.scoreUnlocksDue() };
+        return { newBest, unlocked: this.applyScoreUnlocks(), held: [] };
+    }
+
+    /** Back online (or app opened online): open every game whose score rule was met while offline. */
+    unlockHeld(): GameEntry[] {
+        return this.applyScoreUnlocks();
+    }
+
+    /** Games whose score rule is met but that are not unlocked yet (reached offline, waiting for the network). */
+    heldUnlocks(): GameEntry[] {
+        return this.scoreUnlocksDue();
     }
 
     /** Server said the player reached the top % (or confirmed an unlock). */
@@ -114,6 +127,13 @@ export class ProgressService {
 
     /** Walk the map in order and unlock every game whose score rule is now met. */
     private applyScoreUnlocks(): GameEntry[] {
+        const newly = this.scoreUnlocksDue();
+        this.addUnlocked(newly);
+        return newly;
+    }
+
+    /** Games whose score rule is met now (in map order, chained: a due game can make the next one due). Changes nothing. */
+    private scoreUnlocksDue(): GameEntry[] {
         const newly: GameEntry[] = [];
         for (const g of GAME_CATALOG) {
             if (this.isUnlockedReal(g) || g.unlock.kind === 'always' || g.comingSoon) continue;
@@ -121,7 +141,6 @@ export class ProgressService {
             if (!from || !(this.isUnlockedReal(from) || newly.includes(from))) continue;
             if (this.getBest(from.id) >= g.unlock.minScore) newly.push(g);
         }
-        this.addUnlocked(newly);
         return newly;
     }
 

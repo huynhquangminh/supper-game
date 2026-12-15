@@ -127,7 +127,16 @@ const T = {
 };
 
 // Ball / segment colours: order = order in which tiers add them (3, 4, 5 colours)
-const PALETTE = ['#F0384B', '#FFD23F', '#3D7BFF', '#22C9B5', '#B26BFF'].map((h) => new Color().fromHEX(h));
+/** 7 colours (user 2026-12-15: random instead of the same colours every round): red, yellow, blue, teal, purple,
+ *  orange, pink. Each round shuffles them into PALETTE; the tiers still take the first 3 / 4 / 5, so the difficulty
+ *  is unchanged but every round has its own set of colours. */
+const ALL_COLORS = ['#F0384B', '#FFD23F', '#3D7BFF', '#22C9B5', '#B26BFF', '#FF8A1F', '#FF6FC8'].map((h) => new Color().fromHEX(h));
+const PALETTE: Color[] = ALL_COLORS.slice();
+function shufflePalette(): void {
+    const a = ALL_COLORS.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    PALETTE.splice(0, PALETTE.length, ...a);
+}
 const C = {
     bg: new Color().fromHEX('#15172B'), field: new Color().fromHEX('#1E2140'), disc: new Color().fromHEX('#23264A'),
     corner: new Color().fromHEX('#3A3F6E'), text: new Color().fromHEX('#F3F4FF'), muted: new Color().fromHEX('#9AA0D6'),
@@ -410,6 +419,7 @@ export class BallJump implements GameModule {
         this.vMode = 'none'; this.colorTimer = -1;
         this.trail = []; this.trailT = 0;
         this.clearStar(); this.starPts = 0; this.starsCaught = 0;
+        shufflePalette();
         this.ball = rand(colorsFor(this.score));
         this.regenerateEdges();
         this.scoreLabel.string = String(this.score);

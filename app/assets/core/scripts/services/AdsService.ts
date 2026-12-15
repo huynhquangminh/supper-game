@@ -6,13 +6,14 @@ import { AdMobProvider } from './AdMobProvider';
 /**
  * Ads (Core only – games never touch an ad SDK; they ask through GameHost).
  *
- * Rules (user 2026-12-05, see CORE-FLOWS.md section 6 + 8):
- * - Interstitial: ONE ad every time the player enters a game from the street (tap a stall / "Play now" after an unlock),
- *   shown before the loading screen. Never on "Play again" / "Back to map", never in the middle of a round.
- *   Skipped for: the 20-minute ad-free time, trial rounds, and when no ad could be loaded (the game opens right away).
- *   No free entries for new players (user removed that rule 2026-12-05): the very first entry already shows an ad.
- * - Rewarded: try a locked game once (max TRIALS_PER_DAY per game per day, reset 00:00 Vietnam time, counted on the device)
- *   and the Settings card "20 minutes without ads".
+ * Rules (user 2026-12-15, replaces the "one ad every time you enter a game" rule of 2026-12-05):
+ * - Interstitial: counted on finished rounds (any game, trial rounds not counted). After a random 3–5 rounds
+ *   (ROUNDS_PER_AD_MIN..MAX, new random number after each ad) ONE ad is shown when the player leaves the result
+ *   screen ("Play again" / "Back to map"). Never in the middle of a round, never when entering a game from the street.
+ *   No ad could be loaded -> the game goes on right away and the ad stays due (tried again after the next round).
+ * - "20 minutes without ads" (Settings card): hidden for now (NO_ADS_ENABLED = false, user 2026-12-15); code kept.
+ * - Rewarded: try a locked game once (max TRIALS_PER_DAY per game per day, reset 00:00 Vietnam time, counted on the device),
+ *   in-game characters, and (when NO_ADS_ENABLED) the Settings card "20 minutes without ads".
  *
  * - Consent (user 2026-12-12): the first time, right after the name screen M1 (before the first game), Google's EU/UK
  *   form (only there) and then OUR explanation screen + the iPhone tracking prompt (ATT). Only asked when the device is
@@ -49,10 +50,19 @@ export interface AdProvider {
 export type AdsDevMode = 'normal' | 'fail' | 'off';
 
 export const NO_ADS_MINUTES = 20;
+/** Settings card "20 minutes without ads": hidden for now (user 2026-12-15). true = card back + the ad-free time counts again. */
+export const NO_ADS_ENABLED = false;
+/** Interstitial after a random number of finished rounds in this range (inclusive, user 2026-12-15). */
+export const ROUNDS_PER_AD_MIN = 3;
+export const ROUNDS_PER_AD_MAX = 5;
 export const TRIALS_PER_DAY = 5;
 
 const K_NO_ADS_UNTIL = 'ads.noAdsUntil';
 const K_TRIALS = 'ads.trials';
+/** Finished rounds since the last interstitial + how many are needed for the next one (random 3–5). */
+const K_ROUNDS = 'ads.rounds';
+interface RoundLog { count: number; target: number; }
+const randomTarget = () => ROUNDS_PER_AD_MIN + Math.floor(Math.random() * (ROUNDS_PER_AD_MAX - ROUNDS_PER_AD_MIN + 1));
 /** true once the consent flow (EU form + tracking prompt) has run on this device (2026-12-12). */
 const K_CONSENT_DONE = 'ads.consentDone';
 
@@ -120,17 +130,40 @@ export class AdsService {
 
     get isShowing(): boolean { return this.showing; }
 
-    // ------------------------------------------------------------ interstitial when entering a game
+    // ------------------------------------------------------------ interstitial after every 3–5 rounds
 
-    /** Call when the player enters a game from the street (not a trial). Shows an ad if the rules allow, then `done()`. */
-    beforeGame(done: () => void): void {
-        if (this.noAdsActive() || this.devMode === 'off' || this.showing) { done(); return; }
+    private roundLog(): RoundLog {
+        const log = storage.get<RoundLog | null>(K_ROUNDS, null);
+        return log && log.target > 0 ? log : { count: 0, target: randomTarget() };
+    }
+
+    /** Call when a (non-trial) round ends. */
+    countRound(): void {
+        const log = this.roundLog();
+        log.count++;
+        storage.set(K_ROUNDS, log);
+        console.log(`[Ads] rounds since last ad: ${log.count}/${log.target}`);
+    }
+
+    /** True when enough rounds were played for the next interstitial. */
+    interstitialDue(): boolean {
+        const log = this.roundLog();
+        return log.count >= log.target;
+    }
+
+    /**
+     * Call when the player leaves a result screen (Play again / Back to map). Shows an ad if one is due, then `done()`.
+     * Ad shown -> counter back to 0 with a new random target; not available -> stays due.
+     */
+    afterRound(done: () => void): void {
+        if (!this.interstitialDue() || this.noAdsActive() || this.devMode === 'off' || this.showing) { done(); return; }
         this.showing = true;
         let called = false;
         this.provider.showInterstitial((shown) => {
             if (called) return;
             called = true;
             this.showing = false;
+            if (shown) storage.set(K_ROUNDS, { count: 0, target: randomTarget() });
             console.log(`[Ads] interstitial ${shown ? 'shown' : 'not available'} (${this.provider.name})`);
             done();
         });
@@ -165,7 +198,7 @@ export class AdsService {
 
     // ------------------------------------------------------------ 20 minutes without ads
 
-    noAdsActive(): boolean { return this.noAdsLeftMs() > 0; }
+    noAdsActive(): boolean { return NO_ADS_ENABLED && this.noAdsLeftMs() > 0; }
 
     noAdsLeftMs(): number { return Math.max(0, storage.get<number>(K_NO_ADS_UNTIL, 0) - Date.now()); }
 
@@ -188,8 +221,9 @@ export class AdsService {
         storage.set(K_TRIALS, log);
     }
 
-    /** DEV ?ads=reset: forget trial counts and ad-free time. */
+    /** DEV ?ads=reset: forget trial counts, ad-free time and the round counter. */
     devReset(): void {
+        storage.remove(K_ROUNDS);
         storage.remove('ads.entries');      // old counter (new-player free entries, removed 2026-12-05)
         storage.remove(K_NO_ADS_UNTIL);
         storage.remove(K_TRIALS);

@@ -7,28 +7,32 @@ import { settings } from '../services/SettingsService';
 import { player } from '../services/PlayerService';
 import { APP_VERSION, APP_BUILD, DEV_TOOLS_ENABLED } from '../config/AppConfig';
 import { showDeleteAccountModal } from './AccountModals';
-import { ads } from '../services/AdsService';
+import { ads, NO_ADS_ENABLED } from '../services/AdsService';
 
 const M = MOCK;
 const CARD_W = 354 * M;
 const INNER_W = 314 * M;
 const at = (h: number, m: number) => h / 2 - m * M;
+/** Height taken by the "20 minutes without ads" card (card + gap); 0 while the card is hidden. */
+const NO_ADS_H = NO_ADS_ENABLED ? 140 : 0;
+const NO_ADS_SHIFT = 140 - NO_ADS_H;
 
 /**
  * M3 – Settings.
  * Works now: language, music + sound effects (one row), profile (opens M11).
  * No server (user 2026-12-05): no "save progress" (account linking) row; "Delete data" wipes this device.
- * Ad-free card: watch 1 rewarded ad -> 20 minutes without the "enter a game" interstitial (AdsService); shows the minutes left.
+ * Ad-free card: watch 1 rewarded ad -> 20 minutes without interstitials (AdsService); shows the minutes left.
+ * Hidden for now (NO_ADS_ENABLED = false, user 2026-12-15): the rows below move up by NO_ADS_H.
  * Still "coming later": privacy policy link.
  * "Ad privacy options" row (2026-12-06): only for players Google marks as EEA/UK (UMP privacyOptionsRequirementStatus = required);
  * reopens Google's consent form. Preview: ?ads=privacy shows the row.
- * Test builds only (DEV_TOOLS_ENABLED): "Developer mode" switch row at the bottom (player cannot lose + every game open).
+ * Test builds only (DEV_TOOLS_ENABLED): "Developer mode" switch row at the bottom (every game open; games still lose, 2026-12-15).
  */
 export function showSettingsModal(parent: Node, screenBottomY: number, openProfile: () => void, onAccountDeleted: () => void, onDevModeChanged?: () => void): Node {
     const layer = modalLayer(parent, 'M3');
     const devRow = DEV_TOOLS_ENABLED ? 56 : 0;
     const privRow = ads.privacyOptionsRequired() ? 56 : 0;   // EU/UK only
-    const h = (560 + devRow + privRow) * M;
+    const h = (560 - NO_ADS_SHIFT + devRow + privRow) * M;
     const face = modalCard(layer, CARD_W, h);
     closeButton(face, CARD_W, h, () => layer.destroy());
     const soon = () => toast(parent, i18n.t('common.soon'), screenBottomY);
@@ -65,49 +69,51 @@ export function showSettingsModal(parent: Node, screenBottomY: number, openProfi
         toggleSwitch(c.face, on, fn).setPosition(bw / 2 - 10 * M - 29 * M, 0);
     });
 
-    // ad-free card
-    const card = panel(face, 'noAds', { w: INNER_W, h: 124 * M, fill: CoreColors.cream, radius: 18 * M, raise: Math.round(4 * M) });
-    card.root.setPosition(0, at(h, 280));
-    const gift = panel(card.face, 'ico', { w: 40 * M, h: 40 * M, fill: CoreColors.yellow, radius: 12 * M, raise: 0, border: Math.round(2.5 * M) });
-    gift.root.setPosition(-INNER_W / 2 + 13 * M + 20 * M, 32 * M);
-    drawGift(iconGraphics(gift.face));
-    const textW = INNER_W - 13 * M - 40 * M - 12 * M - 13 * M;
-    const textX = -INNER_W / 2 + 13 * M + 40 * M + 12 * M + textW / 2;
-    label(card.face, i18n.t('settings.noAdsTitle'), { size: 15 * M, align: 'left', width: textW }).node.setPosition(textX, 42 * M);
-    const sub = label(card.face, '', { size: 14 * M, bold: false, color: CoreColors.muted, align: 'left', width: textW });
-    sub.node.setPosition(textX, 21 * M);
-    // While the 20 minutes run (user 2026-12-05): the button is greyed out and does nothing; it comes back when time is up.
-    let btn: Node | null = null;
-    let btnActive: boolean | null = null;
-    const refresh = () => {
-        if (!sub.isValid) return false;
-        const ms = ads.noAdsLeftMs();
-        const active = ms > 0;
-        sub.string = active ? i18n.t('settings.noAdsLeft', { m: Math.ceil(ms / 60000) }) : i18n.t('settings.noAdsSub');
-        if (active === btnActive) return true;
-        btnActive = active;
-        btn?.destroy();
-        btn = active
-            ? button(card.face, i18n.t('settings.noAdsRunning'), INNER_W - 26 * M, CoreColors.disabled, () => undefined, drawClock)
-            : button(card.face, i18n.t('settings.watchAd'), INNER_W - 26 * M, CoreColors.yellow, () => {
-                ads.showRewarded('noAds', (r) => {
-                    if (r === 'rewarded') {
-                        ads.grantNoAds();
-                        toast(parent, i18n.t('toast.noAdsOn'), screenBottomY);
-                    } else toast(parent, i18n.t(r === 'skipped' ? 'toast.adSkipped' : 'toast.noAd'), screenBottomY);
-                    refresh();
-                });
-            }, drawVideo);
-        btn.setPosition(0, -26 * M);
-        return true;
-    };
-    refresh();
-    const timer = setInterval(() => { if (!refresh()) clearInterval(timer); }, 10000);   // minutes left + button back after 20 min
+    // ad-free card (hidden while NO_ADS_ENABLED = false)
+    if (NO_ADS_ENABLED) {
+        const card = panel(face, 'noAds', { w: INNER_W, h: 124 * M, fill: CoreColors.cream, radius: 18 * M, raise: Math.round(4 * M) });
+        card.root.setPosition(0, at(h, 280));
+        const gift = panel(card.face, 'ico', { w: 40 * M, h: 40 * M, fill: CoreColors.yellow, radius: 12 * M, raise: 0, border: Math.round(2.5 * M) });
+        gift.root.setPosition(-INNER_W / 2 + 13 * M + 20 * M, 32 * M);
+        drawGift(iconGraphics(gift.face));
+        const textW = INNER_W - 13 * M - 40 * M - 12 * M - 13 * M;
+        const textX = -INNER_W / 2 + 13 * M + 40 * M + 12 * M + textW / 2;
+        label(card.face, i18n.t('settings.noAdsTitle'), { size: 15 * M, align: 'left', width: textW }).node.setPosition(textX, 42 * M);
+        const sub = label(card.face, '', { size: 14 * M, bold: false, color: CoreColors.muted, align: 'left', width: textW });
+        sub.node.setPosition(textX, 21 * M);
+        // While the 20 minutes run (user 2026-12-05): the button is greyed out and does nothing; it comes back when time is up.
+        let btn: Node | null = null;
+        let btnActive: boolean | null = null;
+        const refresh = () => {
+            if (!sub.isValid) return false;
+            const ms = ads.noAdsLeftMs();
+            const active = ms > 0;
+            sub.string = active ? i18n.t('settings.noAdsLeft', { m: Math.ceil(ms / 60000) }) : i18n.t('settings.noAdsSub');
+            if (active === btnActive) return true;
+            btnActive = active;
+            btn?.destroy();
+            btn = active
+                ? button(card.face, i18n.t('settings.noAdsRunning'), INNER_W - 26 * M, CoreColors.disabled, () => undefined, drawClock)
+                : button(card.face, i18n.t('settings.watchAd'), INNER_W - 26 * M, CoreColors.yellow, () => {
+                    ads.showRewarded('noAds', (r) => {
+                        if (r === 'rewarded') {
+                            ads.grantNoAds();
+                            toast(parent, i18n.t('toast.noAdsOn'), screenBottomY);
+                        } else toast(parent, i18n.t(r === 'skipped' ? 'toast.adSkipped' : 'toast.noAd'), screenBottomY);
+                        refresh();
+                    });
+                }, drawVideo);
+            btn.setPosition(0, -26 * M);
+            return true;
+        };
+        refresh();
+        const timer = setInterval(() => { if (!refresh()) clearInterval(timer); }, 10000);   // minutes left + button back after 20 min
+    }
 
     // list rows
     const row = (m: number, iconFill: string, draw: (g: Graphics) => void, text: string, textColor: string, sub: string | null, onTap: () => void) => {
         const r = uiNode('row', face, INNER_W, 52 * M);
-        r.setPosition(0, at(h, m));
+        r.setPosition(0, at(h, m - NO_ADS_SHIFT));
         const ic = panel(r, 'ico', { w: 40 * M, h: 40 * M, fill: iconFill, radius: 12 * M, raise: 0, border: Math.round(2.5 * M) });
         ic.root.setPosition(-INNER_W / 2 + 20 * M, 0);
         draw(iconGraphics(ic.face));
@@ -137,7 +143,7 @@ export function showSettingsModal(parent: Node, screenBottomY: number, openProfi
     if (DEV_TOOLS_ENABLED) {
         // developer mode: icon + text + switch (no chevron); removed for release by DEV_TOOLS_ENABLED = false
         const r = uiNode('devRow', face, INNER_W, 52 * M);
-        r.setPosition(0, at(h, 544 + privRow));
+        r.setPosition(0, at(h, 544 - NO_ADS_SHIFT + privRow));
         const ic = panel(r, 'ico', { w: 40 * M, h: 40 * M, fill: CoreColors.yellow, radius: 12 * M, raise: 0, border: Math.round(2.5 * M) });
         ic.root.setPosition(-INNER_W / 2 + 20 * M, 0);
         drawGear(iconGraphics(ic.face));
