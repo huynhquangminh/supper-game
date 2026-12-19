@@ -1,4 +1,5 @@
-# GAME-DESIGN — game-10 · Bắn Thiên Hà / Galaxy Shooter (tên tạm)
+# GAME-DESIGN — game-10 · Bắn Thiên Hà / Galaxy Shooter
+> **Tên chốt (người dùng 2026-12-15): Phi Thuyền · Star Blaster** (trước là "Bắn Thiên Hà / Galaxy Shooter"). Nơi khác trong file có thể còn tên cũ.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-24 (ý tưởng của người dùng + Claude đề xuất; thiết kế **người dùng duyệt 2026-11-24** — "ok bắt đầu làm"); **bước 1 đã code cùng ngày**.
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất (người dùng đồng ý khi duyệt bản thiết kế; số liệu chỉnh khi chơi thử) · `?` = chưa trả lời.

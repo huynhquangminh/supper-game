@@ -185,7 +185,7 @@ const STRINGS = {
         unlocked: 'Đã mở khóa {game}!',
     },
     en: {
-        title: 'BALL JUMP', subtitle: 'Touch the colour of the ball', tapToStart: 'Tap to start', best: 'Best: {score}',
+        title: 'COLOR BOUNCE', subtitle: 'Touch the colour of the ball', tapToStart: 'Tap to start', best: 'Best: {score}',
         levelUp: 'Level up!', tierUp: 'Level up',
         tutTitle: 'How to play', tut1: 'Tap the screen to bounce', tut2: 'Hit the bar of the SAME COLOUR as the ball', tut3: 'Wrong colour = game over',
         roundScore: 'This round', newBest: 'New best!', bestLine: 'Best: {score}', rank: 'Temporary rank: #{rank}',

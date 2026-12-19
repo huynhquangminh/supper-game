@@ -83,7 +83,7 @@ cx, cy, cw, ch = 450, 300, 520, 160
 b += f'<rect x="{cx - cw / 2}" y="{cy - ch / 2 + 8}" width="{cw}" height="{ch}" rx="14" fill="{INK}"/>'
 b += f'<rect x="{cx - cw / 2}" y="{cy - ch / 2}" width="{cw}" height="{ch}" rx="14" fill="{WASHI}" stroke="{INK}" stroke-width="5"/>'
 b += f'<g transform="translate({cx - cw / 2 + 26} {cy - 60}) scale(0.5)">{pizza(8)}</g>'
-b += f'<text x="{cx - cw / 2 + 160}" y="{cy + 16}" font-size="66" fill="{INK}" {FONT}>ColorFind</text>'
+b += f'<text x="{cx - cw / 2 + 160}" y="{cy + 16}" font-size="66" fill="{INK}" {FONT}>Soi Màu</text>'
 b += f'<text x="{cx - cw / 2 + 163}" y="{cy + 54}" font-size="22" fill="{SHU}" letter-spacing="8" {FONT}>色探し</text>'
 # red seal on the card corner
 sx, sy = cx + cw / 2 - 40, cy - ch / 2 + 6

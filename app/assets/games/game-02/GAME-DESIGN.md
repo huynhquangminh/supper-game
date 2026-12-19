@@ -1,4 +1,5 @@
 # GAME-DESIGN — ColorFind (game-02)
+> **Tên chốt (người dùng 2026-12-15): Soi Màu · Color Spot** (trước là "ColorFind"). Nơi khác trong file có thể còn tên cũ.
 
 > Theo khung `GAME-DESIGN-TEMPLATE.md`. Ý tưởng của người dùng, chốt qua trao đổi 2026-11-21.
 > Ký hiệu: **[Chốt]** = người dùng đã chốt · **[Đề xuất]** = Claude đề xuất, chờ xác nhận / chỉnh khi chơi thử · `?` = chưa có.

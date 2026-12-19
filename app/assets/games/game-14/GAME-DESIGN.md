@@ -1,4 +1,5 @@
 # Game 14 — Môtô (Moto)
+> **Tên chốt (người dùng 2026-12-15): Môtô · Moto Hill**. Nơi khác trong file có thể còn tên cũ.
 
 > **Đổi tên 2026-11-29 (người dùng): Leo Núi → Môtô** (EN: Moto). Thư mục, bundle (`game-14`), tên file `LeoNui.ts` giữ nguyên.
 

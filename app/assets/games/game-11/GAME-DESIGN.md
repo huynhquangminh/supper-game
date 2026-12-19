@@ -1,4 +1,5 @@
 # GAME-DESIGN — game-11 · Lái Xee
+> **Tên chốt (người dùng 2026-12-15): Lái Xee · Back Roads**. Nơi khác trong file có thể còn tên cũ.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-26 (ý tưởng và luật của người dùng, thiết kế người dùng **duyệt 2026-11-26**).
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất (người dùng đồng ý bản thiết kế 2026-11-26, số liệu chỉnh khi chơi thử).

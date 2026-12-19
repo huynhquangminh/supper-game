@@ -384,9 +384,11 @@ def cover2():
     for y in (250, 410):
         s += side_spike(x1, y, 32, 24, False)
     s += '</g>'
-    s += f'<circle cx="420" cy="320" r="118" fill="{t["circle"]}"/>'
-    s += text_path('Bird', 420, 305, 74, t['digit'], 'middle')
-    s += text_path('Jump', 420, 375, 74, t['digit'], 'middle')
+    s += f'<circle cx="420" cy="320" r="136" fill="{t["circle"]}"/>'   # r 118 -> 136: 3-line name (2026-12-15)
+    # name "Chim Đập Tường" (user 2026-12-15, was Bird Jump): 3 lines inside the circle
+    s += text_path('Chim', 420, 266, 58, t['digit'], 'middle')
+    s += text_path('Đập', 420, 327, 58, t['digit'], 'middle')
+    s += text_path('Tường', 420, 388, 58, t['digit'], 'middle')
     # dotted jump trail
     for (px, py, r) in [(548, 262, 13), (526, 286, 9), (566, 290, 10)]:
         s += f'<circle cx="{px}" cy="{py}" r="{r}" fill="#fff" opacity="0.9"/>'

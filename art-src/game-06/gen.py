@@ -130,13 +130,13 @@ def icon():
 # ---- cover 1350x900: stacked title on the left, big ball on the right, bars around ----
 def cover():
     W, H, o = 1350, 900, 8
-    title1 = ''.join(f'<tspan fill="{PAL[i % 4]}">{ch}</tspan>' for i, ch in enumerate('Ball'))
+    title1 = ''.join(f'<tspan fill="{PAL[i % 4]}">{ch}</tspan>' for i, ch in enumerate('Bóng'))
     font = 'font-family="Lexend" font-weight="800" font-size="168" text-anchor="middle" letter-spacing="-3"'
     edge = f'stroke="{INK}" stroke-width="16" stroke-linejoin="round" paint-order="stroke fill"'
-    title = (f'<text x="465" y="444" {font} fill="{INK}" {edge}>Ball</text>'
+    title = (f'<text x="465" y="444" {font} fill="{INK}" {edge}>Bóng</text>'
              f'<text x="465" y="430" {font} {edge}>{title1}</text>'
-             f'<text x="465" y="614" {font} fill="{INK}" {edge}>Color</text>'
-             f'<text x="465" y="600" {font} fill="#FFFFFF" {edge}>Color</text>')
+             f'<text x="465" y="614" {font} fill="{INK}" {edge}>Màu</text>'
+             f'<text x="465" y="600" {font} fill="#FFFFFF" {edge}>Màu</text>')
     body = (f'<rect width="{W}" height="{H}" fill="{BG}"/>' + dots(0, 0, W, H, 40, 2.6, 0.07)
             # top bar (tilted), its yellow piece just burst above the ball
             + bar(-60, 150, [380, 300, 260, 300, 260], [TEAL, PINK, YELLOW, PURPLE, PINK], 44, o, skip=(2,), rot=-5, cx=675, cy=150)

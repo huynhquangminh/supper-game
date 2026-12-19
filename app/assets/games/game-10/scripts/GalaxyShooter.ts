@@ -408,7 +408,7 @@ const BGS: { base: string; blobs: Blob[]; star: string; shooting?: boolean }[] =
 
 const STRINGS = {
     vi: {
-        gameNo: 'GAME 10', title1: 'BẮN', title2: 'THIÊN HÀ', subtitle: 'Lái phi thuyền · hạ địch · né thiên thạch',
+        gameNo: 'GAME 10', title1: 'PHI', title2: 'THUYỀN', subtitle: 'Lái phi thuyền · hạ địch · né thiên thạch',
         thisShip: 'Phi thuyền ván này', best: 'Kỷ lục', play: 'CHƠI', howTo: 'CÁCH CHƠI', gotIt: 'HIỂU RỒI',
         shipSwift: 'ÉN BẠC', shipKite: 'CÁNH DIỀU', shipHornet: 'PHƯỢNG HOÀNG', shipManta: 'TINH VÂN', premium: 'CAO CẤP',
         tut1T: 'Kéo để lái', tut1: 'Kéo ngón tay ở bất kỳ đâu. Phi thuyền tự bắn khi có mục tiêu ngay phía trước.',
@@ -423,7 +423,7 @@ const STRINGS = {
         bossWarn: 'TRÙM XUẤT HIỆN!', boss: 'TRÙM {n}', bossDown: 'HẠ TRÙM!', statBoss: 'trùm',
     },
     en: {
-        gameNo: 'GAME 10', title1: 'GALAXY', title2: 'SHOOTER', subtitle: 'Fly · blast enemies · dodge meteors',
+        gameNo: 'GAME 10', title1: 'STAR', title2: 'BLASTER', subtitle: 'Fly · blast enemies · dodge meteors',
         thisShip: 'Your ship this round', best: 'Best', play: 'PLAY', howTo: 'HOW TO PLAY', gotIt: 'GOT IT',
         shipSwift: 'SILVER SWIFT', shipKite: 'KITE', shipHornet: 'PHOENIX', shipManta: 'NOVA', premium: 'PREMIUM',
         tut1T: 'Drag to fly', tut1: 'Drag anywhere on the screen. The ship fires by itself when a target is straight ahead.',

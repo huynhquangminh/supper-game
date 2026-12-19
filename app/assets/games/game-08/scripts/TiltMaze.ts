@@ -18,7 +18,10 @@ const { ccclass } = _decorator;
  * "Lên cấp độ 2" + "Màn 17"): from maze 17 a "LEVEL 2" screen, then both balls roll together (same tilt, they bounce off
  * each other), 2 starts in the top corners, 2 exit holes in the bottom corners; each hole takes one ball, a ball that
  * dropped first waits in its hole (the other ball rolls over a full hole). Both in = maze cleared (+ seconds left).
- * Tiers 9–14 (2 mazes each), tier 14 repeats from maze 29 with 1 s less per maze (min 45 s before TIME_MUL).
+ * Tiers 9–14 (2 mazes each), tier 14 repeats after maze 28.
+ * From maze 5 (user 2026-12-15): each maze's clock is cut by 2 s (mazes 5–9), 3 s (10–14), 4 s (15–19)… = +1 s every
+ * 5 mazes, never below a floor from the path length (minSeconds); one-ball mazes put the exit hole in a hard spot (a deep dead end inside
+ * the board, far from the start, not a corner) and the next start sits in the column under the previous hole.
  * The key (from maze 3) opens both holes.
  * Sounds (2026-11-24, user asked; synthesized by art-src/game-08/sfx.py): rolling loop (volume follows the ball's
  * speed), wall knock, star chimes (silver / gold / bonus), exit hole plunk + landing thud, tick-tock in the last
@@ -308,9 +311,18 @@ interface Maze {
     stars: StarSpot[];
     key: Cell | null;           // from maze KEY_FROM: the exit stays shut until the ball picks up this key
     seconds: number;
+    minSeconds: number;         // floor for the per-maze time cut (TIME_CUT_FROM)
 }
 /** Key + locked exit from this maze on (user 2026-12-04). */
 const KEY_FROM = 3;
+/** From this maze on (user 2026-12-15): the clock is cut by 2 s at mazes 5–9, 3 s at 10–14, 4 s at 15–19… (+1 s every
+ *  TIME_CUT_STEP mazes); one-ball exits in hard spots. */
+const TIME_CUT_FROM = 5;
+const TIME_CUT_STEP = 5;
+function timeCut(no: number): number { return no < TIME_CUT_FROM ? 0 : 1 + Math.floor(no / TIME_CUT_STEP); }
+const HARD_GOAL_FROM = 5;
+/** Time floor: seconds per step of the shortest path (the normal time is 1.2 x TIME_MUL ≈ 0.92 s per step). */
+const MIN_SEC_PER_STEP = 0.6;
 
 function openings(m: Maze, x: number, y: number): Cell[] {
     const o: Cell[] = [];
@@ -326,16 +338,19 @@ function openings(m: Maze, x: number, y: number): Cell[] {
  *  rounded to whole seconds. */
 const TIME_MUL = 0.9 * 0.85;
 
-function buildMaze(n: number, tier: Tier, startLeft: boolean, bonus: number, fixedSeconds: number, withKey = false, two = false): Maze {
+function buildMaze(n: number, tier: Tier, startLeft: boolean, bonus: number, fixedSeconds: number, withKey = false, two = false,
+    hardGoal = false, startX = -1): Maze {
     // random maze every time (user 2026-12-04; was seeded by the maze number = same maze for everyone)
     const rnd = mulberry32(Math.floor(Math.random() * 0xFFFFFFFF) ^ (n * 7919));
     const { w, h } = tier;
     const right: boolean[][] = [], down: boolean[][] = [];
     for (let x = 0; x < w; x++) { right.push(new Array(h).fill(true)); down.push(new Array(h).fill(true)); }
-    const start: Cell = startLeft || two ? { x: 0, y: 0 } : { x: w - 1, y: 0 };
-    const goal: Cell = startLeft ? { x: w - 1, y: h - 1 } : { x: 0, y: h - 1 };
+    // one ball: startX >= 0 = the column under the previous maze's exit hole (hard-goal mazes, 2026-12-15)
+    const start: Cell = !two && startX >= 0 ? { x: Math.max(0, Math.min(w - 1, startX)), y: 0 }
+        : startLeft || two ? { x: 0, y: 0 } : { x: w - 1, y: 0 };
+    let goal: Cell = startLeft ? { x: w - 1, y: h - 1 } : { x: 0, y: h - 1 };
     const starts: Cell[] = two ? [{ x: 0, y: 0 }, { x: w - 1, y: 0 }] : [start];
-    const goals: Cell[] = two ? [{ x: 0, y: h - 1 }, { x: w - 1, y: h - 1 }] : [goal];
+    let goals: Cell[] = two ? [{ x: 0, y: h - 1 }, { x: w - 1, y: h - 1 }] : [goal];
     const seen: boolean[][] = [];
     for (let x = 0; x < w; x++) seen.push(new Array(h).fill(false));
     const carve = (a: Cell, b: Cell) => {
@@ -367,7 +382,11 @@ function buildMaze(n: number, tier: Tier, startLeft: boolean, bonus: number, fix
         const [isR, x, y] = cand.splice(j, 1)[0];
         if (isR) right[x][y] = false; else down[x][y] = false;
     }
-    const m: Maze = { w, h, right, down, start, goal, starts, goals, path: [], junctions: 0, deadEnds: [], stars: [], key: null, seconds: 0 };
+    const m: Maze = { w, h, right, down, start, goal, starts, goals, path: [], junctions: 0, deadEnds: [], stars: [], key: null, seconds: 0, minSeconds: 0 };
+    if (hardGoal && !two) {
+        const g = pickHardGoal(m, start, rnd);
+        if (g) { goal = g; goals = [g]; m.goal = g; m.goals = goals; }
+    }
     // shortest paths (BFS)
     const key = (c: Cell) => c.x * 100 + c.y;
     const shortest = (from: Cell, to: Cell): Cell[] => {
@@ -453,7 +472,42 @@ function buildMaze(n: number, tier: Tier, startLeft: boolean, bonus: number, fix
         ? 8 + 1.2 * steps + 0.6 * (paths[1].length - 1) + 0.3 * m.junctions + 1.2 * 2 * keyDetour
         : 5 + 1.2 * steps + 0.3 * m.junctions + 1.2 * 2 * keyDetour;
     m.seconds = fixedSeconds > 0 ? fixedSeconds : Math.ceil(raw / 5) * 5;
+    const floorSteps = steps + 2 * keyDetour + (two ? 0.5 * (paths[1].length - 1) : 0);
+    m.minSeconds = Math.max(10, Math.ceil(4 + MIN_SEC_PER_STEP * floorSteps));
     return m;
+}
+
+/**
+ * Hard exit spot (user 2026-12-15): a dead end in the lower 60 % of the board, not a corner (a corner is easy: tilt
+ * diagonally and the ball rests there), inside the board if possible, at least 70 % of the farthest distance from
+ * the start; random among the farthest third. null = keep the corner.
+ */
+function pickHardGoal(m: Maze, start: Cell, rnd: () => number): Cell | null {
+    const { w, h } = m;
+    const dist: number[][] = [];
+    for (let x = 0; x < w; x++) dist.push(new Array(h).fill(-1));
+    dist[start.x][start.y] = 0;
+    const q: Cell[] = [start];
+    let maxD = 0;
+    while (q.length) {
+        const c = q.shift()!;
+        for (const nb of openings(m, c.x, c.y)) if (dist[nb.x][nb.y] < 0) {
+            dist[nb.x][nb.y] = dist[c.x][c.y] + 1; maxD = Math.max(maxD, dist[nb.x][nb.y]); q.push(nb);
+        }
+    }
+    const corner = (c: Cell) => (c.x === 0 || c.x === w - 1) && (c.y === 0 || c.y === h - 1);
+    const all: Cell[] = [];
+    for (let x = 0; x < w; x++) for (let y = Math.floor(h * 0.4); y < h; y++) {
+        const c = { x, y };
+        if (!corner(c) && dist[x][y] >= maxD * 0.7) all.push(c);
+    }
+    const deadEnd = all.filter((c) => openings(m, c.x, c.y).length === 1);
+    const inner = deadEnd.filter((c) => c.x > 0 && c.x < w - 1 && c.y < h - 1);
+    const pool = inner.length ? inner : deadEnd.length ? deadEnd : all;
+    if (!pool.length) return null;
+    pool.sort((a, b) => dist[b.x][b.y] - dist[a.x][a.y]);
+    const top = pool.slice(0, Math.max(1, Math.ceil(pool.length / 3)));
+    return top[Math.floor(rnd() * top.length)];
 }
 
 /** Maze number (1-based) -> tier: level 1 = mazes 1–16, level 2 = mazes 17+ (tier 14 repeats after maze 28). */
@@ -1549,10 +1603,19 @@ export class TiltMaze implements GameModule {
     /** Builds a maze container in the stage at vertical offset `yOff`. */
     private makeBoard(no: number, bonus: number, yOff: number): Board {
         const startLeft = no % 2 === 1;
-        const maze = buildMaze(no, tierOf(no), startLeft, bonus, this.fixedSeconds, no >= KEY_FROM, isTwo(no));
-        // after maze 28 (last tier of level 2 repeating): 1 s less per maze, min 45 s (design D)
-        if (no > LEVEL2_LAST && this.fixedSeconds <= 0) maze.seconds = Math.max(45, maze.seconds - (no - LEVEL2_LAST));
-        if (this.fixedSeconds <= 0) maze.seconds = Math.max(5, Math.round(maze.seconds * TIME_MUL));
+        const two = isTwo(no), hard = !two && no >= HARD_GOAL_FROM;
+        // hard-goal mazes: start in the column under the previous maze's exit hole (same spot across the board width)
+        const prev = this.board?.maze;
+        const tier = tierOf(no);
+        const startX = hard && prev && prev.goals.length === 1 ? Math.floor((prev.goal.x + 0.5) / prev.w * tier.w) : -1;
+        const maze = buildMaze(no, tier, startLeft, bonus, this.fixedSeconds, no >= KEY_FROM, two, hard, startX);
+        if (this.fixedSeconds <= 0) {
+            maze.seconds = Math.max(5, Math.round(maze.seconds * TIME_MUL));
+            // from maze 5 (user 2026-12-15; replaces "1 s less after maze 28"): −2 s (5–9), −3 s (10–14), −4 s (15–19)…,
+            // never below the path-length floor
+            const cut = timeCut(no);
+            if (cut > 0) maze.seconds = Math.max(Math.min(maze.seconds, maze.minSeconds), maze.seconds - cut);
+        }
         const node = makeNode(`maze${no}`, this.stage, this.W, this.H);
         node.setPosition(0, yOff);
         const availW = this.W - 2 * 32 * this.U;

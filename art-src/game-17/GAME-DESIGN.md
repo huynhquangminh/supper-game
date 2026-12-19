@@ -1,6 +1,6 @@
-# Game 16 — Giữ Đồi (Hold the Ridge) — tên tạm
+# Game 17 — Giữ Đồi (Hold the Ridge) — tên tạm
 
-> ⏸ **HOÃN (người dùng 2026-12-12)**: game 16 đã gỡ khỏi code (`app/assets/games/game-16` không còn, không có trong `GameCatalog.ts`). Thiết kế giữ ở đây để làm tiếp sau; khi làm lại thì chuyển file này về `app/assets/games/game-16/`.
+> ⏸ **HOÃN (người dùng 2026-12-12)**; **2026-12-17 lùi từ số 16 xuống 17** (số 16 dành cho game xe tăng). Trước đây là game 16, đã gỡ khỏi code (`app/assets/games/game-16` không còn, không có trong `GameCatalog.ts`). Thiết kế giữ ở đây để làm tiếp sau; khi làm lại thì chuyển file này về `app/assets/games/game-17/`.
 
 > Theo khung `GAME-DESIGN-TEMPLATE.md`. Ý tưởng người dùng 2026-12-07; thiết kế Claude vẽ 2026-12-07, **chờ người dùng duyệt**:
 > canvas https://claude.ai/artifact/3L8T5J4uaCzLDLNEXX9pgc (Màn chơi · Màn bắt đầu · 5 vũ khí · Nhân vật & kẻ địch · 4 bối cảnh · Luật/điểm/độ khó/font/màu).

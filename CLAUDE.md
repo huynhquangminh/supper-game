@@ -1,6 +1,6 @@
 # CLAUDE.md — XómGem
 
-> File này chỉ ghi **những gì đang đúng** (viết lại 2026-12-12, sửa 2026-12-15). Lịch sử, phương án đã bỏ và ngày chốt từng chi tiết: `DECISIONS-LOG.md`.
+> File này chỉ ghi **những gì đang đúng** (viết lại 2026-12-12, sửa 2026-12-17). Lịch sử, phương án đã bỏ và ngày chốt từng chi tiết: `DECISIONS-LOG.md`.
 > Chi tiết từng game: `app/assets/games/game-XX/GAME-DESIGN.md` (nếu thiếu chi tiết mới, tra mục của game đó trong phần lưu trữ của `DECISIONS-LOG.md`).
 > Có quyết định mới thì ghi vào "Nhật ký" của `DECISIONS-LOG.md` rồi sửa file này cho khớp.
 
@@ -75,9 +75,9 @@ XómGem — 1 project Cocos Creator 3.8.8 (TypeScript), thư mục app/
 
 **Mở khóa**: `UNLOCK_PHASE = 'launch'` trong `GameCatalog.ts` — **chỉ mốc điểm** (kỷ lục ở game trước), `LEADERBOARD_ENABLED = false`. Game 1 luôn mở. Mốc hiện tại (sẽ chỉnh sau khi chơi thử):
 
-| Mở game | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Điểm ở game trước | 30 | 40 | 40 | 90 | 75 | 40 | 60 | 100 | 80 | 300 | 150 | 150 | 40 | 150 |
+| Mở game | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Điểm ở game trước | 30 | 40 | 40 | 90 | 75 | 40 | 60 | 100 | 80 | 300 | 150 | 150 | 40 | 150 | 150 |
 
 Pha `'dev'` (10 điểm mỗi game, `DEV_UNLOCK_SCORE`) và `'top'` (luật top %, cần backend) vẫn có trong code nhưng không dùng. Trong catalog còn ghi `scoreOrTopPercent`, pha `'launch'` chỉ đọc `minScore`.
 
@@ -117,7 +117,7 @@ SupperGame/
 │   ├── assets/resources/     # font, icon/ảnh bìa (catalog/), âm thanh Core
 │   ├── native/engine/ios/    # Info.plist, icon, AdMob (giữ qua các lần build)
 │   └── library/ temp/ build/ local/ profiles/   # Cocos tự sinh, không commit
-├── art-src/<game-id>/        # nguồn hình + âm thanh; art-src/game-16/ = thiết kế game đang hoãn
+├── art-src/<game-id>/        # nguồn hình + âm thanh; art-src/game-17/ = thiết kế game đang hoãn
 ├── store-assets/             # icon store, ảnh chụp, script
 └── tools/                    # build-ios.sh, ios-build.json, https-preview.sh (tools/bin/ không commit)
 ```
@@ -156,35 +156,39 @@ export class Player extends Component {
 
 ## 11. Danh sách game
 
-Tất cả: dọc, đã code, danh mục trỏ bundle thật, có icon + ảnh bìa. Chi tiết, độ khó, lệnh thử: GAME-DESIGN của từng game.
+Tất cả: dọc, đã code, danh mục trỏ bundle thật, có icon + ảnh bìa. Tên chốt 2026-12-15 (ảnh bìa có chữ tên VI: game 1, 2, 3, 6, 7, 8, 9, 10, 12, 14). Chi tiết, độ khó, lệnh thử: GAME-DESIGN của từng game.
 
 | # | Tên VI · EN | Bundle · script | Font | Màu | Canvas thiết kế | Lệnh thử |
 |---|---|---|---|---|---|---|
-| 1 | Bird Jump · Bird Jump | game-01 · `BirdJump.ts` | Baloo 2 ExtraBold | `#F0A955` | — | — |
-| 2 | ColorFind · ColorFind | game-02 · `ColorFind.ts` | Noto Serif JP 700/500, Noto Serif 700/600, Be Vietnam Pro 600/400 | `#C8372D` | LgPLhbesAcUMhWEkjeoHi8 | — |
-| 3 | Ball Jump · Ball Jump | game-03 · `BallJump.ts` | Fredoka SemiBold (số, "BALL JUMP") + M PLUS Rounded 1c Bold (chữ) | `#3D7BFF` | EvtkR1LZMTij52L3mcPWWB | `?ballStart=` |
+| 1 | Chim Đập Tường · Wall Bird | game-01 · `BirdJump.ts` | Baloo 2 ExtraBold | `#F0A955` | — | — |
+| 2 | Soi Màu · Color Spot | game-02 · `ColorFind.ts` | Noto Serif JP 700/500, Noto Serif 700/600, Be Vietnam Pro 600/400 | `#C8372D` | LgPLhbesAcUMhWEkjeoHi8 | — |
+| 3 | Bóng Đổi Màu · Color Bounce | game-03 · `BallJump.ts` | Fredoka SemiBold (số, tiêu đề EN "COLOR BOUNCE"; tiêu đề VI chờ duyệt font: Fredoka thiếu Đ, Ổ) + M PLUS Rounded 1c Bold (chữ) | `#3D7BFF` | EvtkR1LZMTij52L3mcPWWB | `?ballStart=` |
 | 4 | Tí Rơi Tháp · Tower Drop | game-04 · `TowerDrop.ts` | Be Vietnam Pro 800/700/500 + Press Start 2P | `#2BA39A` | 7Urcb5Ko6ACcJvKcdmP6qk | `?td…` |
-| 5 | Xe Đôi · Xe Đôi | game-05 · `TwoCar.ts` | Chakra Petch | `#2BC4E8` | Eq51ZCryc1kythRyez3aPK | `?cc…` |
-| 6 | Ball Color · Ball Color | game-06 · `BallColor.ts` | Lexend | `#FF4D8D` | AKHdnnaw1664tGfXwANWhE | `?bc…` |
-| 7 | Trượt Tranh · Tile Slide (tạm) | game-07 · `TileSlide.ts` | Be Vietnam Pro 800/600/500 | `#F7743B` | Y54v3rGqUcFRKXZdEXM5pn | `?ts…` |
-| 8 | Lăn Bi · Tilt Maze (tạm) | game-08 · `TiltMaze.ts` | Paytone One + Quicksand | `#FF7A59` | TPkjEeEwW1zjdSN46eFJW8 | `?lb…` |
-| 9 | Né Gai · Spike Dodge (tạm) | game-09 · `NeGai.ts` | Bungee + Montserrat 600/700 | `#E3262B` | RPTwqSwfEuvU3zrP1RvDMh | `?ng…` |
-| 10 | Bắn Thiên Hà · Galaxy Shooter (tạm) | game-10 · `GalaxyShooter.ts` | Tektur 900/800/700 + Exo 2 700/600/500 | `#7B5CFF` | TTFmQHxQd3kQb238hgPgbv | `?gs…` |
-| 11 | Lái Xee · Lái Xee | game-11 · `LaiXee.ts` | Dela Gothic One + Mali 600/700 | `#C4553A` | PxSRoVHHqqHqqg4qDKU6ob | `?lx…` |
+| 5 | Xe Đôi · Dual Drive | game-05 · `TwoCar.ts` | Chakra Petch | `#2BC4E8` | Eq51ZCryc1kythRyez3aPK | `?cc…` |
+| 6 | Bóng Màu · Ball Color | game-06 · `BallColor.ts` | Lexend | `#FF4D8D` | AKHdnnaw1664tGfXwANWhE | `?bc…` |
+| 7 | Ghép Tranh · Tile Slide | game-07 · `TileSlide.ts` | Be Vietnam Pro 800/600/500 | `#F7743B` | Y54v3rGqUcFRKXZdEXM5pn | `?ts…` |
+| 8 | Lăn Bi · Tilt Maze | game-08 · `TiltMaze.ts` | Paytone One + Quicksand | `#FF7A59` | TPkjEeEwW1zjdSN46eFJW8 | `?lb…` |
+| 9 | Né Gai · Spike Dodge | game-09 · `NeGai.ts` | Bungee + Montserrat 600/700 | `#E3262B` | RPTwqSwfEuvU3zrP1RvDMh | `?ng…` |
+| 10 | Phi Thuyền · Star Blaster | game-10 · `GalaxyShooter.ts` | Tektur 900/800/700 + Exo 2 700/600/500 | `#7B5CFF` | TTFmQHxQd3kQb238hgPgbv | `?gs…` |
+| 11 | Lái Xee · Back Roads | game-11 · `LaiXee.ts` | Dela Gothic One + Mali 600/700 | `#C4553A` | PxSRoVHHqqHqqg4qDKU6ob | `?lx…` |
 | 12 | Làm Toán · Quick Math | game-12 · `LamToan.ts` + `MathGen.ts` | Sriracha + Patrick Hand | `#2F5BD3` | F1xNUjXvbzejckS6TVFGmx | `?lt…` |
-| 13 | Đu Dây · Rope Swing (EN tạm) | game-13 · `DuDay.ts` | Playfair Display 900/700 + Alegreya Sans 800/500 | `#D9922E` | YGYLG3CTgYTRGTNxhWSziF | `?dd…` |
-| 14 | Môtô · Moto | game-14 · `LeoNui.ts` | Barlow Condensed ExtraBold Italic + Barlow 700/600/500 | `#3FA34D` | Y8SQEPoYjU5c7imEWskNeQ | `?ln…` |
-| 15 | Rượt Đuổi · Getaway (EN tạm) | game-15 · `RuotDuoi.ts` | Anton + Saira 500/600/700 | `#FF9F1C` | FLgSeTSHyy5pB5f3HamS3g | `?rd…` |
+| 13 | Đu Dây · Roof Swing | game-13 · `DuDay.ts` | Playfair Display 900/700 + Alegreya Sans 800/500 | `#D9922E` | YGYLG3CTgYTRGTNxhWSziF | `?dd…` |
+| 14 | Môtô · Moto Hill | game-14 · `LeoNui.ts` | Barlow Condensed ExtraBold Italic + Barlow 700/600/500 | `#3FA34D` | Y8SQEPoYjU5c7imEWskNeQ | `?ln…` |
+| 15 | Rượt Đuổi · Hot Pursuit | game-15 · `RuotDuoi.ts` | Anton + Saira 500/600/700 | `#FF9F1C` | FLgSeTSHyy5pB5f3HamS3g | `?rd…` |
+| 16 | Tăng Mê Cung · Maze Tanks (tạm) | game-16 · `TangMeCung.ts` | Black Ops One + Bai Jamjuree 500/600/700 | `#6E8B3D` | Xs51Zd6GyFXLccExHayaLy | `?tm…` |
 
 Canvas: `https://claude.ai/artifact/<mã>`. Canvas Core: trang chủ con phố `7YEaz8FrqaJbDaUf5Ld2SR`, nhân vật người chơi `Ryui4spwW7xhAu62kwPyeK`. Game mẫu GameHost: `game-00-demo` (không có trong danh mục).
 
-**Game 16 Giữ Đồi / Hold the Ridge: HOÃN** (người dùng 2026-12-12), đã gỡ khỏi `app/`; thiết kế ở `art-src/game-16/GAME-DESIGN.md`, canvas `3L8T5J4uaCzLDLNEXX9pgc` (chưa duyệt).
+**Game 16 Tăng Mê Cung / Maze Tanks (tên tạm): ĐANG LÀM** (người dùng 2026-12-17): xe tăng bắn đạn dội tường trong mê cung (tĩnh / tường gạch / tường động, có bóng đêm), cần lái ảo + nút bắn, đạn mình dội lại trúng mình cũng mất máu, thanh máu + vật phẩm, đạn địch không hại địch, không giới hạn thời gian. Thiết kế `app/assets/games/game-16/GAME-DESIGN.md`, canvas `Xs51Zd6GyFXLccExHayaLy`. **Bước 1 đã code 2026-12-17** (mê cung tĩnh, Xe Thường + Trinh Sát, máu, cổng, điểm, màn bắt đầu / cách chơi / kết quả), có icon + ảnh bìa, nhạc nền, nổ, bánh xích chạy; chờ người dùng chơi thử; chưa có hàng xe mở bằng QC.
+
+**Game 17 Giữ Đồi / Hold the Ridge: HOÃN** (người dùng 2026-12-12; 2026-12-17 lùi từ 16 xuống 17), không có trong `app/`; thiết kế ở `art-src/game-17/GAME-DESIGN.md`, canvas `3L8T5J4uaCzLDLNEXX9pgc` (chưa duyệt).
 
 ## 12. Chờ người dùng quyết
 
+- Game 16 Tăng Mê Cung: duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên, đạn sơn, sát thương, luật bắn của địch, bảng độ khó) + mốc mở khóa từ Rượt Đuổi (đang tạm 150); chơi thử bước 1.
 - Nhân vật mở bằng QC cho game 2, 3, 4, 6, 7, 8, 11, 12 (duyệt ảnh màn chờ).
-- Tên tạm: tên EN game 7, 8, 9, 10, 13, 15; tên VI game 7, 8, 9, 10.
-- Mốc mở khóa thật của từng game sau khi chơi thử (14→15 là ước lượng của Claude).
+- Font tiêu đề VI game 3 "BÓNG ĐỔI MÀU" (Fredoka thiếu Đ, Ổ; màn bắt đầu bản VI vẫn ghi "BALL JUMP").
+- Mốc mở khóa thật của từng game sau khi chơi thử (14→15 và 15→16 là ước lượng của Claude).
 - Duyệt chính thức bản GameHost hiện tại.
 - Tài liệu còn cũ chưa sửa: `RELEASE-CHECKLIST.md` mục 2 (vẫn ghi đổi `UNLOCK_PHASE` khỏi `'dev'`), `GAMEHOST.md` mục 6 + ghi chú QC khi Chơi lại, `CORE-SCREENS.md` (bản đồ, Lưu tiến trình, Supabase).
 
@@ -199,6 +203,6 @@ Người dùng yêu cầu 2026-12-12: giữ lại, nhắc khi quay lại phần 
   3. Tự kiểm tra trước build: lệnh tìm API cấm trên native (`\p{`, `normalize`, `Intl`, `toLocaleString`, `localeCompare`) trong `build-ios.sh`; rà 25 chỗ `.active =` trong code game xem có node Graphics không.
   4. Thời gian vào game dài (QC xen giữa + màn tải 3 s + splash 3 s, không miễn người mới): theo dõi tỉ lệ bỏ app, cân nhắc rút màn tải sau QC.
   5. Bổ sung `RELEASE-CHECKLIST.md`: trang chính sách quyền riêng tư (Cài đặt vẫn "sẽ có sau"), `PrivacyInfo.xcprivacy` của app, ảnh chụp + nội dung trang store VI/EN, chỉ iPhone hay cả iPad, tách câu ATT sang `vi.lproj`/`en.lproj` và bỏ `zh-Hans.lproj`, Bundle ID chính thức, nhãn tuổi 13+.
-- **Game 16** Giữ Đồi (mục 11).
+- **Game 17** Giữ Đồi (mục 11).
 - **Android** (sau iOS).
 - **Backend / bảng xếp hạng / top % / đồng bộ** (Supabase): để sau, không làm khi chưa được yêu cầu.

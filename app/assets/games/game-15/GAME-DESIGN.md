@@ -1,4 +1,5 @@
 # GAME-DESIGN — game-15 · Rượt Đuổi
+> **Tên chốt (người dùng 2026-12-15): Rượt Đuổi · Hot Pursuit**. Nơi khác trong file có thể còn tên cũ.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-12-01.
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất (người dùng cho làm 2026-12-01, số liệu chỉnh khi chơi thử).

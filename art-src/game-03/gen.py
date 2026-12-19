@@ -81,7 +81,7 @@ def bars_h(y, spec):
         x += wd + 12
     return out
 
-title = "font-family=\"Poppins, sans-serif\" font-weight=\"bold\""
+title = "font-family=\"'Rounded Mplus 1c', 'M PLUS Rounded 1c', sans-serif\" font-weight=\"bold\""  # Poppins has no Ổ (name changed 2026-12-15)
 cover = (f'<rect width="{W}" height="{H}" fill="{BG}"/>'
          f'<rect x="{E}" y="{E}" width="{W - 2 * E}" height="{H - 2 * E}" fill="{FIELD}"/>'
          + bars_v(0, [(P, 1.1), (R, 1.3), (T, 0.9)])
@@ -93,7 +93,7 @@ cover = (f'<rect width="{W}" height="{H}" fill="{BG}"/>'
          + dots(arc(330, 640, 470, 380, 640, 470, 9), 9)
          + dots(arc(700, 440, 860, 330, 990, 360, 7), 9, 0.8, 0.3)
          + ball(675, 455, 62, B, 12)
-         + f'<text x="675" y="268" text-anchor="middle" {title} font-size="132" fill="{WHITE}" letter-spacing="4">BALL JUMP</text>'
+         + f'<text x="675" y="268" text-anchor="middle" {title} font-size="104" fill="{WHITE}" letter-spacing="2">BÓNG ĐỔI MÀU</text>'
          )
 render('cover', svg(W, H, cover), W, H)
 print('ok', OUT)

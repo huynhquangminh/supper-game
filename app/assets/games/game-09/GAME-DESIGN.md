@@ -1,4 +1,5 @@
-# GAME-DESIGN — game-09 · Né Gai / Spike Dodge (tên tạm)
+# GAME-DESIGN — game-09 · Né Gai / Spike Dodge
+> **Tên chốt (người dùng 2026-12-15): Né Gai · Spike Dodge**. Nơi khác trong file có thể còn tên cũ.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-24 (ý tưởng của người dùng, thiết kế màn hình người dùng **duyệt 2026-11-24**; **bước 1 đã code**: chướng ngại loại 1–4).
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất (người dùng đồng ý cả bản thiết kế 2026-11-24, các số liệu chỉnh khi chơi thử).

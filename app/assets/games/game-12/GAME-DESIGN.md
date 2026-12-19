@@ -1,4 +1,5 @@
 # GAME-DESIGN — game-12 · Làm Toán
+> **Tên chốt (người dùng 2026-12-15): Làm Toán · Quick Math**. Nơi khác trong file có thể còn tên cũ.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-28. Luật + số liệu người dùng chốt 2026-11-28; **bản thiết kế đầy đủ (10 màn) đang chờ duyệt**, duyệt xong mới code cả 2 cấp độ.
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất.

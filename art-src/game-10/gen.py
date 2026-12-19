@@ -96,8 +96,8 @@ body = (defs + f'<rect width="{W}" height="{H}" fill="#160F3A"/>'
         + f'<circle cx="1010" cy="560" r="62" fill="#FF8A3D" {SW.replace("3", "5", 1)}/><circle cx="1022" cy="548" r="50" fill="#000000" opacity="0.18"/>'
         + '<ellipse cx="1010" cy="560" rx="112" ry="16" fill="none" stroke="#FFD447" stroke-width="5" transform="rotate(-14 1010 560)"/>'
         # title
-        + f'<text x="{cx}" y="214" text-anchor="middle" font-family="Tektur" font-weight="900" font-size="96" fill="{INK}">BẮN <tspan>THIÊN HÀ</tspan></text>'
-        + f'<text x="{cx}" y="206" text-anchor="middle" font-family="Tektur" font-weight="900" font-size="96" fill="#FFD447" stroke="{INK}" stroke-width="5" paint-order="stroke">BẮN <tspan fill="#FFFFFF">THIÊN HÀ</tspan></text>'
+        + f'<text x="{cx}" y="214" text-anchor="middle" font-family="Tektur" font-weight="900" font-size="96" fill="{INK}">PHI <tspan>THUYỀN</tspan></text>'
+        + f'<text x="{cx}" y="206" text-anchor="middle" font-family="Tektur" font-weight="900" font-size="96" fill="#FFD447" stroke="{INK}" stroke-width="5" paint-order="stroke">PHI <tspan fill="#FFFFFF">THUYỀN</tspan></text>'
         # enemies + meteors
         + put(GUNNER, 410, 340, 130, -8) + put(TWIN, 935, 330, 160, 6) + put(SCOUT, 805, 450, 100)
         + put(ROCK_L, 380, 590, 160, -20) + put(ROCK_S, 520, 455, 64, 30)

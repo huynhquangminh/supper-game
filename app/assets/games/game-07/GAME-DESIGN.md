@@ -1,4 +1,6 @@
-# GAME-DESIGN — game-07 · Trượt Tranh (tên tạm)
+# GAME-DESIGN — game-07 · Trượt Tranh
+> **Tên chốt (người dùng 2026-12-15): Ghép Tranh · Tile Slide** (trước là "Trượt Tranh"). Nơi khác trong file có thể còn tên cũ.
+> **Thời gian (người dùng 2026-12-15)**: từ lưới 3×3 trở đi mỗi cấp thêm 4 giây nữa (tổng +6 s so với bảng gốc, trước là +2 s). Code: `EXTRA_FROM_3X3 = 6` trong `TileSlide.ts`.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-24 (ý tưởng + thiết kế màn hình). **Bản 2: 2026-11-24** (người dùng chốt: bắt đầu 2×2, mỗi bậc lặp 2 lần, điểm = số mảnh + giây còn lại, trộn ngẫu nhiên; danh sách nhóm tranh). **Chưa code**.
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất, chờ duyệt · `?` = chưa trả lời.

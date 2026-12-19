@@ -1,4 +1,5 @@
 # GAME-DESIGN — game-13 · Đu Dây
+> **Tên chốt (người dùng 2026-12-15): Đu Dây · Roof Swing**. Nơi khác trong file có thể còn tên cũ.
 
 > Thiết kế người dùng duyệt 2026-11-28: canvas https://claude.ai/artifact/YGYLG3CTgYTRGTNxhWSziF
 > (bảng Màn chơi · Độ dài dây → kết quả · Luật · Font · Màu · Nền phố · Nhân vật).

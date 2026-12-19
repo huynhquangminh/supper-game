@@ -160,7 +160,7 @@ function withAlpha(c: Color, a: number): Color { return new Color(c.r, c.g, c.b,
 
 const STRINGS = {
     vi: {
-        title1: 'Ball', title2: 'Color', best: 'Kỷ lục: {score}', play: 'Chơi', howTo: 'Cách chơi',
+        title1: 'Bóng', title2: 'Màu', best: 'Kỷ lục: {score}', play: 'Chơi', howTo: 'Cách chơi',
         tut1Title: '1 · Kéo ngang', tut1: 'Các thanh trôi xuống. Kéo bóng tới đoạn cùng màu vòng ngoài để đi qua.',
         tut2Title: '2 · Lõi thành vòng', tut2: 'Qua thanh: màu lõi nở ra thành vòng ngoài, lõi nhận màu mới. Nhìn lõi để chuẩn bị trước!',
         tut3Title: '3 · Sai màu là thua', tut3: 'Chạm sai màu là hết ván. Hình xoay né được hoặc chạm đúng màu để +1. Ngôi sao +2!',

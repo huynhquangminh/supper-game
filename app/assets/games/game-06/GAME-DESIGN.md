@@ -1,4 +1,5 @@
 # GAME-DESIGN — game-06 · Ball Color
+> **Tên chốt (người dùng 2026-12-15): Bóng Màu · Ball Color** (trước là "Ball Color"). Nơi khác trong file có thể còn tên cũ.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-23 (ý tưởng, thiết kế màn hình, bộ chướng ngại; **bước 1 đã code**, độ khó cố định để chơi thử). Bản 2: 2026-11-24 (chướng ngại bắt buộc / không bắt buộc, ngôi sao +2). Bản 3: 2026-11-24 (bảng độ khó của người dùng, đã code).
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất, chờ duyệt · `?` = chưa trả lời.

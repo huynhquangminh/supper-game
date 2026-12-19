@@ -1,4 +1,5 @@
 # GAME-DESIGN — game-03 · Ball Jump
+> **Tên chốt (người dùng 2026-12-15): Bóng Đổi Màu · Color Bounce** (trước là "Ball Jump"). Nơi khác trong file có thể còn tên cũ.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-22.
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất, chờ duyệt · `?` = chưa trả lời.

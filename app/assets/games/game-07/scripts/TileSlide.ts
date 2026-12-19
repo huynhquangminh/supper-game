@@ -123,8 +123,8 @@ const PIC_NAMES: Record<'vi' | 'en', string[]> = {
         'Flute on the buffalo', 'Kites over golden rice', "Grandma's house",
         'School gate', 'Soldiers help the farmers', 'Ô ăn quan (pebble game)', 'Tug of war', 'Map of Vietnam'],
 };
-/** +2 s on every level from the 3×3 grid on (user 2026-12-04). */
-const EXTRA_FROM_3X3 = 2;
+/** Extra seconds on every level from the 3×3 grid on: +2 s (user 2026-12-04) then +4 s more (user 2026-12-15) = 6. */
+const EXTRA_FROM_3X3 = 6;
 function levelSpec(level: number, timeMul: number): LevelSpec {
     if (level <= 10) {
         const t = TIERS[Math.floor((level - 1) / 2)];
@@ -205,7 +205,7 @@ function withAlpha(c: Color, a: number): Color { return new Color(c.r, c.g, c.b,
 
 const STRINGS = {
     vi: {
-        title1: 'TRƯỢT', title2: 'TRANH', sub: 'Ghép lại bức tranh trước khi hết giờ', best: 'Kỷ lục: {score} điểm',
+        title1: 'GHÉP', title2: 'TRANH', sub: 'Ghép lại bức tranh trước khi hết giờ', best: 'Kỷ lục: {score} điểm',
         play: 'Chơi', howTo: 'Cách chơi', gotIt: 'Hiểu rồi, chơi!',
         tut1Title: '1. Chạm để trượt', tut1: 'Ô trống nằm phía trên góc trái khay. Chạm mảnh nằm cạnh ô trống, mảnh đó trượt vào.',
         tut2Title: '2. Trượt cả dãy', tut2: 'Chạm mảnh cùng hàng hoặc cùng cột với ô trống: cả dãy trượt theo.',

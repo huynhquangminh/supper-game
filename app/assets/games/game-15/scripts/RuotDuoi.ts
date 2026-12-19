@@ -178,7 +178,7 @@ const STRINGS = {
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', watchAd: 'Xem QC',
     },
     en: {
-        title: 'GETAWAY', tagline: 'Dodge the police, make them crash!', play: 'Play', howTo: 'How to play',
+        title: 'HOT PURSUIT', tagline: 'Dodge the police, make them crash!', play: 'Play', howTo: 'How to play',
         best: 'Best:', chipCar: 'Car:', chipBg: 'Place:',
         carChop: 'Lightning', carPickup: 'Pickup', carConvert: 'Convertible', carMini: 'Mini',
         bgDesert: 'Desert', bgBeach: 'Beach', bgStreet: 'City', bgSnow: 'Snowfield', bgSite: 'Building site', bgPort: 'Harbour',

@@ -1,4 +1,6 @@
-# GAME-DESIGN — game-08 · Lăn Bi (tên tạm)
+# GAME-DESIGN — game-08 · Lăn Bi
+> **Tên chốt (người dùng 2026-12-15): Lăn Bi · Tilt Maze**. Nơi khác trong file có thể còn tên cũ.
+> **Đổi độ khó (người dùng 2026-12-15)**: từ màn 5, đồng hồ mỗi màn bớt 2 giây (màn 5–9), 3 giây (màn 10–14), 4 giây (15–19)… cứ 5 màn thêm 1 giây, không thấp hơn mức sàn 4 + 0,6 s × số bước đường ngắn nhất (tính cả đường vòng lấy chìa khóa), tối thiểu 10 s; thay luật "sau màn 28 bớt 1 s/màn". Màn 1 bi từ màn 5: lỗ đích đặt ở ngõ cụt sâu bên trong bảng (60 % dưới, không ở góc, xa điểm xuất phát ≥ 70 % quãng xa nhất), điểm xuất phát màn sau nằm cùng cột với lỗ đích màn trước. Màn 2 bi giữ đích ở 2 góc dưới. Code: `TIME_CUT_FROM`, `MIN_SEC_PER_STEP`, `pickHardGoal` trong `TiltMaze.ts`.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-24 (ý tưởng, thiết kế màn hình, bảng độ khó; **chưa code**). Bản 1.1 cùng ngày: người dùng duyệt bảng độ khó + luật 2 bi; giây dư đổi thành sao thưởng; dựng HTTPS cho Preview.
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất, chờ duyệt · `?` = chưa trả lời.

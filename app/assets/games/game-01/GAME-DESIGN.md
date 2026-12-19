@@ -1,4 +1,5 @@
 # GAME-DESIGN — game-01 · Bird Jump
+> **Tên chốt (người dùng 2026-12-15): Chim Đập Tường · Wall Bird** (trước là "Bird Jump"). Nơi khác trong file có thể còn tên cũ.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-21.
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất, chờ duyệt · `?` = chưa trả lời.

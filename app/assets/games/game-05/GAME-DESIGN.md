@@ -1,4 +1,5 @@
 # GAME-DESIGN — game-05 · Xe Đôi (tên chính thức 2026-12-04, trước là "2Car")
+> **Tên chốt (người dùng 2026-12-15): Xe Đôi · Dual Drive**. Nơi khác trong file có thể còn tên cũ.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-22 (ý tưởng + lớp chính: đường, 2 xe, chướng ngại vật). Bản 2: 2026-11-22 (thêm ổ gà). Bản 3: 2026-11-22 (taxi, xe khách, xe máy, đoạn xe ngược chiều). Bản 4: 2026-11-22 (vạch qua đường). Bản 5: 2026-11-22 (thiết kế tổng thể: màn bắt đầu, lúc đâm xe, kết quả, kết quả chơi thử, icon, ảnh bìa).
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất, chờ duyệt · `?` = chưa trả lời.

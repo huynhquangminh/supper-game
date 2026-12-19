@@ -1,4 +1,5 @@
 # GAME-DESIGN — game-04 · Tí Rơi Tháp
+> **Tên chốt (người dùng 2026-12-15): Tí Rơi Tháp · Tower Drop**. Nơi khác trong file có thể còn tên cũ.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-22 · Bản 2–3: 2026-11-22 (hồi sinh, trái tim, độ dài thanh, thanh gai, độ khó, cây bẫy ruồi).
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất, chờ duyệt · `?` = chưa trả lời.

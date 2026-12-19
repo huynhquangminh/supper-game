@@ -194,7 +194,7 @@ const STRINGS = {
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', watchAd: 'Xem QC',
     },
     en: {
-        title1: 'MOTO', title2: '', sub: 'CLIMB · JUMP · FLIP', play: 'Play', howTo: 'How to play', best: 'Best:',
+        title1: 'MOTO', title2: 'HILL', sub: 'CLIMB · JUMP · FLIP', play: 'Play', howTo: 'How to play', best: 'Best:',
         info: '{m} m · {k} km/h', hint: 'Hold and drag up/down to turn the aim ray\nUphill pull down · downhill pull up',
         tut1: 'Hold and drag up/down: turn the aim ray', tut2: 'Uphill the nose rises, downhill it dips: pull the ray the other way',
         tut3: 'In the air: point it into the green zone → Clean landing +2', tut4: 'Wheelie +1 per second · into the red = you flip',

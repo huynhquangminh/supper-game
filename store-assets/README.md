@@ -30,7 +30,7 @@ python3 store-assets/tools/make_icons.py
 
 Cách làm:
 1. Trên iPhone, mở từng game, chụp màn hình (nút nguồn + tăng âm lượng) lúc đang chơi đẹp mắt.
-   Gợi ý thứ tự: con phố XómGem → Bird Jump → ColorFind → Ball Jump → … → Rượt Đuổi.
+   Gợi ý thứ tự: con phố XómGem → Chim Đập Tường → Soi Màu → Bóng Đổi Màu → … → Rượt Đuổi.
 2. Chép ảnh vào `screenshots/raw/`, đặt tên theo thứ tự hiện trên store: `01-con-pho.png`, `02-bird-jump.png`…
 3. Chạy `python3 store-assets/tools/fit_screenshots.py` → ảnh đúng cỡ nằm trong `ios-6.9/` và `ios-6.5/`.
 

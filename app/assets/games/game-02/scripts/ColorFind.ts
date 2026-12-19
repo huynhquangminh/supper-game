@@ -179,7 +179,7 @@ const FAN = ['#FEDFE1', '#F8B500', '#C5C56A', '#B7282E', '#00A3AF', '#BBA1CB', '
 
 const STRINGS = {
     vi: {
-        title: 'ColorFind', hint: 'Chạm vào chấm trùng màu nền', best: 'Kỷ lục · {score}', play: 'Chơi',
+        title: 'Soi Màu', hint: 'Chạm vào chấm trùng màu nền', best: 'Kỷ lục · {score}', play: 'Chơi',
         howTo: 'Cách chơi', level: 'Cấp {n}', round: 'Vòng {i}/{n}', find: 'Tìm chấm cùng màu nền',
         tut1: 'Tìm chấm trùng màu nền và chạm vào nó.', tut2: 'Hết giờ hoặc chạm sai là kết thúc ván.',
         tut3: 'Điểm mỗi vòng = cấp + số giây còn lại.', tut4: 'Lên cấp: thêm chấm, màu sát nhau hơn.',
@@ -195,7 +195,7 @@ const STRINGS = {
         c2l3: 'Chạm sai 1 chấm là kết thúc. Điểm được cộng khi chọn xong cả 2.', continue: 'Tiếp tục',
     },
     en: {
-        title: 'ColorFind', hint: 'Tap the dot that matches the background', best: 'Best · {score}', play: 'Play',
+        title: 'Color Spot', hint: 'Tap the dot that matches the background', best: 'Best · {score}', play: 'Play',
         howTo: 'How to play', level: 'Level {n}', round: 'Round {i}/{n}', find: 'Find the dot matching the background',
         tut1: 'Find the dot that matches the background and tap it.', tut2: 'Run out of time or tap a wrong dot and the game ends.',
         tut3: 'Points per round = level + seconds left.', tut4: 'Each level adds dots and makes colors closer.',

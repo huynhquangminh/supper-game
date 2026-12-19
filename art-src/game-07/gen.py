@@ -66,7 +66,7 @@ def outlined(text, x, y, size, fill):
             f'stroke="#FFFFFF" stroke-width="10" paint-order="stroke" stroke-linejoin="round">{text}</text>')
 
 
-b.append(outlined('TRƯỢT', 215, 390, 108, RED))
+b.append(outlined('GHÉP', 215, 390, 108, RED))
 b.append(outlined('TRANH', 215, 510, 108, BLUE))
 b.append(f'<text x="222" y="585" font-family="Be Vietnam Pro SemiBold" font-size="38" fill="{INK}">Ghép kịp giờ!</text>')
 # toy frame A, rotated a little
@@ -86,7 +86,7 @@ for i in range(9):
              f'<image xlink:href="{PIC}" x="0" y="0" width="720" height="720"/></svg>')
     b.append(f'<rect x="{x}" y="{y}" width="{t}" height="{t}" rx="6" fill="none" stroke="{INK}" stroke-opacity=".45" stroke-width="3"/>')
 b.append('</g>')
-b.append(f'<text x="34" y="58" font-family="Be Vietnam Pro ExtraBold" font-size="40" fill="{RED}" stroke="#FFFFFF" stroke-width="6" paint-order="stroke">TRƯỢT TRANH</text>')
+b.append(f'<text x="34" y="58" font-family="Be Vietnam Pro ExtraBold" font-size="40" fill="{RED}" stroke="#FFFFFF" stroke-width="6" paint-order="stroke">GHÉP TRANH</text>')
 b.append('</g>')
 # the missing piece, popped out
 b.append(f'<g transform="translate(985,600) rotate(14)"><rect x="0" y="10" width="130" height="130" rx="10" fill="{INK}"/>'
