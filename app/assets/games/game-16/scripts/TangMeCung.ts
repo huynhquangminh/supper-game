@@ -29,7 +29,8 @@ const { ccclass } = _decorator;
  *          enemy #D9483B, player shot #FFD84A, enemy shot #FF6A3D, HP #7BC043, warning #E5484D, cream #FFF6E2.
  *
  * Dev (browser Preview): ?tmMaze=N (start at maze N), ?tmEnemies=N (enemies per maze), ?tmGod=1 (no damage),
- *   ?tmBg=sand|snow|jungle|port (fixed background),
+ *   ?tmBg=sand|snow|jungle|port (fixed background), ?tmFog=0|1 (darkness off / on in every maze),
+ *   ?tmSkin=vang|ranri|tuyet|dem (player tank look),
  *   ?tmFire=double (double tap to fire instead of a single quick tap).
  * Keyboard: arrows / WASD drive, Space fires.
  * Sizes are design px of a 390-wide screen multiplied by U = width / 390. Origin = screen centre, y up.
@@ -119,7 +120,7 @@ const T = {
     shotJitter: 12,        // degrees, random turn added at every bounce (user 2026-12-17: true reflection + a little random)
     selfGrace: 0.15,       // a fresh player shot cannot hit the player for this long
     playerShots: 5, fireCd: 0.35,     // 5 in the air (was 3): shots now live 7 s
-    enemyShotsMax: 4,      // all enemy shots on screen together
+    enemyShotsMax: 5,      // all enemy shots on screen together (user 2026-12-19: 4 -> 5)
     hpMax: 100,            // user 2026-12-17
     selfDmg: 10,           // own shot bounced back (user 2026-12-19: 20 -> 10)
     invul: 1.5,
@@ -150,14 +151,18 @@ const BRICK_SHARE = 0.22;   // share of inner walls built of bricks in a brick m
 const BRICK_HP = 2;         // shot 1 = cracked, shot 2 = falls (rubble)
 
 /** Items (canvas "Máu và vật phẩm", user 2026-12-17). Floodlight + radar come with the darkness (later step). */
-type ItemKind = 'heal' | 'shield' | 'triple';
+type ItemKind = 'heal' | 'shield' | 'triple' | 'lamp' | 'radar';
 const ITEM = {
     perMaze: [1, 2] as [number, number],   // boxes waiting in each maze (dead ends first)
     dropChance: 0.2,                        // a knocked-out enemy leaves a box
     heal: [15, 40] as [number, number],     // random HP
     shieldTime: 10, shieldBlink: 2,
     tripleShots: 6, tripleSpread: 15,       // degrees
+    lampTime: 10, lampMul: 3,               // floodlight: 3× light radius for 10 s
+    radarTime: 5,                           // radar: every enemy shown through the darkness for 5 s
 };
+/** Darkness (user 2026-12-19: from maze 5). About 2/3 of the maze starts dark; what the tank has lit stays lit. */
+const FOG = { from: 5, startShare: 0.34, light: 1.5, fade: 4, alpha: 1 };   // alpha 1: nothing seen through the dark (user 2026-12-19)
 
 type EnemyKind = 'thuong' | 'trinhsat';
 interface EnemySpec { nameKey: string; hp: number; speed: number; reload: number; aimPatrol: number; aimChase: number; dmg: number; pts: number; body: string; dark: string; size: number }
@@ -181,6 +186,22 @@ const THEMES: Record<ThemeId, ThemeSpec> = {
 };
 const CONTAINERS = ['#2F7FB8', '#C8553D', '#3E8E6A', '#D9A33A'];
 
+// ---------------------------------------------------------------- player tanks (canvas "Xe tăng"; CLAUDE.md rule 6)
+
+/** Look only. 2 open from the start, 2 unlocked with a rewarded ad; each round draws one of the open ones. */
+type SkinId = 'vang' | 'ranri' | 'tuyet' | 'dem';
+type Deco = '' | 'camo' | 'snow' | 'night';
+interface SkinSpec { nameKey: string; body: string; dark: string; deco: Deco }
+const SKIN_IDS: SkinId[] = ['vang', 'ranri', 'tuyet', 'dem'];
+const FREE_SKINS: SkinId[] = ['vang', 'ranri'];
+const SKINS: Record<SkinId, SkinSpec> = {
+    vang: { nameKey: 'skinVang', body: '#F2C230', dark: '#B38A12', deco: '' },
+    ranri: { nameKey: 'skinRanri', body: '#8A9A4E', dark: '#4F5E2A', deco: 'camo' },
+    tuyet: { nameKey: 'skinTuyet', body: '#EEF2F3', dark: '#9AA7AD', deco: 'snow' },
+    dem: { nameKey: 'skinDem', body: '#3A4150', dark: '#1B1F27', deco: 'night' },
+};
+const KEY_SKINS = 'skins';
+
 // ---------------------------------------------------------------- colours / strings
 
 const colorCache = new Map<string, Color>();
@@ -191,19 +212,19 @@ function col(hex: string): Color {
 }
 const INK = '#1E2416', DARK = '#2B3320', CREAM = '#FFF6E2', MUTED = '#C9D3A8';
 const SAND = '#E3D3A0', CONCRETE = '#A7ACA4';
-const YEL = '#F2C230', YEL_DARK = '#B38A12', SHOT_P = '#FFD84A', SHOT_E = '#FF6A3D', RED = '#E5484D', GREEN = '#7BC043';
+const YEL = '#F2C230', SHOT_P = '#FFD84A', SHOT_E = '#FF6A3D', RED = '#E5484D', GREEN = '#7BC043';
 const WRECK = '#4A4A44', WRECK_DARK = '#2A2B27';
 const SHIELD = '#4FC3F7';
 const TRACK = '#3A3F33', TRACK_HI = '#7C8270', CARD = '#3B4530', CARD2 = '#4A5538';
 
 const STRINGS = {
     vi: {
-        title1: 'TĂNG', title2: 'MÊ CUNG', play: 'Chơi', howTo: 'Cách chơi', best: 'KỶ LỤC',
+        title1: 'TĂNG', title2: 'MÊ CUNG', skinVang: 'Vàng', skinRanri: 'Rằn Ri', skinTuyet: 'Tuyết', skinDem: 'Đêm', watchAd: 'Xem QC', skinsTitle: 'XE CỦA BẠN · MỖI VÁN BỐC NGẪU NHIÊN', play: 'Chơi', howTo: 'Cách chơi', best: 'KỶ LỤC',
         maze: 'MÊ CUNG {n}', typeStatic: 'TĨNH', bgSand: 'SA BÀN CÁT', bgSnow: 'TUYẾT', bgJungle: 'RỪNG RẬM', bgPort: 'CẢNG CONTAINER', drive: 'KÉO Ở ĐÂU CŨNG LÁI ĐƯỢC', fire: 'CHẠM NHANH ĐỂ BẮN', fire2: 'CHẠM 2 LẦN ĐỂ BẮN',
         how1: 'Đặt ngón tay ở đâu cũng được rồi kéo để lái', how2: 'Chạm nhanh lên màn hình để bắn (đang lái thì chạm bằng ngón khác)', how2d: 'Chạm 2 lần lên màn hình để bắn (đang lái thì chạm bằng ngón khác)', how3: 'Đạn dội tường — cẩn thận đạn của chính bạn!',
         how4: 'Hạ hết xe địch, cổng mở, lái ra cổng sang mê cung mới', how5: 'Trúng đạn mất máu, hết máu là thua. Nhặt hộp gỗ: Sửa Xe, Khiên, Đạn Ba',
         tapToStart: 'CHẠM ĐỂ BẮT ĐẦU',
-        gateOpen: 'CỔNG MỞ!', chipGate: 'CỔNG ĐÓNG SAU {n}s', gateClosed: 'CỔNG ĐÓNG! ĐỢT MỚI', toGate: 'RA CỔNG!', plusHp: '+{n} MÁU', itemShield: 'KHIÊN', itemTriple: 'ĐẠN BA', chipShield: 'KHIÊN {n}s', chipTriple: 'ĐẠN BA ×{n}', blocked: 'CHẶN!', chain: 'LIÊN HOÀN! +{n}', lastOne: 'XE CUỐI!', plusKill: '+{n}', bank: '+{n} DỘI HAY!', clean: 'SẠCH SẼ! +{n}', mazeDone: 'QUA MÊ CUNG +{n}',
+        gateOpen: 'CỔNG MỞ!', chipGate: 'CỔNG ĐÓNG SAU {n}s', gateClosed: 'CỔNG ĐÓNG! ĐỢT MỚI', toGate: 'RA CỔNG!', plusHp: '+{n} MÁU', itemShield: 'KHIÊN', itemTriple: 'ĐẠN BA', itemLamp: 'ĐÈN PHA', itemRadar: 'RADAR', chipShield: 'KHIÊN {n}s', chipTriple: 'ĐẠN BA ×{n}', blocked: 'CHẶN!', chain: 'LIÊN HOÀN! +{n}', lastOne: 'XE CUỐI!', plusKill: '+{n}', bank: '+{n} DỘI HAY!', clean: 'SẠCH SẼ! +{n}', mazeDone: 'QUA MÊ CUNG +{n}',
         out: 'BỊ HẠ RỒI!', bySelf: 'Trúng đạn dội của chính bạn', byEnemy: 'Trúng đạn {name}', trialOver: 'HẾT VÁN CHƠI THỬ',
         eThuong: 'Xe Thường', eTrinhSat: 'Xe Trinh Sát',
         rowMazes: 'Qua {n} mê cung', rowKills: 'Hạ {n} xe địch', rowScore: 'Điểm',
@@ -212,12 +233,12 @@ const STRINGS = {
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', rank: 'Hạng tạm thời (3 ngày)',
     },
     en: {
-        title1: 'MAZE', title2: 'TANKS', play: 'Play', howTo: 'How to play', best: 'BEST',
+        title1: 'MAZE', title2: 'TANKS', skinVang: 'Gold', skinRanri: 'Camo', skinTuyet: 'Snow', skinDem: 'Night', watchAd: 'Watch ad', skinsTitle: 'YOUR TANK · RANDOM EACH ROUND', play: 'Play', howTo: 'How to play', best: 'BEST',
         maze: 'MAZE {n}', typeStatic: 'CLASSIC', bgSand: 'SAND TABLE', bgSnow: 'SNOW', bgJungle: 'JUNGLE', bgPort: 'CONTAINER PORT', drive: 'DRAG ANYWHERE TO DRIVE', fire: 'QUICK TAP TO FIRE', fire2: 'DOUBLE TAP TO FIRE',
         how1: 'Put a finger anywhere and drag to drive', how2: 'Quick tap anywhere to fire (while driving, tap with another finger)', how2d: 'Double tap anywhere to fire (while driving, use another finger)', how3: 'Shots bounce — watch out for your own!',
         how4: 'Knock out every enemy, the gate opens, drive through it', how5: 'Hits cost HP, no HP left: game over. Crates: Repair, Shield, Triple Shot',
         tapToStart: 'TAP TO START',
-        gateOpen: 'GATE OPEN!', chipGate: 'GATE CLOSES IN {n}s', gateClosed: 'GATE SHUT! NEW WAVE', toGate: 'TO THE GATE!', plusHp: '+{n} HP', itemShield: 'SHIELD', itemTriple: 'TRIPLE SHOT', chipShield: 'SHIELD {n}s', chipTriple: 'TRIPLE ×{n}', blocked: 'BLOCKED!', chain: 'COMBO! +{n}', lastOne: 'LAST ONE!', plusKill: '+{n}', bank: '+{n} NICE BANK!', clean: 'FLAWLESS! +{n}', mazeDone: 'MAZE CLEAR +{n}',
+        gateOpen: 'GATE OPEN!', chipGate: 'GATE CLOSES IN {n}s', gateClosed: 'GATE SHUT! NEW WAVE', toGate: 'TO THE GATE!', plusHp: '+{n} HP', itemShield: 'SHIELD', itemTriple: 'TRIPLE SHOT', itemLamp: 'FLOODLIGHT', itemRadar: 'RADAR', chipShield: 'SHIELD {n}s', chipTriple: 'TRIPLE ×{n}', blocked: 'BLOCKED!', chain: 'COMBO! +{n}', lastOne: 'LAST ONE!', plusKill: '+{n}', bank: '+{n} NICE BANK!', clean: 'FLAWLESS! +{n}', mazeDone: 'MAZE CLEAR +{n}',
         out: 'KNOCKED OUT!', bySelf: 'Hit by your own bounced shot', byEnemy: 'Hit by a {name}', trialOver: 'TRIAL OVER',
         eThuong: 'Tank', eTrinhSat: 'Scout',
         rowMazes: '{n} mazes cleared', rowKills: '{n} enemy tanks out', rowScore: 'Score',
@@ -403,7 +424,19 @@ function drawTracks(g: Graphics, s: number, pl: number, pr: number, lw: number):
     }
 }
 /** Hull, turret and barrel (barrel = +y). */
-function drawHull(g: Graphics, s: number, body: string, dark: string, lw: number): void {
+/** Skin details on the hull (camo spots, snow stripes, night lights). */
+function drawDeco(g: Graphics, s: number, deco: Deco): void {
+    if (deco === 'camo') {
+        g.fillColor = col('#4F5E2A'); g.circle(-5 * s, -7 * s, 3.5 * s); g.fill(); g.circle(5 * s, 7 * s, 3 * s); g.fill();
+        g.fillColor = col('#C2B77A'); g.circle(5 * s, -6 * s, 2.2 * s); g.fill(); g.circle(-5 * s, 8 * s, 2 * s); g.fill();
+    } else if (deco === 'snow') {
+        g.lineWidth = Math.max(1, 2 * s); g.strokeColor = col('#9AA7AD');
+        g.moveTo(-9 * s, -12 * s); g.lineTo(-9 * s, -4 * s); g.moveTo(9 * s, -12 * s); g.lineTo(9 * s, -4 * s); g.stroke();
+    } else if (deco === 'night') {
+        g.fillColor = col('#5CE1E6'); g.circle(-6 * s, 12 * s, 2 * s); g.fill(); g.circle(6 * s, 12 * s, 2 * s); g.fill();
+    }
+}
+function drawHull(g: Graphics, s: number, body: string, dark: string, lw: number, deco: Deco = ''): void {
     g.clear();
     g.lineJoin = Graphics.LineJoin.ROUND;
     const rr = (x: number, y: number, w: number, h: number, r: number, fill: string) => {
@@ -411,13 +444,14 @@ function drawHull(g: Graphics, s: number, body: string, dark: string, lw: number
         g.lineWidth = lw; g.strokeColor = col(INK); g.roundRect(x * s, y * s, w * s, h * s, r * s); g.stroke();
     };
     rr(-10, -14, 20, 28, 6, body);
+    drawDeco(g, s, deco);
     rr(-2.6, 4, 5.2, 20, 2, dark);
     g.fillColor = col(body); g.circle(0, 0, 7.5 * s); g.fill();
     g.lineWidth = lw; g.strokeColor = col(INK); g.circle(0, 0, 7.5 * s); g.stroke();
     g.fillColor = new Color(255, 255, 255, 110); g.circle(-2 * s, 2 * s, 2.2 * s); g.fill();
 }
 /** Whole tank in one Graphics (start screen picture). */
-function drawTank(g: Graphics, s: number, body: string, dark: string, lw: number): void {
+function drawTank(g: Graphics, s: number, body: string, dark: string, lw: number, deco: Deco = ''): void {
     drawTracks(g, s, 0, 0, lw);
     const keep = g;   // drawHull clears: draw the hull on top without clearing
     keep.lineJoin = Graphics.LineJoin.ROUND;
@@ -426,6 +460,7 @@ function drawTank(g: Graphics, s: number, body: string, dark: string, lw: number
         keep.lineWidth = lw; keep.strokeColor = col(INK); keep.roundRect(x * s, y * s, w * s, h * s, r * s); keep.stroke();
     };
     rr(-10, -14, 20, 28, 6, body);
+    drawDeco(keep, s, deco);
     rr(-2.6, 4, 5.2, 20, 2, dark);
     keep.fillColor = col(body); keep.circle(0, 0, 7.5 * s); keep.fill();
     keep.lineWidth = lw; keep.strokeColor = col(INK); keep.circle(0, 0, 7.5 * s); keep.stroke();
@@ -457,6 +492,19 @@ function drawCrate(g: Graphics, kind: ItemKind, s: number, lw: number): void {
         g.fillColor = col(SHIELD);
         pts.forEach(([x, y], i) => { if (i) g.lineTo(x * s, y * s); else g.moveTo(x * s, y * s); }); g.close(); g.fill();
         pts.forEach(([x, y], i) => { if (i) g.lineTo(x * s, y * s); else g.moveTo(x * s, y * s); }); g.close(); g.stroke();
+    } else if (kind === 'lamp') {
+        // floodlight: lamp head + light cone
+        g.fillColor = col('#FFE27A');
+        g.moveTo(-8 * s, -1 * s); g.lineTo(8 * s, -1 * s); g.lineTo(14 * s, -10 * s); g.lineTo(-14 * s, -10 * s); g.close(); g.fill();
+        g.fillColor = col(CREAM);
+        g.moveTo(-3 * s, 9 * s); g.lineTo(3 * s, 9 * s); g.lineTo(5 * s, 3 * s); g.lineTo(-5 * s, 3 * s); g.close(); g.fill();
+        g.moveTo(-3 * s, 9 * s); g.lineTo(3 * s, 9 * s); g.lineTo(5 * s, 3 * s); g.lineTo(-5 * s, 3 * s); g.close(); g.stroke();
+        g.moveTo(-8 * s, -1 * s); g.lineTo(8 * s, -1 * s); g.lineTo(14 * s, -10 * s); g.lineTo(-14 * s, -10 * s); g.close(); g.stroke();
+    } else if (kind === 'radar') {
+        g.fillColor = col('#1F3A2A'); g.circle(0, 0, 8.5 * s); g.fill(); g.circle(0, 0, 8.5 * s); g.stroke();
+        g.lineWidth = Math.max(1, 1.3 * s); g.strokeColor = col('#7BE495'); g.circle(0, 0, 4.5 * s); g.stroke();
+        g.lineWidth = Math.max(1, 2 * s); g.moveTo(0, 0); g.lineTo(6 * s, 6 * s); g.stroke();
+        g.fillColor = col(SHOT_E); g.circle(-4 * s, -3 * s, 1.8 * s); g.fill();
     } else {
         for (const [x, y] of [[0, 5], [-6, -4], [6, -4]]) {
             g.fillColor = col(SHOT_P); g.circle(x * s, y * s, 3.4 * s); g.fill();
@@ -518,6 +566,8 @@ export class TangMeCung implements GameModule {
         god: devNum('tmGod', 0, 0, 1) > 0,
         double: devStr('tmFire', ['double', 'tap']) === 'double',
         bg: devStr('tmBg', THEME_IDS) as ThemeId | null,
+        fog: devStr('tmFog', ['0', '1']),
+        skin: devStr('tmSkin', SKIN_IDS) as SkinId | null,
     };
 
     // layout (design px, root space)
@@ -569,15 +619,24 @@ export class TangMeCung implements GameModule {
     private gateDist: number[][] = [];   // steps to the gate cell (arrow guide)
     private waves = 0;
     private theme: ThemeId = 'sand';
+    private skin: SkinId = 'vang';
     private bricks = new Map<string, Brick>();
     private brickG!: Graphics;
     private chain = 0; private lastKillT = -99;
     private items: Item[] = [];
     private itemLayer!: Node;
     private shieldT = 0;
+    private lampT = 0;
+    private radarT = 0;
+    private fogOn = false;
+    private fogA: number[][] = [];     // darkness per cell, 1 = dark, 0 = lit
+    private fogLit: boolean[][] = [];  // lit for good
+    private fogDirty = true;
+    private fogG!: Graphics;
     private tripleN = 0;
     private volley = 0;
     private chipNode!: Node;
+    private gateChipNode!: Node;
     private shownChip = '';
     private pickups = 0;
 
@@ -718,6 +777,7 @@ export class TangMeCung implements GameModule {
         this.brickG = makeNode('bricks', this.mazeRoot, W, H).addComponent(Graphics);
         this.itemLayer = makeNode('items', this.mazeRoot, W, H);
         this.tankLayer = makeNode('tanks', this.mazeRoot, W, H);
+        this.fogG = makeNode('fog', this.mazeRoot, W, H).addComponent(Graphics);
         const trailN = makeNode('trail', this.mazeRoot, W, H);
         this.trailG = trailN.addComponent(Graphics);
         this.trailOp = trailN.addComponent(UIOpacity); this.trailOp.opacity = 0;
@@ -802,7 +862,9 @@ export class TangMeCung implements GameModule {
         this.hpLabel.node.setPosition(-10 * U, 0);
         // second row: maze type left, enemies left (icons) right
         this.chipNode = makeNode('chips', this.hud, W, 24 * U);
-        this.chipNode.setPosition(0, this.rowY + 2 * U);   // below the HP bar row
+        // gate countdown: left of the gate (the gate is always top centre), on the row just above the maze (user 2026-12-19)
+        this.gateChipNode = makeNode('gateChip', this.hud, 140 * U, 24 * U);
+        this.gateChipNode.setPosition(-W / 2 + ins.left + 16 * U + 68 * U, this.rowY + 2 * U);
         this.enemyIconsG = makeNode('enemyIcon', this.hud, 40 * U, 30 * U).addComponent(Graphics);
         this.enemyIconsG.node.setPosition(12 * U, top - 32 * U);
         // stick
@@ -819,25 +881,15 @@ export class TangMeCung implements GameModule {
         this.stickOp.opacity = 0;
         // bottom strip: "drag anywhere to drive" (left) · ammo (centre) · "quick tap to fire" (right)
         const hy = this.bottom + 26 * U;
-        const dl = makeText(this.hud, this.ctx.t('drive'), Math.round(12 * U), MUTED, 0, 'semi');
-        dl.node.name = 'driveLabel';
-        dl.overflow = Label.Overflow.NONE;
-        dl.node.getComponent(UITransform)!.setAnchorPoint(0, 0.5);
-        dl.node.setPosition(-W / 2 + ins.left + 16 * U, hy);
-        const fl = makeText(this.hud, this.ctx.t(this.cfg.double ? 'fire2' : 'fire'), Math.round(12 * U), MUTED, 0, 'semi');
-        fl.node.name = 'fireLabel';
-        fl.overflow = Label.Overflow.NONE;
-        fl.node.getComponent(UITransform)!.setAnchorPoint(1, 0.5);
-        fl.node.setPosition(W / 2 - ins.right - 16 * U, hy);
         this.ammoG = makeNode('ammo', this.hud, 60 * U, 20 * U).addComponent(Graphics);
-        this.ammoG.node.setPosition(0, hy);
+        // bottom strip (user 2026-12-19: no hint texts): ammo pips at the very bottom, item / gate chips just above (away from the gate arrows)
+        this.ammoG.node.setPosition(0, hy - 10 * U);
+        this.chipNode.setPosition(0, hy + 16 * U);
         this.refreshHudTexts();
     }
 
     private refreshHudTexts(): void {
         if (!this.hud) return;
-        const d = this.hud.getChildByName('driveLabel'); if (d) d.getComponent(Label)!.string = this.ctx.t('drive');
-        const f = this.hud.getChildByName('fireLabel'); if (f) f.getComponent(Label)!.string = this.ctx.t(this.cfg.double ? 'fire2' : 'fire');
         this.shown.hp = -1;
         this.updateHud();
     }
@@ -853,9 +905,11 @@ export class TangMeCung implements GameModule {
         this.overlay?.destroy(); this.overlay = null;
         this.fxLayer.destroyAllChildren();
         this.mazeNo = this.cfg.maze;
+        const open = SKIN_IDS.filter((k) => this.isSkinOpen(k));
+        this.skin = this.cfg.skin ?? open[Math.floor(Math.random() * open.length)];
         this.theme = this.cfg.bg ?? THEME_IDS[Math.floor(Math.random() * THEME_IDS.length)];
         this.hp = T.hpMax; this.invT = 0; this.fireCd = 0;
-        this.shieldT = 0; this.tripleN = 0; this.pickups = 0; this.waves = 0;
+        this.shieldT = 0; this.tripleN = 0; this.pickups = 0; this.waves = 0; this.lampT = 0; this.radarT = 0;
         this.playT = 0; this.points = 0; this.kills = 0; this.mazesDone = 0; this.shotsFired = 0; this.selfHits = 0;
         this.crashT = 0; this.lastHitSelf = false; this.lastHitName = '';
         this.releaseStick();
@@ -896,12 +950,14 @@ export class TangMeCung implements GameModule {
         // player: bottom row, middle column, facing up
         const sr = m.rows - 1, sc = Math.floor(m.cols / 2);
         const p = this.cellXY(sr, sc);
-        this.player = this.makeTank(p.x, p.y, 0, YEL, YEL_DARK, 1, true);
+        const sk = SKINS[this.skin];
+        this.player = this.makeTank(p.x, p.y, 0, sk.body, sk.dark, 1, true, sk.deco);
         this.target = 0;
         this.spawnEnemies(sr, sc);
         this.itemLayer.destroyAllChildren();
         this.items = [];
         this.placeItems(sr, sc);
+        this.initFog(sr, sc);
         this.distMap = bfs(m, sr, sc); this.distT = 0;
         this.introT = T.intro;
         this.shown.enemies = -1; this.shown.enemiesPrev = 99;
@@ -1113,7 +1169,7 @@ export class TangMeCung implements GameModule {
         };
     }
 
-    private makeTank(x: number, y: number, h: number, body: string, dark: string, size: number, player: boolean): Tank {
+    private makeTank(x: number, y: number, h: number, body: string, dark: string, size: number, player: boolean, deco: Deco = ''): Tank {
         const s = this.cs * T.tankK / 34 * size;
         const n = makeNode(player ? 'player' : 'enemy', this.tankLayer, 40 * s, 50 * s);
         if (player) {
@@ -1124,7 +1180,7 @@ export class TangMeCung implements GameModule {
         const tracks = makeNode('tracks', n, 40 * s, 50 * s).addComponent(Graphics);
         drawTracks(tracks, s, 0, 0, lw);
         const hull = makeNode('hull', n, 40 * s, 50 * s).addComponent(Graphics);
-        drawHull(hull, s, body, dark, lw);
+        drawHull(hull, s, body, dark, lw, deco);
         n.setPosition(x, y);
         n.angle = -h * 180 / Math.PI;
         const op = n.addComponent(UIOpacity);
@@ -1134,7 +1190,8 @@ export class TangMeCung implements GameModule {
     private spawnEnemies(pr: number, pc: number): void {
         const m = this.maze!;
         const d = bfs(m, pr, pc);
-        let count = this.mazeNo === 1 ? 2 : this.mazeNo <= 3 ? 3 : this.mazeNo <= 9 ? 4 : 4 + (Math.random() < 0.5 ? 1 : 0);
+        // enemies per maze (user 2026-12-19): 1 -> 2, 2–3 -> 5, 4–5 -> 6, 6–9 -> 8, 10+ -> random 9–11
+        let count = this.mazeNo === 1 ? 2 : this.mazeNo <= 3 ? 5 : this.mazeNo <= 5 ? 6 : this.mazeNo <= 9 ? 8 : 9 + Math.floor(Math.random() * 3);
         if (this.cfg.enemies > 0) count = this.cfg.enemies;
         const p = this.cellXY(pr, pc);
         let cand: [number, number][] = [];
@@ -1158,8 +1215,8 @@ export class TangMeCung implements GameModule {
         }
         for (const k of cand) { if (picked.length >= count) break; if (picked.indexOf(k) < 0) picked.push(k); }
         const kinds: EnemyKind[] = picked.map(() => 'thuong' as EnemyKind);
-        if (this.mazeNo >= 2 && kinds.length) kinds[0] = 'trinhsat';
-        if (this.mazeNo >= 6 && kinds.length > 2) kinds[1] = 'trinhsat';
+        // about 1 scout in 3 from maze 2 [Đề xuất]
+        if (this.mazeNo >= 2) for (let i = 0; i < Math.max(1, Math.floor(kinds.length / 3)); i++) kinds[i] = 'trinhsat';
         shuffle(kinds);
         const chaseN = Math.floor(picked.length / 2);   // user 2026-12-17: half chase, half patrol (odd extra patrols)
         const modes = shuffle(picked.map((_, i) => i < chaseN));
@@ -1257,6 +1314,7 @@ export class TangMeCung implements GameModule {
         this.stepPlayer(dt);
         if (this.phase !== 'playing') return;   // left through the gate
         this.stepItems(dt);
+        this.stepFog(dt);
         this.distT -= dt;
         if (this.distT <= 0 && this.player) {
             const c = this.cellOf(this.player.x, this.player.y);
@@ -1408,7 +1466,9 @@ export class TangMeCung implements GameModule {
     private pickKind(): ItemKind {
         const heal = this.hp < 50 ? 0.6 : 0.34;
         const r = Math.random();
-        return r < heal ? 'heal' : r < heal + (1 - heal) / 2 ? 'shield' : 'triple';
+        if (r < heal) return 'heal';
+        const others: ItemKind[] = this.fogOn && this.fogLeft() ? ['shield', 'triple', 'lamp', 'radar'] : ['shield', 'triple'];
+        return others[Math.floor((r - heal) / (1 - heal) * others.length) % others.length];
     }
     private spawnItem(kind: ItemKind, x: number, y: number): void {
         const s = this.cs * 0.48 / 34;
@@ -1423,6 +1483,8 @@ export class TangMeCung implements GameModule {
     private stepItems(dt: number): void {
         const p = this.player!;
         if (this.shieldT > 0) this.shieldT = Math.max(0, this.shieldT - dt);
+        if (this.lampT > 0) this.lampT = Math.max(0, this.lampT - dt);
+        if (this.radarT > 0) this.radarT = Math.max(0, this.radarT - dt);
         for (const it of this.items) {
             if (!it.alive) continue;
             const k = 1 + 0.06 * Math.sin(this.playT * 5 + it.x);
@@ -1440,6 +1502,12 @@ export class TangMeCung implements GameModule {
             } else if (it.kind === 'shield') {
                 this.shieldT = ITEM.shieldTime;
                 this.floatText(this.ctx.t('itemShield'), p.x, p.y + this.rt * 1.6, SHIELD, 18);
+            } else if (it.kind === 'lamp') {
+                this.lampT = ITEM.lampTime;
+                this.floatText(this.ctx.t('itemLamp'), p.x, p.y + this.rt * 1.6, '#FFE27A', 18);
+            } else if (it.kind === 'radar') {
+                this.radarT = ITEM.radarTime;
+                this.floatText(this.ctx.t('itemRadar'), p.x, p.y + this.rt * 1.6, '#7BE495', 18);
             } else {
                 this.tripleN = ITEM.tripleShots;
                 this.floatText(this.ctx.t('itemTriple'), p.x, p.y + this.rt * 1.6, SHOT_P, 18);
@@ -1450,28 +1518,128 @@ export class TangMeCung implements GameModule {
     }
     /** Active item chips under the enemy count ("KHIÊN 7s", "ĐẠN BA ×5"). */
     private updateChips(): void {
-        const parts: [string, string][] = [];
-        // shield: no countdown text (user 2026-12-19), the blinking ring is enough
-        if (this.gateOpen && this.gateT > 0) parts.push([this.ctx.t('chipGate', { n: Math.ceil(this.gateT) }), this.gateT <= 3 ? RED : YEL]);
-        if (this.tripleN > 0) parts.push([this.ctx.t('chipTriple', { n: this.tripleN }), SHOT_P]);
-        const key = parts.map((q) => q[0]).join('|');
+        // [text, colour, width, icon]; shield: no countdown (user 2026-12-19), the blinking ring is enough
+        const parts: [string, string, number, ItemKind | null][] = [];
+        // triple shot: the item's crate icon + "×n" (user 2026-12-19)
+        if (this.tripleN > 0) parts.push([`×${this.tripleN}`, CREAM, 64, 'triple']);
+        const gateTxt = this.gateOpen && this.gateT > 0 ? this.ctx.t('chipGate', { n: Math.ceil(this.gateT) }) : '';
+        const key = parts.map((q) => q[0]).join('|') + '#' + gateTxt + (this.gateT <= 3 ? 'r' : '');
         if (key === this.shownChip) return;
         this.shownChip = key;
         const U = this.U;
+        this.gateChipNode.destroyAllChildren();
+        if (gateTxt) {
+            const w = 136 * U, h = 24 * U;
+            const n = makeNode('chip', this.gateChipNode, w, h);
+            const cg = n.addComponent(Graphics);
+            cg.fillColor = col(INK); cg.roundRect(-w / 2 - 2 * U, -h / 2 - 2 * U, w + 4 * U, h + 4 * U, h / 2 + 2 * U); cg.fill();
+            cg.fillColor = col(this.gateT <= 3 ? RED : YEL); cg.roundRect(-w / 2, -h / 2, w, h, h / 2); cg.fill();
+            makeText(n, gateTxt, Math.round(12 * U), INK, 0, 'bold');
+        }
         this.chipNode.destroyAllChildren();
-        const w = 136 * U, h = 22 * U, gap = 8 * U;
-        parts.forEach(([txt, c], i) => {
-            const x = (i - (parts.length - 1) / 2) * (w + gap);
+        const h = 24 * U, gap = 8 * U;
+        const total = parts.reduce((t, q) => t + q[2] * U, 0) + gap * Math.max(0, parts.length - 1);
+        let x = -total / 2;
+        for (const [txt, c, w0, icon] of parts) {
+            const w = w0 * U;
             const n = makeNode('chip', this.chipNode, w, h);
-            n.setPosition(x, 0);
+            n.setPosition(x + w / 2, 0);
+            x += w + gap;
             const g = n.addComponent(Graphics);
             g.fillColor = col(INK); g.roundRect(-w / 2 - 2 * U, -h / 2 - 2 * U, w + 4 * U, h + 4 * U, h / 2 + 2 * U); g.fill();
             g.fillColor = col(c); g.roundRect(-w / 2, -h / 2, w, h, h / 2); g.fill();
-            makeText(n, txt, Math.round(12 * U), INK, 0, 'bold');
-        });
+            if (icon) {
+                const ic = makeNode('icon', n, 30 * U, 30 * U);
+                ic.setPosition(-w / 2 + 14 * U, 0);
+                drawCrate(ic.addComponent(Graphics), icon, 30 * U / 34, 1.6 * U);
+                makeText(n, txt, Math.round(15 * U), INK, 0, 'display').node.setPosition(10 * U, 0);
+            } else {
+                makeText(n, txt, Math.round(12 * U), INK, 0, 'bold');
+            }
+        }
     }
 
     // ---------------------------------------------------------------- enemies
+
+    // ---------------------------------------------------------------- darkness
+
+    private initFog(sr: number, sc: number): void {
+        const m = this.maze!;
+        this.fogOn = this.cfg.fog === '1' || (this.cfg.fog !== '0' && this.mazeNo >= FOG.from);
+        this.fogA = []; this.fogLit = [];
+        for (let r = 0; r < m.rows; r++) { this.fogA.push(new Array(m.cols).fill(this.fogOn ? 1 : 0)); this.fogLit.push(new Array(m.cols).fill(!this.fogOn)); }
+        if (this.fogOn) {
+            // light ~1/3 of the maze around the start (nearest cells first)
+            const cells: [number, number, number][] = [];
+            for (let r = 0; r < m.rows; r++) for (let c = 0; c < m.cols; c++) cells.push([r, c, Math.hypot(r - sr, (c - sc) * 1.15)]);
+            cells.sort((a, b) => a[2] - b[2]);
+            cells.slice(0, Math.round(cells.length * FOG.startShare)).forEach(([r, c]) => { this.fogLit[r][c] = true; this.fogA[r][c] = 0; });
+        }
+        this.fogDirty = true;
+        this.drawFog();
+    }
+    /** Any dark cell left? (floodlight / radar boxes only while there is darkness) */
+    private fogLeft(): boolean {
+        return this.fogLit.some((row) => row.some((v) => !v));
+    }
+    /** Light the cells around the player (bigger with the floodlight), fade them in, clear all when the gate opens. */
+    private stepFog(dt: number): void {
+        if (!this.fogOn || !this.maze) return;
+        const m = this.maze, p = this.player!, cs = this.cs;
+        const R = FOG.light * (this.lampT > 0 ? ITEM.lampMul : 1);
+        const all = this.gateOpen;
+        for (let r = 0; r < m.rows; r++) for (let c = 0; c < m.cols; c++) {
+            if (!this.fogLit[r][c]) {
+                const q = this.cellXY(r, c);
+                if (all || Math.hypot(q.x - p.x, q.y - p.y) <= R * cs) this.fogLit[r][c] = true;
+            }
+            if (this.fogLit[r][c] && this.fogA[r][c] > 0) {
+                this.fogA[r][c] = Math.max(0, this.fogA[r][c] - dt * FOG.fade * (all ? 0.5 : 1));
+                this.fogDirty = true;
+            }
+        }
+        this.drawFog();
+    }
+    private drawFog(): void {
+        if (!this.fogDirty) return;
+        this.fogDirty = false;
+        const g = this.fogG, m = this.maze!, cs = this.cs, x0 = this.x0, y0 = this.y0, wr = this.wr;
+        g.clear();
+        if (!this.fogOn) return;
+        // one rectangle per run of equal darkness in a row: no seams between dark cells
+        const pad = wr + 2;
+        for (let r = 0; r < m.rows; r++) {
+            let c = 0;
+            while (c < m.cols) {
+                const a = this.fogA[r][c];
+                let e = c + 1;
+                while (e < m.cols && Math.abs(this.fogA[r][e] - a) < 0.02) e++;
+                if (a > 0.01) {
+                    g.fillColor = new Color(12, 16, 8, Math.round(255 * FOG.alpha * a));
+                    const xl = x0 + c * cs - (c === 0 ? pad : 0), xr = x0 + e * cs + (e === m.cols ? pad : 0);
+                    const yt = y0 - r * cs + (r === 0 ? pad : 0), yb = y0 - (r + 1) * cs - (r === m.rows - 1 ? pad : 1);   // 1 px overlap: no light seam between rows
+                    g.rect(xl, yb, xr - xl, yt - yb);
+                    g.fill();
+                }
+                c = e;
+            }
+        }
+        // second pass: fully dark columns, so no seam is left between rows
+        g.fillColor = new Color(12, 16, 8, Math.round(255 * FOG.alpha));
+        for (let c = 0; c < m.cols; c++) {
+            let r = 0;
+            while (r < m.rows) {
+                if (this.fogA[r][c] < 0.99) { r++; continue; }
+                let e = r + 1;
+                while (e < m.rows && this.fogA[e][c] >= 0.99) e++;
+                const xl = x0 + c * cs - (c === 0 ? pad : 0), xr = x0 + (c + 1) * cs + (c === m.cols - 1 ? pad : 0);
+                const yt = y0 - r * cs + (r === 0 ? pad : 0), yb = y0 - e * cs - (e === m.rows ? pad : 0);
+                g.rect(xl, yb, xr - xl, yt - yb);
+                g.fill();
+                r = e;
+            }
+        }
+    }
 
     /** No wall between the two points (sight line). */
     private lineClear(ax: number, ay: number, bx: number, by: number): boolean {
@@ -1923,7 +2091,7 @@ export class TangMeCung implements GameModule {
         this.crashT = T.crashTime;
         const p = this.player!;
         p.op.opacity = 255;
-        this.explode(p.x, p.y, 1.35, YEL, YEL_DARK);
+        this.explode(p.x, p.y, 1.35, SKINS[this.skin].body, SKINS[this.skin].dark);
         drawHull(p.hull, p.s, WRECK, WRECK_DARK, p.lw);
         this.play('lose', 0.8);
         this.updateMusic();
@@ -1949,6 +2117,20 @@ export class TangMeCung implements GameModule {
             g.lineWidth = Math.max(2, br * 0.3); g.strokeColor = col(RED); g.lineCap = Graphics.LineCap.ROUND;
             g.moveTo(bx, by + br * 0.5); g.lineTo(bx, by - br * 0.05); g.stroke();
             g.fillColor = col(RED); g.circle(bx, by - br * 0.45, br * 0.17); g.fill();
+        }
+        // darkness: the gate keeps a faint yellow outline; radar shows every enemy
+        if (this.fogOn && this.maze && !this.gateOpen) {
+            const m = this.maze, cs = this.cs;
+            g.lineWidth = 2 * U; g.strokeColor = new Color(242, 194, 48, 150);
+            g.rect(this.x0 + m.gateCol * cs + this.wr, this.y0 - this.wr - 2 * U, cs - 2 * this.wr, this.wr * 2 + 4 * U); g.stroke();
+        }
+        if (this.radarT > 0) {
+            const pulse = 0.5 + 0.5 * Math.sin(this.playT * 10);
+            for (const e of this.enemies) {
+                if (!e.alive) continue;
+                g.fillColor = new Color(255, 59, 48, Math.round(80 + 80 * pulse)); g.circle(e.x, e.y, this.rt * (1 + 0.3 * pulse)); g.fill();
+                g.lineWidth = 2.2 * U; g.strokeColor = col('#7BE495'); g.circle(e.x, e.y, this.rt * 1.2); g.stroke();
+            }
         }
         // open gate: pulsing glow + chevrons, and an arrow next to the player along the way out (user 2026-12-19)
         if (this.gateOpen && this.maze) {
@@ -2198,14 +2380,14 @@ export class TangMeCung implements GameModule {
             }
         }
         g.stroke();
-        const tankAt = (sx: number, sy: number, deg: number, body: string, dark: string, k: number) => {
+        const tankAt = (sx: number, sy: number, deg: number, body: string, dark: string, k: number, deco: Deco = '') => {
             const p = P(sx, sy);
             const n = makeNode('tank', ov, 60 * U, 60 * U);
             n.setPosition(p.x, p.y);
             n.angle = -deg;
-            drawTank(n.addComponent(Graphics), k * U * sc, body, dark, 2.5 * U * sc);
+            drawTank(n.addComponent(Graphics), k * U * sc, body, dark, 2.5 * U * sc, deco);
         };
-        tankAt(70, 140, 65, YEL, YEL_DARK, 1.35);
+        tankAt(70, 140, 65, SKINS[this.skin].body, SKINS[this.skin].dark, 1.35, SKINS[this.skin].deco);
         tankAt(290, 120, -110, ENEMIES.thuong.body, ENEMIES.thuong.dark, 1.25);
         tankAt(48, 40, 120, ENEMIES.thuong.body, ENEMIES.thuong.dark, 1.1);
         const sp = P(250, 107);
@@ -2227,9 +2409,77 @@ export class TangMeCung implements GameModule {
             bl.node.setPosition(-tot / 2 + aw / 2, by); bv.node.setPosition(tot / 2 - vw / 2, by);
         };
         bl.node.on(Node.EventType.SIZE_CHANGED, layBest); bv.node.on(Node.EventType.SIZE_CHANGED, layBest); layBest();
-        this.button(ov, this.ctx.t('play'), 280 * U, 66 * U, YEL, () => this.onPlay(), 28, 'play', 'display').setPosition(0, y(600));
-        this.button(ov, this.ctx.t('howTo'), 180 * U, 46 * U, CREAM, () => this.showTutorial(), 15, 'help', 'bold').setPosition(0, y(682));
+        this.buildSkinRow(ov, y(562));
+        this.button(ov, this.ctx.t('play'), 280 * U, 66 * U, YEL, () => this.onPlay(), 28, 'play', 'display').setPosition(0, y(664));
+        this.button(ov, this.ctx.t('howTo'), 180 * U, 46 * U, CREAM, () => this.showTutorial(), 15, 'help', 'bold').setPosition(0, y(740));
         this.overlay = ov;
+    }
+
+    private isSkinOpen(k: SkinId): boolean {
+        return FREE_SKINS.indexOf(k) >= 0 || this.ctx.storage.get<string[]>(KEY_SKINS, []).indexOf(k) >= 0;
+    }
+
+    /** 4 tanks (canvas "Màn bắt đầu"): ring = this round's tank, locked = faded + lock + "Xem QC" (rewarded ad). */
+    private buildSkinRow(parent: Node, y: number): void {
+        const U = this.U;
+        makeText(parent, this.ctx.t('skinsTitle'), Math.round(12 * U), MUTED, 0, 'semi').node.setPosition(0, y + 44 * U);
+        const r = 30 * U, gap = 86 * U;
+        SKIN_IDS.forEach((k, i) => {
+            const locked = !this.isSkinOpen(k);
+            const n = makeNode('skin', parent, 2 * r + 10 * U, 2 * r + 10 * U);
+            n.setPosition((i - 1.5) * gap, y);
+            const g = n.addComponent(Graphics);
+            g.fillColor = col(CARD); g.circle(0, 0, r); g.fill();
+            g.lineWidth = 4 * U; g.strokeColor = col(k === this.skin ? YEL : CARD2); g.circle(0, 0, r); g.stroke();
+            const t = makeNode('tank', n, 2 * r, 2 * r);
+            t.angle = 0;
+            drawTank(t.addComponent(Graphics), 1.5 * U, SKINS[k].body, SKINS[k].dark, 2 * U, SKINS[k].deco);
+            if (locked) {
+                t.addComponent(UIOpacity).opacity = 100;
+                const lk = makeNode('lock', n, 22 * U, 24 * U);
+                lk.setPosition(r * 0.75, r * 0.75);
+                const lg = lk.addComponent(Graphics);
+                lg.lineWidth = 3 * U; lg.strokeColor = col(INK); lg.lineCap = Graphics.LineCap.ROUND;
+                lg.arc(0, 2 * U, 5.5 * U, 0, Math.PI, false); lg.stroke();
+                lg.fillColor = col(YEL); lg.roundRect(-8.5 * U, -9 * U, 17 * U, 12 * U, 3 * U); lg.fill();
+                lg.lineWidth = 2.5 * U; lg.roundRect(-8.5 * U, -9 * U, 17 * U, 12 * U, 3 * U); lg.stroke();
+                lg.fillColor = col(INK); lg.circle(0, -3 * U, 2 * U); lg.fill();
+                // "Xem QC" pill with the ad icon
+                const pw = 74 * U, ph = 20 * U;
+                const pill = makeNode('ad', n, pw, ph);
+                pill.setPosition(0, -r - 16 * U);
+                const pg = pill.addComponent(Graphics);
+                pg.fillColor = col(INK); pg.roundRect(-pw / 2 - 2 * U, -ph / 2 - 2 * U, pw + 4 * U, ph + 4 * U, ph / 2 + 2 * U); pg.fill();
+                pg.fillColor = col(YEL); pg.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2); pg.fill();
+                const l = makeText(pill, this.ctx.t('watchAd'), Math.round(11 * U), INK, 0, 'bold');
+                addBtnIcon(l, 'ad', Math.round(12 * U), col(INK));
+                n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
+                n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+                n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.unlockSkin(k); });
+            } else {
+                makeText(n, this.ctx.t(SKINS[k].nameKey), Math.round(12 * U), MUTED, 0, 'semi').node.setPosition(0, -r - 16 * U);
+            }
+        });
+    }
+
+    /** Locked tank tapped: rewarded ad through Core; watched to the end = open for good and used this round. */
+    private unlockSkin(k: SkinId): void {
+        if (this.phase !== 'start') return;
+        this.ctx.requestRewardedAd((result) => {
+            if (result !== 'rewarded') return;          // Core already told the player why
+            const list = this.ctx.storage.get<string[]>(KEY_SKINS, []);
+            if (list.indexOf(k) < 0) { list.push(k); this.ctx.storage.set(KEY_SKINS, list); }
+            if (this.phase !== 'start') return;
+            this.skin = k;
+            // repaint the waiting tank in the maze behind the start screen
+            const p = this.player;
+            if (p) {
+                const sk = SKINS[k];
+                drawHull(p.hull, p.s, sk.body, sk.dark, p.lw, sk.deco);
+            }
+            this.play('pickup');
+            this.showStart();
+        });
     }
 
     private onPlay(): void {

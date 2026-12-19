@@ -116,7 +116,7 @@ Mọi phát bắn của địch đều báo trước (nòng nháy đỏ + chấm
 | Xe Giáp | 2,0 s | 2 | ±3° |
 
   → một xe đang thấy bạn bắn khoảng **2,3–3,1 s một viên** (nạp + báo trước).
-- Toàn màn tối đa **4 viên đạn địch** cùng lúc. Đạn địch cũng dội tường (±12°), tan sau 5 lần dội hoặc 4 s.
+- Toàn màn tối đa **5 viên đạn địch** cùng lúc (người dùng 2026-12-19, trước 4). Đạn địch cũng dội tường (±12°), tan sau 5 lần dội hoặc 4 s.
 - Tăng khó: nạp đạn −5% mỗi mê cung, trần −40% (Xe Thường nhanh nhất ~1,1 s); thời gian báo trước không bao giờ dưới 0,35 s.
 
 **Xe cuối** (người dùng 2026-12-17): khi chỉ còn 1 xe, xe đó chuyển sang truy đuổi + chữ "XE CUỐI!" (khỏi đi tìm).
@@ -214,3 +214,17 @@ bắn "pụp" · đạn dội tường "tinh" (cao độ ngẫu nhiên nhẹ) ·
 - **Đạn của người chơi sống 7 s**, dội không giới hạn ("tạo ra sự hỗn loạn"); bay ra ngoài qua cổng thì tan. Giới hạn lượt bắn trên màn tăng 3 → **5** [Đề xuất của Claude, vì đạn sống lâu hơn]. Đạn địch giữ 4 s / 5 lần dội.
 - **Chỉ dẫn ra cổng**: cổng mở sáng nhấp nháy + 2 mũi tên hướng ra ngoài; mũi tên vàng cạnh xe chỉ ô kế tiếp trên đường ngắn nhất tới cổng.
 - **Cổng đóng sau 10 s**: chip "CỔNG ĐÓNG SAU n s" (đỏ 3 s cuối, tiếng bíp); hết giờ chưa ra → cổng đóng, "CỔNG ĐÓNG! ĐỢT MỚI", một đợt xe địch mới rơi xuống (cùng số lượng, xa người chơi, không nhìn thấy ngay); hạ hết thì cổng mở lại 10 s. Điểm đợt mới tính như thường → ở lại để kiếm thêm điểm, đổi lại rủi ro.
+- **HUD dưới** (người dùng 2026-12-19): bỏ chữ "KÉO Ở ĐÂU CŨNG LÁI ĐƯỢC" và "CHẠM NHANH ĐỂ BẮN"; dải dưới cùng = chip Đạn Ba (**icon hộp Đạn Ba + "×n"**) và vạch đạn bên dưới. Chip **"CỔNG ĐÓNG SAU n s" nằm bên trái cổng**, cùng hàng ngay trên mê cung (cổng luôn ở giữa; không che mũi tên ra cổng).
+- **Số xe địch mỗi mê cung** (người dùng 2026-12-19; cũng là số xe của mỗi đợt mới khi cổng đóng):
+
+| Mê cung | Số xe | Trinh Sát [Đề xuất: ~1/3] | Truy đuổi / đi tuần |
+|---|---|---|---|
+| 1 | 2 | 0 | 1 / 1 |
+| 2–3 | 5 | 1 | 2 / 3 |
+| 4–5 | 6 | 2 | 3 / 3 |
+| 6–9 | 8 | 2 | 4 / 4 |
+| 10+ | ngẫu nhiên 9–11 | 3 | một nửa / phần còn lại |
+
+  Bảng "Độ khó" ở mục D (cột Số xe địch) đã cũ, theo bảng này. Toàn màn tối đa **5** viên đạn địch cùng lúc (người dùng 2026-12-19, trước 4).
+- **Bóng đêm đã code** (người dùng 2026-12-19: **bắt đầu từ mê cung 5**, thiết kế cũ ghi 4): ~1/3 ô quanh chỗ xuất phát sáng sẵn, còn lại tối; xe đi tới đâu sáng tới đó (bán kính 1,5 ô), chỗ đã sáng giữ sáng; **bóng tối đen kín 100%** (người dùng 2026-12-19: không nhìn xuyên được); trong tối vẫn thấy đạn, nòng đỏ + "!" của địch, viền cổng, vụ nổ; xe địch bị che; cổng mở → bóng đêm tan. **Đèn Pha** (bán kính ×3 trong 10 s) và **Radar** (lộ mọi xe địch 5 s) chỉ rơi ở mê cung còn bóng đêm. Lệnh thử `?tmFog=0|1`.
+- **Hàng chọn xe đã code** (CLAUDE.md quy ước 6): màn bắt đầu có 4 xe — Vàng, Rằn Ri (mở sẵn), Tuyết, Đêm (khóa: mờ + ổ khóa + "Xem QC"); chạm xe khóa → `requestRewardedAd`; xem hết → mở vĩnh viễn (storage `skins`) và dùng ngay ván đó. Mỗi ván bốc ngẫu nhiên trong các xe đã mở (vòng vàng = xe ván này). Lệnh thử `?tmSkin=vang|ranri|tuyet|dem`.

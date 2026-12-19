@@ -6,6 +6,11 @@
 ## Nhật ký
 
 ### 2026-12-19
+- **Game 16**: bóng tối đen kín (trước che 93%, còn nhìn thấy mờ), người dùng.
+- **Game 16 bóng đêm** (người dùng: làm, bắt đầu từ mê cung 5) + Đèn Pha + Radar; **hàng chọn xe** 4 xe (2 mở sẵn, 2 mở bằng QC có thưởng). Đã code.
+- **Game 16**: tối đa 5 viên đạn địch cùng lúc trên màn (trước 4), người dùng.
+- **Game 16 số xe địch** (người dùng): mê cung 1 → 2, 2–3 → 5, 4–5 → 6, 6–9 → 8, 10+ → ngẫu nhiên 9–11 (trước 2/3/4/4/4–5). Trinh Sát ~1/3 (Claude đề xuất).
+- **Game 16 HUD**: bỏ 2 dòng chữ gợi ý lái/bắn; chip Đạn Ba (icon hộp + "×n") ở dải dưới cùng; chip "CỔNG ĐÓNG SAU" bên trái cổng, cùng hàng trên mê cung (không đè mũi tên ra cổng). Người dùng.
 - **Game 16**: trúng đạn dội của chính mình −10 máu (trước −20), người dùng.
 - **Game 16 sau chơi thử** (người dùng): sửa lỗi Đạn Ba (3 viên tự triệt tiêu); bỏ chữ đếm giây của khiên; đạn người chơi sống 7 s, dội không giới hạn (giới hạn lượt bắn 3 → 5, Claude đề xuất); chỉ dẫn ra cổng (cổng sáng + mũi tên cạnh xe); cổng mở 10 s rồi đóng lại, đợt địch mới xuất hiện. Đã code.
 
