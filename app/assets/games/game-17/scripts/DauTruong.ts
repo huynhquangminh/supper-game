@@ -1,0 +1,1776 @@
+import {
+    _decorator, Component, Node, Graphics, Label, UITransform, Layers, Color, UIOpacity, TTFFont, AudioClip, AudioSource,
+    EventTouch, tween, Tween, Vec3, Vec2, HorizontalTextAlignment, VerticalTextAlignment, input, Input, EventKeyboard, KeyCode,
+} from 'cc';
+import { registerGame, GameContext, GameModule, RoundOutcome, AudioState } from '../../../core/scripts/gamehost/GameHost';
+const { ccclass } = _decorator;
+
+/**
+ * game-17 – Đấu Trường / Arena Brawl (tên tạm; see GAME-DESIGN.md next to this folder). STEP 1 (MVP).
+ *
+ * Round Roman arena seen from above, fighters drawn side-on (user 2026-12-19). 4 gates always open: every random
+ * 2–4 s one enemy walks out of a random gate, no cap on enemies (hidden safety cap 30, user OK). Drag anywhere:
+ * the gladiator follows the finger and faces the horizontal drag direction; quick tap = slash, hits only in front
+ * (user). Enemies walk to the player and slash every random 2–4 s without warning (user refused the "!").
+ * 5 HP, no clock (user), score = enemy level. Dead enemies turn black and dissolve into smoke (user).
+ *
+ * Step 1 = arena + Roman background, Tân Binh, drag / turn / slash, the 3 level-1 enemies (Ngư Thủ, Lính Gậy,
+ * Lính Giáo from 10 points), HP, score, start / how-to / result screens, sound effects (user 2026-12-19).
+ * The round opens with 3 enemies from 3 different gates (user 2026-12-19).
+ * Step 2: level 2–3 enemies, difficulty table, items, cheer texts, sounds ("bịch bịch"). Step 3: character row
+ * unlocked by rewarded ads, icon + cover, music.
+ *
+ * FONTS = design canvas https://claude.ai/artifact/8pzJRwvMRGLZKqEGPJpQ5K (CLAUDE.md rule 5): Be Vietnam Pro,
+ * own copies in fonts/ (SIL OFL), cut to Latin + Vietnamese:
+ *   display = Be Vietnam Pro 800 (ExtraBold): title (~52), HUD score (34), Play (24) / Play again, banners, "+1", result score, buttons
+ *   semi    = Be Vietnam Pro 600 (SemiBold): labels ("MÁU", "KỶ LỤC", "Kỷ lục n"), result rows, small buttons
+ *   medium  = Be Vietnam Pro 500 (Medium): body text (how-to lines, notes)
+ * Colours (canvas): main bronze #9A6A3A, ink #1B2030, sky #2A2140, sand #E0C08A, arena wall #6B4A2E, stone #B88D5E,
+ *   HP #E5484D, gold #FFD45C, enemy eyes #FF4D4D.
+ *
+ * Fighters = the canvas component "Hero" (SVG 200×250, feet at (100, 222)), redrawn here with Graphics, one node per
+ * part (legs, body, weapon) so the parts can move: legs step, body bobs, the weapon swings around the hand.
+ * A fighter faces right when drawn; facing left = the "flip" node scaled -1 on x.
+ *
+ * Dev (browser Preview): ?daGod=1 (no damage), ?daScore=N (start with N points, to see later enemies).
+ * Keyboard: arrows / WASD walk, Space slashes.
+ * Sizes: design px of the 390×844 canvas × S (S = U·k, U = width / 390, k shrinks short screens). Origin = screen
+ * centre, y up. Arena positions are relative to the arena centre.
+ */
+const NS = 'game-17';
+
+// ---------------------------------------------------------------- button icons (own copy in this game)
+type BtnIcon = 'play' | 'retry' | 'map' | 'ad' | 'help';
+function drawBtnIcon(g: Graphics, kind: BtnIcon, cx: number, cy: number, s: number, c: Color): void {
+    const h = s / 2;
+    g.lineWidth = Math.max(2, s * 0.13);
+    g.strokeColor = c; g.fillColor = c;
+    g.lineJoin = Graphics.LineJoin.ROUND; g.lineCap = Graphics.LineCap.ROUND;
+    const poly = (a0: number, a1: number, r: number, ox: number, oy: number, steps = 20) => {
+        for (let i = 0; i <= steps; i++) {
+            const a = a0 + (a1 - a0) * i / steps;
+            const x = ox + Math.cos(a) * r, y = oy + Math.sin(a) * r;
+            if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+    };
+    if (kind === 'play') {
+        g.moveTo(cx - h * 0.55, cy + h * 0.8); g.lineTo(cx + h * 0.85, cy); g.lineTo(cx - h * 0.55, cy - h * 0.8); g.close(); g.fill();
+    } else if (kind === 'retry') {
+        const r = h * 0.78, a0 = Math.PI * 0.62, a1 = a0 + Math.PI * 1.62;
+        poly(a0, a1, r, cx, cy); g.stroke();
+        const ex = cx + Math.cos(a1) * r, ey = cy + Math.sin(a1) * r;
+        const tx = -Math.sin(a1), ty = Math.cos(a1), nx = Math.cos(a1), ny = Math.sin(a1), L = h * 0.55;
+        g.moveTo(ex + tx * L * 0.7, ey + ty * L * 0.7);
+        g.lineTo(ex - tx * L * 0.4 + nx * L * 0.65, ey - ty * L * 0.4 + ny * L * 0.65);
+        g.lineTo(ex - tx * L * 0.4 - nx * L * 0.65, ey - ty * L * 0.4 - ny * L * 0.65);
+        g.close(); g.fill();
+    } else if (kind === 'map') {
+        const x0 = cx - h, x1 = cx - h / 3, x2 = cx + h / 3, x3 = cx + h;
+        g.moveTo(x0, cy - h * 0.72); g.lineTo(x0, cy + h * 0.72); g.lineTo(x1, cy + h); g.lineTo(x2, cy + h * 0.72); g.lineTo(x3, cy + h);
+        g.lineTo(x3, cy - h * 0.72); g.lineTo(x2, cy - h); g.lineTo(x1, cy - h * 0.72); g.close(); g.stroke();
+        g.moveTo(x1, cy + h); g.lineTo(x1, cy - h * 0.72); g.stroke();
+        g.moveTo(x2, cy + h * 0.72); g.lineTo(x2, cy - h); g.stroke();
+    } else if (kind === 'ad') {
+        g.roundRect(cx - h, cy - h * 0.72, s, h * 1.44, h * 0.25); g.stroke();
+        g.moveTo(cx - h * 0.25, cy + h * 0.4); g.lineTo(cx + h * 0.42, cy); g.lineTo(cx - h * 0.25, cy - h * 0.4); g.close(); g.fill();
+    } else {
+        g.circle(cx, cy, h * 0.92); g.stroke();
+        poly(Math.PI, -Math.PI / 3, h * 0.3, cx, cy + h * 0.28, 12);
+        g.lineTo(cx, cy - h * 0.18); g.stroke();
+        g.circle(cx, cy - h * 0.52, g.lineWidth * 0.6); g.fill();
+    }
+}
+/** Icon to the left of a centred label; the pair is re-centred whenever the label's size changes (font arrives). */
+function addBtnIcon(label: Label, kind: BtnIcon, size: number, c: Color): void {
+    label.overflow = Label.Overflow.NONE;
+    label.enableWrapText = false;
+    const base = label.node.position.clone();
+    const n = new Node('icon');
+    n.layer = label.node.layer;
+    n.addComponent(UITransform).setContentSize(size, size);
+    label.node.parent!.addChild(n);
+    drawBtnIcon(n.addComponent(Graphics), kind, 0, 0, size, c);
+    const gap = size * 0.4;
+    const layout = () => {
+        if (!label.isValid || !n.isValid) return;
+        const tw = label.node.getComponent(UITransform)!.width;
+        const total = size + gap + tw;
+        n.setPosition(base.x - total / 2 + size / 2, base.y);
+        label.node.setPosition(base.x - total / 2 + size + gap + tw / 2, base.y);
+    };
+    label.node.on(Node.EventType.SIZE_CHANGED, layout);
+    layout();
+}
+
+// ---------------------------------------------------------------- tunables ([Đề xuất] unless marked; tune after play-testing)
+
+const T = {
+    hpMax: 100,               // user 2026-12-19: one continuous bar, green -> red
+    potionHeal: 30,           // [Đề xuất] Bình Máu heals 30
+    potionBelow: 50,          // user: the potion only shows up while HP < 50
+    potionFirst: 1.5, potionGap: 6,   // [Đề xuất] first potion 1.5 s after HP drops under 50, then every 6 s while still under 50
+    itemFrom: 5,              // user: items appear from 5 points
+    itemLife: 8, itemBlink: 2, pickR: 22,
+    shieldTime: 10,
+    inv: 0.8,                 // [Đề xuất] seconds without damage after a hit
+    playerSpeed: 240,         // max walking speed (design px/s)
+    dragGain: 1,              // player moves 1:1 with the finger
+    dragLag: 90,              // finger movement not walked yet is capped to this (design px)
+    tapTime: 0.25, tapMove: 12,
+    slashCd: 0.32,
+    slashReach: 58, slashBack: 6, slashTall: 26,   // hit zone in front of the player (design px)
+    slashMaxHits: 2,          // user 2026-12-19: one slash hits only the 2 closest enemies in front
+    backShare: 0.5,           // user 2026-12-19: enemies also go round to the player's back ([Đề xuất] half of them)
+    spawnMin: 1.5, spawnMax: 2.5, // user 2026-12-19: one enemy every random 1.5–2.5 s (was 2–4)
+    atkMin: 2, atkMax: 4,     // user: each enemy slashes every random 2–4 s, no warning
+    maxEnemies: 30,           // hidden safety cap (user OK 2026-12-19)
+    firstSpawn: 1.0,
+    openingEnemies: 3,        // user 2026-12-19: 3 enemies when the round starts
+    floorR: 178, wallR: 194, crowdR: 218, gateR: 186,   // user 2026-12-19: bigger arena (was 154 / 170 / 190)
+    playerScale: 0.4, enemyScale: 0.35,
+};
+
+type EnemyKind = 'ngu' | 'gay' | 'giao' | 'khien' | 'muung' | 'khonglo';
+/** dmg (user 2026-12-19): level 1 = 15, level 2 = 25, level 3 = 40 HP. */
+interface EnemySpec { lv: number; hits: number; speed: number; reach: number; dmg: number; from: number; top: number; nameKey: string }   // top = SVG y of the head top (HP bar above it)
+/** GAME-DESIGN "Kẻ địch" (levels / hits / damage: user; speed, reach, first score: [Đề xuất]). */
+const ENEMIES: Record<EnemyKind, EnemySpec> = {
+    ngu:  { lv: 1, hits: 1, speed: 62, reach: 60, dmg: 15, from: 0,  top: 100, nameKey: 'eNgu' },
+    gay:  { lv: 1, hits: 1, speed: 48, reach: 42, dmg: 15, from: 0,  top: 92,  nameKey: 'eGay' },
+    giao: { lv: 1, hits: 1, speed: 50, reach: 60, dmg: 15, from: 10, top: 97,  nameKey: 'eGiao' },
+    khien:   { lv: 2, hits: 2, speed: 40, reach: 44, dmg: 25, from: 0, top: 92, nameKey: 'eKhien' },
+    muung:   { lv: 2, hits: 2, speed: 60, reach: 50, dmg: 25, from: 0, top: 86, nameKey: 'eMuUng' },
+    khonglo: { lv: 3, hits: 3, speed: 30, reach: 56, dmg: 40, from: 0, top: 70, nameKey: 'eKhongLo' },
+};
+/** Level 1 kinds drawn at random; level 2 / 3 come by count (user 2026-12-19): every 10 level-1 -> 2 level-2, every 20 level-1 -> 1 level-3. */
+const ENEMY_IDS: EnemyKind[] = ['ngu', 'gay', 'giao'];
+const LEVEL2: EnemyKind[] = ['khien', 'muung'];
+
+
+// ---------------------------------------------------------------- colours / strings
+
+const colorCache = new Map<string, Color>();
+function col(hex: string): Color {
+    let c = colorCache.get(hex);
+    if (!c) { c = new Color().fromHEX(hex); colorCache.set(hex, c); }
+    return c;
+}
+const INK = '#1B2030', CREAM = '#FFF6E2', GOLD = '#FFD45C', MUTED = '#B7B0D6', RED = '#E5484D', HP_OFF = '#3A2A30';
+const SKY = '#2A2140', SAND = '#E0C08A', SAND_LINE = '#C9A46A', WALL = '#6B4A2E', STONE = '#B88D5E', STONE_DARK = '#9A7448';
+const ARCH = '#3A2A1E', GATE = '#1A1209', BANNER = '#B3242C', BRONZE = '#E0A93B', GROUND = '#4A3A30', GROUND_DARK = '#3A2D25';
+const COLUMN = '#D8C3A0', COLUMN_LINE = '#B8A07A', FLAME = '#FF9F1C', CARD = '#2E2448', CARD2 = '#3D3160';
+const DEAD = '#15141A';
+const CROWD = ['#E5484D', '#F6C64F', '#6CC0B3', '#EFE6D2', '#8F5CF0', '#C46B3C'];
+
+const STRINGS = {
+    vi: {
+        heroesTitle: 'ĐẤU SĨ CỦA BẠN · MỖI VÁN BỐC NGẪU NHIÊN', watchAd: 'Xem QC', hTan: 'Tân Binh', hSung: 'Sừng Trâu', hBach: 'Bách Phu Trưởng', hVoDich: 'Nhà Vô Địch',
+        title: 'ĐẤU TRƯỜNG', play: 'Chơi', howTo: 'Cách chơi', best: 'KỶ LỤC', hp: 'MÁU', bestSmall: 'Kỷ lục {n}',
+        drag1: 'KÉO TAY Ở ĐÂY', drag2: 'Kéo để đi · Chạm để chém',
+        how1: 'Kéo tay ở đâu cũng được: đấu sĩ đi theo và tự quay mặt theo hướng kéo',
+        how2: 'Chạm nhanh để chém, chỉ trúng kẻ địch phía trước mặt',
+        how3: 'Kẻ địch ra từ 4 cửa, càng lúc càng đông. Đứng trước mặt chúng là bị chém',
+        how4: 'Hạ kẻ địch để ghi điểm. Đi qua vật phẩm để nhặt: Bình Máu (khi dưới 50 máu), Vùng Khiên (từ 5 điểm). Hết máu là thua',
+        minusHp: '-{n} MÁU', plusHp: '+{n} MÁU', blocked: 'CHẶN!', gotShield: 'VÙNG KHIÊN!',
+        chipShield: 'VÙNG KHIÊN {n}s',
+        tapToStart: 'CHẠM ĐỂ BẮT ĐẦU', fight: 'ĐẤU!', plus: '+{n}',
+        out: 'GỤC NGÃ!', byEnemy: 'Bị {name} hạ', trialOver: 'HẾT VÁN CHƠI THỬ',
+        eNgu: 'Ngư Thủ', eGay: 'Lính Gậy', eGiao: 'Lính Giáo', eKhien: 'Lính Khiên', eMuUng: 'Mũ Ưng', eKhongLo: 'Gã Khổng Lồ',
+        hit1: 'TRÚNG RỒI!', hit2: 'THÊM NHÁT NỮA!', kill2a: 'TUYỆT!', kill2b: 'ĐẸP LẮM!', kill3a: 'QUÁ ĐỈNH!', kill3b: 'VÔ ĐỊCH!',
+        rowKills: 'Hạ {n} kẻ địch', rowTime: 'Trụ được {n} giây',
+        newBest: 'Kỷ lục mới!', bestLine: 'Kỷ lục',
+        again: 'Chơi lại', toMap: 'Về bản đồ', trialAgain: 'Xem QC chơi thử thêm 1 ván',
+        trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', rank: 'Hạng tạm thời (3 ngày)',
+    },
+    en: {
+        heroesTitle: 'YOUR GLADIATOR · RANDOM EACH ROUND', watchAd: 'Watch ad', hTan: 'Recruit', hSung: 'Bull Horn', hBach: 'Centurion', hVoDich: 'Champion',
+        title: 'ARENA BRAWL', play: 'Play', howTo: 'How to play', best: 'BEST', hp: 'HP', bestSmall: 'Best {n}',
+        drag1: 'DRAG HERE', drag2: 'Drag to move · Tap to slash',
+        how1: 'Drag anywhere: your gladiator follows and turns the way you drag',
+        how2: 'Quick tap to slash. It only hits foes in front of you',
+        how3: 'Foes walk out of 4 gates, more and more of them. Stand in front of one and you get hit',
+        how4: 'Take foes down to score. Walk over items: Potion (under 50 HP), Back Guard (from 5 points). No HP left: it is over',
+        minusHp: '-{n} HP', plusHp: '+{n} HP', blocked: 'BLOCKED!', gotShield: 'BACK GUARD!',
+        chipShield: 'BACK GUARD {n}s',
+        tapToStart: 'TAP TO START', fight: 'FIGHT!', plus: '+{n}',
+        out: 'DEFEATED!', byEnemy: 'Taken down by a {name}', trialOver: 'TRIAL OVER',
+        eNgu: 'Net Fighter', eGay: 'Club Brute', eGiao: 'Spear Rookie', eKhien: 'Shield Guard', eMuUng: 'Hawk Helm', eKhongLo: 'Iron Giant',
+        hit1: 'HIT!', hit2: 'ONE MORE!', kill2a: 'GREAT!', kill2b: 'NICE ONE!', kill3a: 'AWESOME!', kill3b: 'CHAMPION!',
+        rowKills: '{n} foes down', rowTime: 'Survived {n} s',
+        newBest: 'New best!', bestLine: 'Best',
+        again: 'Play again', toMap: 'Back to map', trialAgain: 'Watch an ad to try again',
+        trialNote: "Trial rounds don't count for\nranking or unlocking.", unlocked: '{game} unlocked!', rank: 'Temporary rank (3 days)',
+    },
+};
+const KEY_TUT = 'tutSeen';
+
+type ItemKind = 'potion' | 'shield';
+/** Items (user 2026-12-19): Vùng Khiên from 5 points; Bình Máu whenever HP < 50 (own timer). Giày Gió dropped (user). At most one of each on the sand. */
+interface Item { kind: ItemKind; x: number; y: number; t: number; node: Node; op: UIOpacity }
+const HP_FULL = '#6CC58A', HP_MID = '#F6C64F';
+/** art-src/game-17/sfx.py. hit = "bịch bịch" (user 2026-12-19). */
+const SOUNDS = ['hit', 'swing', 'smoke', 'hurt', 'fight', 'button', 'lose', 'pickup', 'block'] as const;
+type SoundName = typeof SOUNDS[number];
+
+// ---------------------------------------------------------------- fonts
+
+type FontKind = 'display' | 'semi' | 'medium';
+const FONTS: Record<FontKind, TTFFont | null> = { display: null, semi: null, medium: null };
+const FONT_FILES: Record<FontKind, string> = {
+    display: 'fonts/BeVietnamPro-ExtraBold', semi: 'fonts/BeVietnamPro-SemiBold', medium: 'fonts/BeVietnamPro-Medium',
+};
+const styled: { l: Label; kind: FontKind }[] = [];
+function applyFont(l: Label, kind: FontKind): void {
+    const f = FONTS[kind];
+    if (f) { l.useSystemFont = false; l.font = f; l.isBold = false; }
+    else { l.useSystemFont = true; l.fontFamily = 'Arial'; l.isBold = true; }   // fallback until the font has loaded
+}
+
+// ---------------------------------------------------------------- helpers
+
+function makeNode(name: string, parent: Node, w = 0, h = 0): Node {
+    const n = new Node(name);
+    n.layer = Layers.Enum.UI_2D;
+    n.addComponent(UITransform).setContentSize(w, h);
+    parent.addChild(n);
+    return n;
+}
+function makeText(parent: Node, s: string, size: number, c: string, width = 0, kind: FontKind = 'display'): Label {
+    const n = makeNode('text', parent, width, size * 1.4);
+    const l = n.addComponent(Label);
+    applyFont(l, kind);
+    if (!FONTS[kind]) styled.push({ l, kind });
+    l.fontSize = size; l.lineHeight = Math.round(size * 1.3);
+    l.color = col(c);
+    l.horizontalAlign = HorizontalTextAlignment.CENTER;
+    l.verticalAlign = VerticalTextAlignment.CENTER;
+    if (width) {
+        l.enableWrapText = true;
+        l.overflow = Label.Overflow.RESIZE_HEIGHT;
+        n.getComponent(UITransform)!.setContentSize(width, size * 1.4);
+    }
+    l.string = s;
+    return l;
+}
+function outlined(l: Label, ow: number, sh: number): Label {
+    if (ow > 0) { l.enableOutline = true; l.outlineColor = col(INK); l.outlineWidth = ow; }
+    if (sh > 0) { l.enableShadow = true; l.shadowColor = col(INK); l.shadowOffset = new Vec2(0, -sh); l.shadowBlur = 0; }
+    return l;
+}
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** HP bar colour: green (full) -> yellow (half) -> red (empty). */
+function hpColor(f: number): Color {
+    const a = new Color().fromHEX(f > 0.5 ? HP_MID : RED), b = new Color().fromHEX(f > 0.5 ? HP_FULL : HP_MID);
+    const t = f > 0.5 ? (f - 0.5) * 2 : f * 2;
+    return new Color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 255);
+}
+function devNum(key: string, def: number, min: number, max: number): number {
+    const loc = (globalThis as { location?: { search?: string } }).location;
+    if (!loc || !loc.search) return def;
+    const m = new RegExp('[?&]' + key + '=([0-9]+)').exec(loc.search);
+    return m ? clamp(parseInt(m[1], 10), min, max) : def;
+}
+
+// ---------------------------------------------------------------- fighters (canvas component "Hero", SVG 200×250, feet at (100, 222))
+
+type Part = 'back' | 'legL' | 'legR' | 'body' | 'weapon';   // back = cape behind the legs, moves with the body
+type Shape =
+    | { t: 'r'; p: Part; x: number; y: number; w: number; h: number; r: number; f: string }
+    | { t: 'c'; p: Part; x: number; y: number; r: number; f: string; lw: number }
+    | { t: 'p'; p: Part; d: string; f: string }
+    | { t: 'l'; p: Part; d: string; s: string; lw: number };
+interface HeroSpec { shapes: Shape[]; pivot: [number, number] }
+const R = (p: Part, x: number, y: number, w: number, h: number, r: number, f: string): Shape => ({ t: 'r', p, x, y, w, h, r, f });
+const C = (p: Part, x: number, y: number, r: number, f: string, lw = 3): Shape => ({ t: 'c', p, x, y, r, f, lw });
+const P = (p: Part, d: string, f: string): Shape => ({ t: 'p', p, d, f });
+const L = (p: Part, d: string, s: string, lw: number): Shape => ({ t: 'l', p, d, s, lw });
+
+/** Tân Binh (Recruit), the player in step 1: closest to the user's original layer. */
+const HERO_TAN_BINH: HeroSpec = {
+    pivot: [126, 150],
+    shapes: [
+        R('legL', 86, 186, 12, 36, 0, '#3C4A66'), R('legR', 104, 186, 12, 36, 0, '#3C4A66'),
+        R('body', 78, 138, 46, 50, 4, '#B7C6E6'), R('body', 78, 170, 46, 7, 0, '#6B4A33'),
+        R('body', 83, 100, 34, 38, 5, '#D3DEF3'), R('body', 100, 114, 12, 4, 1, INK),
+        P('weapon', 'M121 148 L94 38 L101 26 L107 40 L129 146 Z', '#EEF3F8'),
+        L('weapon', 'M100 40 L124 144', '#B9C4D2', 2),
+        P('weapon', 'M107 151 L141 140 L143 147 L109 158 Z', BRONZE),
+        C('weapon', 126, 150, 7, '#B7C6E6'),
+    ],
+};
+/** Level-1 enemies (canvas "Kẻ địch"), red eyes. */
+const HERO_ENEMY: Record<EnemyKind, HeroSpec> = {
+    ngu: {
+        pivot: [137.5, 152],
+        shapes: [
+            R('legL', 86, 186, 12, 36, 0, '#2F4A52'), R('legR', 104, 186, 12, 36, 0, '#2F4A52'),
+            R('body', 78, 138, 46, 50, 4, '#6CC0B3'), R('body', 78, 170, 46, 7, 0, '#2F4A52'),
+            R('body', 83, 100, 34, 38, 5, '#BFE6DF'), R('body', 83, 106, 34, 6, 0, '#E05A4F'),
+            R('body', 100, 118, 12, 4, 1, '#FF4D4D'),
+            P('body', 'M74 134 L94 140 L92 156 L72 150 Z', '#C9D3DD'),
+            C('body', 66, 178, 15, '#D8C79A'),
+            L('body', 'M56 170 L76 186 M56 186 L76 170 M66 163 L66 193', INK, 2),
+            R('weapon', 134, 44, 7, 176, 2, '#8B5A35'),
+            P('weapon', 'M123 60 L123 36 L127 30 L130 36 L130 52 L134 52 L134 26 L137.5 18 L141 26 L141 52 L145 52 L145 36 L148 30 L152 36 L152 60 Z', '#E8EEF5'),
+            C('weapon', 137.5, 152, 6, '#6CC0B3'),
+        ],
+    },
+    gay: {
+        pivot: [131, 164],
+        shapes: [
+            R('legL', 86, 188, 12, 34, 0, '#4B3F33'), R('legR', 104, 188, 12, 34, 0, '#4B3F33'),
+            P('body', 'M78 138 L124 138 L124 186 L118 194 L112 186 L106 194 L100 186 L94 194 L88 186 L82 194 L78 186 Z', '#9C8F7A'),
+            L('body', 'M78 166 L124 170', '#5A4636', 4),
+            R('body', 83, 100, 34, 38, 5, '#E8C39E'),
+            P('body', 'M83 110 L83 100 L90 93 L96 100 L102 92 L108 100 L114 93 L117 100 L117 110 Z', '#4B3326'),
+            R('body', 100, 118, 12, 4, 1, '#FF4D4D'),
+            P('weapon', 'M126 164 L131 104 Q137 90 147 99 L137 166 Z', '#8B5A35'),
+            C('weapon', 137, 112, 2.5, '#5A3A22', 1.5), C('weapon', 135, 130, 2.5, '#5A3A22', 1.5),
+            C('weapon', 131, 164, 6, '#E8C39E'),
+        ],
+    },
+    giao: {
+        pivot: [137, 156],
+        shapes: [
+            R('legL', 86, 186, 12, 36, 0, '#3A4A2C'), R('legR', 104, 186, 12, 36, 0, '#3A4A2C'),
+            R('body', 78, 138, 46, 50, 4, '#7FA860'), R('body', 78, 170, 46, 7, 0, '#5A4636'),
+            R('body', 83, 100, 34, 38, 5, '#E8C39E'), R('body', 81, 97, 38, 15, 6, '#9AA6B2'),
+            R('body', 100, 119, 12, 4, 1, '#FF4D4D'),
+            R('weapon', 134, 60, 6, 160, 2, '#8B5A35'),
+            P('weapon', 'M130 64 L137 34 L144 64 Z', '#E8EEF5'),
+            C('weapon', 137, 156, 6, '#7FA860'),
+        ],
+    },
+    khien: {
+        pivot: [130, 162],
+        shapes: [
+            R('legL', 86, 186, 12, 36, 0, '#5A4636'),
+            R('legR', 104, 186, 12, 36, 0, '#5A4636'),
+            R('legL', 83, 198, 18, 16, 2, '#D9A55B'),
+            R('body', 78, 138, 46, 50, 4, '#E9D3AD'),
+            R('body', 78, 168, 46, 8, 0, '#7A4A2B'),
+            P('body', 'M90 92 L112 92 L109 101 L93 101 Z', '#C0392B'),
+            R('body', 83, 100, 34, 38, 5, '#D9A55B'),
+            R('body', 98, 114, 15, 5, 1, '#FF4D4D'),
+            P('weapon', 'M126 152 L126 106 L130 96 L134 106 L134 152 Z', '#E8EEF5'),
+            R('weapon', 118, 150, 24, 6, 2, '#E0A93B'),
+            R('weapon', 127, 156, 6, 12, 0, '#7A4A2B'),
+            C('weapon', 130, 171, 4, '#E0A93B', 3),
+            R('body', 56, 128, 36, 62, 6, '#C0392B'),
+            L('body', 'M62 134 L86 134 L86 184 L62 184 Z', '#E0A93B', 2.5),
+            C('body', 74, 159, 6, '#E0A93B', 3),
+        ],
+    },
+    muung: {
+        pivot: [132, 165],
+        shapes: [
+            R('legL', 86, 186, 12, 36, 0, '#3B2A3A'),
+            R('legR', 104, 186, 12, 36, 0, '#3B2A3A'),
+            R('legL', 84, 192, 16, 26, 3, '#D9A55B'),
+            R('legR', 102, 192, 16, 26, 3, '#D9A55B'),
+            R('body', 78, 138, 46, 50, 4, '#8E4A6B'),
+            R('body', 78, 170, 46, 7, 0, '#E0A93B'),
+            P('body', 'M88 100 Q98 74 122 88 L114 100 Z', '#E0E6EE'),
+            R('body', 83, 100, 34, 38, 5, '#C9A24A'),
+            R('body', 77, 112, 46, 6, 3, '#C9A24A'),
+            R('body', 98, 123, 15, 4, 1, '#FF4D4D'),
+            P('weapon', 'M128 156 L130 120 Q132 98 149 91 Q139 105 137 122 L136 156 Z', '#EEF3F8'),
+            R('weapon', 120, 154, 24, 6, 2, '#E0A93B'),
+            C('weapon', 132, 165, 6, '#8E4A6B', 3),
+            R('body', 58, 134, 30, 36, 4, '#3D6FB3'),
+            C('body', 73, 152, 5, '#E0A93B', 3),
+        ],
+    },
+    khonglo: {
+        pivot: [147.5, 160],
+        shapes: [
+            R('legL', 80, 188, 18, 36, 0, '#3A2E2E'),
+            R('legR', 104, 188, 18, 36, 0, '#3A2E2E'),
+            R('body', 66, 124, 70, 66, 6, '#7A2F2F'),
+            R('body', 66, 168, 70, 10, 0, '#3A2E2E'),
+            R('body', 94, 166, 14, 14, 2, '#E0A93B'),
+            P('body', 'M62 128 Q72 112 88 124 L88 138 L62 138 Z', '#A07850'),
+            P('body', 'M140 128 Q130 112 114 124 L114 138 L140 138 Z', '#A07850'),
+            P('body', 'M82 92 Q68 84 70 68 Q76 82 86 86 Z', '#EFE6D2'),
+            P('body', 'M120 92 Q134 84 132 68 Q126 82 116 86 Z', '#EFE6D2'),
+            R('body', 80, 82, 42, 44, 6, '#5C6470'),
+            R('body', 92, 100, 22, 6, 1, '#FF4D4D'),
+            R('weapon', 144, 58, 7, 122, 2, '#6B4A33'),
+            R('weapon', 130, 42, 36, 26, 3, '#8A93A0'),
+            L('weapon', 'M138 42 L138 68 M158 42 L158 68', '#1B2030', 2),
+            C('weapon', 147.5, 160, 8, '#7A2F2F', 3),
+        ],
+    },
+};
+
+/** Sừng Trâu (Bull Horn), open from the start. */
+const HERO_SUNG_TRAU: HeroSpec = {
+    pivot: [132, 168],
+    shapes: [
+        R('legL', 86, 186, 12, 36, 0, '#3A2A22'),
+        R('legR', 104, 186, 12, 36, 0, '#3A2A22'),
+        R('body', 78, 138, 46, 50, 4, '#C46B3C'),
+        R('body', 78, 170, 46, 7, 0, '#3A2A22'),
+        P('body', 'M76 136 Q101 130 126 136 L124 148 Q101 142 78 148 Z', '#6B4A33'),
+        P('body', 'M84 108 Q62 110 54 90 Q66 98 84 99 Z', '#EFE6D2'),
+        P('body', 'M116 108 Q138 110 146 90 Q134 98 116 99 Z', '#EFE6D2'),
+        R('body', 83, 100, 34, 38, 5, '#F2C9A0'),
+        P('body', 'M83 116 L83 104 Q83 96 91 96 L109 96 Q117 96 117 104 L117 116 Z', '#9A6A3A'),
+        R('body', 99, 116, 4, 10, 0, '#9A6A3A'),
+        R('body', 104, 121, 9, 4, 1, '#1B2030'),
+        P('weapon', 'M126 156 L126 82 L132 70 L138 82 L138 156 Z', '#EEF3F8'),
+        L('weapon', 'M132 82 L132 150', '#B9C4D2', 2),
+        R('weapon', 117, 154, 30, 7, 3, '#E0A93B'),
+        R('weapon', 129, 161, 6, 11, 0, '#5A2A1E'),
+        C('weapon', 132, 168, 6, '#C46B3C', 3),
+    ],
+};
+/** Bách Phu Trưởng (Centurion), unlocked with a rewarded ad. */
+const HERO_BACH_PHU: HeroSpec = {
+    pivot: [132.5, 166],
+    shapes: [
+        P('back', 'M80 140 L122 140 L136 224 L66 224 Z', '#B3242C'),
+        L('back', 'M70 216 L132 216', '#E0A93B', 3),
+        R('legL', 86, 186, 12, 36, 0, '#3B3346'),
+        R('legR', 104, 186, 12, 36, 0, '#3B3346'),
+        L('body', 'M86 196 L98 192 M86 206 L98 202 M104 196 L116 192 M104 206 L116 202', '#B3242C', 2.5),
+        R('body', 78, 138, 46, 50, 4, '#E0A93B'),
+        L('body', 'M78 152 L124 152 M78 164 L124 164 M78 176 L124 176', '#1B2030', 2),
+        C('body', 92, 146, 3, '#F4EFE3', 2),
+        C('body', 110, 146, 3, '#F4EFE3', 2),
+        R('body', 72, 136, 14, 14, 4, '#D4DBE6'),
+        R('body', 116, 136, 14, 14, 4, '#D4DBE6'),
+        P('body', 'M74 103 Q100 70 126 103 Z', '#D4313B'),
+        L('body', 'M86 94 L88 101 M100 86 L100 100 M114 94 L112 101', '#1B2030', 2),
+        R('body', 83, 100, 34, 38, 5, '#D4DBE6'),
+        R('body', 83, 100, 34, 7, 0, '#E0A93B'),
+        R('body', 98, 116, 15, 5, 1, '#1B2030'),
+        P('body', 'M85 122 L95 122 L95 136 L85 136 Z', '#C1C9D6'),
+        P('weapon', 'M128 156 L128 84 L132.5 72 L137 84 L137 156 Z', '#EEF3F8'),
+        L('weapon', 'M132.5 84 L132.5 150', '#B9C4D2', 2),
+        R('weapon', 118, 154, 29, 7, 3, '#E0A93B'),
+        R('weapon', 129, 161, 7, 12, 0, '#5A2A1E'),
+        C('weapon', 132.5, 176, 5, '#E0A93B', 3),
+    ],
+};
+/** Nhà Vô Địch (Champion), unlocked with a rewarded ad. */
+const HERO_VO_DICH: HeroSpec = {
+    pivot: [126, 150],
+    shapes: [
+        P('back', 'M79 140 L123 140 L140 226 L62 226 Z', '#6D3FC4'),
+        L('back', 'M66 218 L136 218', '#FFD45C', 3),
+        R('legL', 86, 186, 12, 36, 0, '#3A2A5C'),
+        R('legR', 104, 186, 12, 36, 0, '#3A2A5C'),
+        R('legL', 83, 196, 18, 20, 3, '#F6C64F'),
+        R('legR', 101, 196, 18, 20, 3, '#F6C64F'),
+        R('body', 78, 138, 46, 50, 4, '#F4EFE3'),
+        P('body', 'M82 142 L120 142 L118 168 Q101 176 84 168 Z', '#F6C64F'),
+        L('body', 'M92 152 Q96 156 100 152 Q104 156 110 152', '#1B2030', 2),
+        P('body', 'M78 176 L124 158 L124 166 L78 184 Z', '#8F5CF0'),
+        P('body', 'M100 96 Q100 66 128 62 Q118 74 116 96 Z', '#8F5CF0'),
+        R('body', 83, 96, 34, 42, 6, '#F6C64F'),
+        L('body', 'M94 110 L112 110 M103 110 L103 126', '#1B2030', 5),
+        P('body', 'M85.6 106.3 L86.5 109.2 L86.6 111.9 L85.7 113.8 L84.1 114.6 L82.1 114.0 L80.0 112.3 L78.4 109.7 L77.5 106.8 L77.4 104.1 L78.3 102.2 L79.9 101.4 L81.9 102.0 L84.0 103.7 Z', '#4CAF50'),
+        P('body', 'M83.9 119.3 L84.1 122.4 L83.4 125.0 L82.1 126.6 L80.3 126.9 L78.5 125.8 L77.0 123.6 L76.1 120.7 L75.9 117.6 L76.6 115.0 L77.9 113.4 L79.7 113.1 L81.5 114.2 L83.0 116.4 Z', '#4CAF50'),
+        P('body', 'M121.6 109.7 L120.0 112.3 L117.9 114.0 L115.9 114.6 L114.3 113.8 L113.4 111.9 L113.5 109.2 L114.4 106.3 L116.0 103.7 L118.1 102.0 L120.1 101.4 L121.7 102.2 L122.6 104.1 L122.5 106.8 Z', '#4CAF50'),
+        P('weapon', 'M121 148 L94 38 L101 26 L107 40 L129 146 Z', '#FFF6D6'),
+        L('weapon', 'M100 40 L124 144', '#F0D48A', 2),
+        P('weapon', 'M107 151 L141 140 L143 147 L109 158 Z', '#F6C64F'),
+        C('weapon', 126, 150, 7, '#8F5CF0', 3),
+    ],
+};
+
+/** Player characters (canvas "4 nhân vật"): 2 open, 2 unlocked with a rewarded ad (CLAUDE.md rule 6). Look only; each round draws one of the open ones. */
+type HeroId = 'tan' | 'sung' | 'bach' | 'vodich';
+const HERO_IDS: HeroId[] = ['tan', 'sung', 'bach', 'vodich'];
+const FREE_HEROES: HeroId[] = ['tan', 'sung'];
+const HEROES: Record<HeroId, { spec: HeroSpec; nameKey: string }> = {
+    tan: { spec: HERO_TAN_BINH, nameKey: 'hTan' },
+    sung: { spec: HERO_SUNG_TRAU, nameKey: 'hSung' },
+    bach: { spec: HERO_BACH_PHU, nameKey: 'hBach' },
+    vodich: { spec: HERO_VO_DICH, nameKey: 'hVoDich' },
+};
+const KEY_HEROES = 'heroes';
+
+/** Draws an SVG path (M, L, Q, Z only) mapped through (x, y) -> ((x - ox)·s, (oy - y)·s). */
+function tracePath(g: Graphics, d: string, s: number, ox: number, oy: number): void {
+    const tk = d.match(/[MLQZ]|-?[0-9]*\.?[0-9]+/g) || [];
+    let i = 0, cmd = 'M';
+    const num = () => parseFloat(tk[i++]);
+    const X = (v: number) => (v - ox) * s, Y = (v: number) => (oy - v) * s;
+    while (i < tk.length) {
+        const t = tk[i];
+        if (t === 'M' || t === 'L' || t === 'Q' || t === 'Z') { cmd = t; i++; if (t === 'Z') { g.close(); continue; } }
+        if (cmd === 'M') { const x = num(), y = num(); g.moveTo(X(x), Y(y)); cmd = 'L'; }
+        else if (cmd === 'L') { const x = num(), y = num(); g.lineTo(X(x), Y(y)); }
+        else if (cmd === 'Q') { const cx = num(), cy = num(), x = num(), y = num(); g.quadraticCurveTo(X(cx), Y(cy), X(x), Y(y)); }
+        else i++;
+    }
+}
+/** One part of a fighter. dark = every colour replaced (knocked-out look). */
+function drawPart(g: Graphics, spec: HeroSpec, part: Part, s: number, ox: number, oy: number, dark: boolean): void {
+    g.clear();
+    g.lineJoin = Graphics.LineJoin.ROUND; g.lineCap = Graphics.LineCap.ROUND;
+    const ink = col(dark ? DEAD : INK);
+    for (const sh of spec.shapes) {
+        if (sh.p !== part) continue;
+        if (sh.t === 'l') {
+            g.lineWidth = sh.lw * s; g.strokeColor = dark ? ink : col(sh.s);
+            tracePath(g, sh.d, s, ox, oy); g.stroke();
+            continue;
+        }
+        g.fillColor = dark ? ink : col(sh.f);
+        g.strokeColor = ink;
+        if (sh.t === 'r') {
+            const x = (sh.x - ox) * s, y = (oy - sh.y - sh.h) * s;
+            if (sh.r > 0) g.roundRect(x, y, sh.w * s, sh.h * s, sh.r * s); else g.rect(x, y, sh.w * s, sh.h * s);
+            g.fill();
+            g.lineWidth = 3 * s;
+            if (sh.r > 0) g.roundRect(x, y, sh.w * s, sh.h * s, sh.r * s); else g.rect(x, y, sh.w * s, sh.h * s);
+            g.stroke();
+        } else if (sh.t === 'c') {
+            g.circle((sh.x - ox) * s, (oy - sh.y) * s, sh.r * s); g.fill();
+            g.lineWidth = sh.lw * s;
+            g.circle((sh.x - ox) * s, (oy - sh.y) * s, sh.r * s); g.stroke();
+        } else {
+            tracePath(g, sh.d, s, ox, oy); g.fill();
+            g.lineWidth = 3 * s;
+            tracePath(g, sh.d, s, ox, oy); g.stroke();
+        }
+    }
+}
+
+/** Items as on the canvas "Vật phẩm": potion bottle, blue Vùng Khiên coin. Centre = (0, 0). */
+function drawItem(g: Graphics, kind: ItemKind, S: number): void {
+    const ink = col(INK);
+    g.lineJoin = Graphics.LineJoin.ROUND; g.lineCap = Graphics.LineCap.ROUND;
+    // soft shadow on the sand
+    g.fillColor = new Color(27, 32, 48, 60); g.ellipse(0, -15 * S, 13 * S, 4 * S); g.fill();
+    if (kind === 'potion') {
+        const k = S * 1.25;
+        g.fillColor = col('#D9EEF5'); g.circle(0, -4 * k, 10.5 * k); g.fill();
+        g.fillColor = col(RED);
+        g.moveTo(-9.5 * k, -4 * k);
+        for (let i = 0; i <= 12; i++) { const a = Math.PI + i * Math.PI / 12; g.lineTo(Math.cos(a) * 9.5 * k, -4 * k + Math.sin(a) * 9.5 * k); }
+        g.close(); g.fill();
+        g.lineWidth = 2.5 * k; g.strokeColor = ink; g.circle(0, -4 * k, 10.5 * k); g.stroke();
+        g.fillColor = col('#D9EEF5'); g.rect(-3 * k, 6 * k, 6 * k, 6 * k); g.fill(); g.rect(-3 * k, 6 * k, 6 * k, 6 * k); g.stroke();
+        g.fillColor = col('#A0643C'); g.roundRect(-4 * k, 11 * k, 8 * k, 5 * k, 1.5 * k); g.fill(); g.roundRect(-4 * k, 11 * k, 8 * k, 5 * k, 1.5 * k); g.stroke();
+        g.lineWidth = 1.5 * k; g.strokeColor = col('#FFFFFF'); g.moveTo(-5 * k, 0); g.quadraticCurveTo(-4 * k, 3 * k, -2 * k, 4 * k); g.stroke();
+        return;
+    }
+    const r = 15 * S;
+    g.fillColor = col('#3D6FB3'); g.circle(0, 0, r); g.fill();
+    g.lineWidth = 3 * S; g.strokeColor = ink; g.circle(0, 0, r); g.stroke();
+    g.fillColor = col('#FFFFFF');
+    {
+        const k = S * 0.9;
+        g.moveTo(0, 9 * k); g.lineTo(7 * k, 6.5 * k); g.lineTo(6 * k, 0); g.quadraticCurveTo(4 * k, -6 * k, 0, -8 * k);
+        g.quadraticCurveTo(-4 * k, -6 * k, -6 * k, 0); g.lineTo(-7 * k, 6.5 * k); g.close(); g.fill();
+    }
+}
+
+/** A fighter on screen: root (position = feet) > flip (scale x = facing) > legs / body / weapon. */
+interface Fighter {
+    root: Node; flip: Node; op: UIOpacity;
+    back: Node; legL: Node; legR: Node; body: Node; weapon: Node;
+    gs: Record<Part, Graphics>;
+    spec: HeroSpec; s: number;
+    x: number; y: number; face: number; walkT: number; moving: boolean;
+}
+function makeFighter(parent: Node, spec: HeroSpec, s: number): Fighter {
+    const size = 260 * s;
+    const root = makeNode('fighter', parent, size, size);
+    const flip = makeNode('flip', root, size, size);
+    const op = flip.addComponent(UIOpacity);
+    const mk = (name: Part) => makeNode(name, flip, size, size);
+    const back = mk('back'), legL = mk('legL'), legR = mk('legR'), body = mk('body'), weapon = mk('weapon');
+    const [px, py] = spec.pivot;
+    weapon.setPosition((px - 100) * s, (222 - py) * s);
+    const gs = {
+        back: back.addComponent(Graphics), legL: legL.addComponent(Graphics), legR: legR.addComponent(Graphics),
+        body: body.addComponent(Graphics), weapon: weapon.addComponent(Graphics),
+    } as Record<Part, Graphics>;
+    const f: Fighter = { root, flip, op, back, legL, legR, body, weapon, gs, spec, s, x: 0, y: 0, face: 1, walkT: 0, moving: false };
+    drawFighter(f, false);
+    return f;
+}
+function drawFighter(f: Fighter, dark: boolean): void {
+    const { spec, s } = f;
+    drawPart(f.gs.back, spec, 'back', s, 100, 222, dark);
+    drawPart(f.gs.legL, spec, 'legL', s, 100, 222, dark);
+    drawPart(f.gs.legR, spec, 'legR', s, 100, 222, dark);
+    drawPart(f.gs.body, spec, 'body', s, 100, 222, dark);
+    drawPart(f.gs.weapon, spec, 'weapon', s, spec.pivot[0], spec.pivot[1], dark);
+}
+/** Walk cycle (legs step, body bobs) or idle bob. */
+function animateFighter(f: Fighter, dt: number, S: number): void {
+    f.walkT += dt * (f.moving ? 13 : 3.5);
+    if (f.moving) {
+        const a = Math.sin(f.walkT) * 2.6 * S;
+        f.legL.setPosition(0, Math.max(0, a));
+        f.legR.setPosition(0, Math.max(0, -a));
+        f.body.setPosition(0, Math.abs(Math.sin(f.walkT)) * 1.6 * S);
+    } else {
+        f.legL.setPosition(0, 0); f.legR.setPosition(0, 0);
+        f.body.setPosition(0, (Math.sin(f.walkT) * 0.5 + 0.5) * 1.4 * S);
+    }
+    f.back.setPosition(0, f.body.position.y);
+    const [px, py] = f.spec.pivot;
+    f.weapon.setPosition((px - 100) * f.s, (222 - py) * f.s + f.body.position.y);
+    f.flip.setScale(f.face, 1, 1);
+}
+/** Weapon swing around the hand (clockwise = forward when facing right). */
+function swing(f: Fighter, deg: number, down: number, back: number): void {
+    Tween.stopAllByTarget(f.weapon);
+    f.weapon.angle = 0;
+    tween(f.weapon).to(down, { angle: -deg }).delay(0.04).to(back, { angle: 0 }).start();
+}
+
+interface Enemy extends Fighter {
+    kind: EnemyKind; hp: number; atkT: number; flashT: number; kx: number;
+    behind: boolean; oy: number;   // goes for the player's back; own vertical offset so they don't line up
+    bar: Graphics; barW: number;
+}
+
+// ---------------------------------------------------------------- game
+
+/** Drives DauTruong.tick() every frame (a GameModule is a plain class, not a Component). */
+@ccclass('Game17DauTruongTicker')
+export class Game17DauTruongTicker extends Component {
+    owner: DauTruong | null = null;
+    update(dt: number): void { this.owner?.tick(Math.min(dt, 1 / 30)); }
+}
+
+type Phase = 'loading' | 'start' | 'tutorial' | 'playing' | 'crash' | 'result';
+
+export class DauTruong implements GameModule {
+    private readonly U: number;
+    private readonly S: number;
+    private readonly W: number;
+    private readonly H: number;
+    private readonly ticker: Game17DauTruongTicker;
+    private readonly audio: AudioSource;
+    private snd: Partial<Record<SoundName, AudioClip>> = {};
+    private sfxOn: boolean;
+    private musicOn: boolean;   // music = step 3
+    private readonly cfg = {
+        god: devNum('daGod', 0, 0, 1) > 0,
+        score: devNum('daScore', 0, 0, 999),
+    };
+
+    // layout
+    private top = 0; private bottom = 0;
+    private acY = 0;              // arena centre (root space)
+    private groundY = 0;          // top of the stone ground under the arena
+
+    // nodes
+    private arena!: Node;
+    private actors!: Node;
+    private fxLayer!: Node;
+    private hud!: Node;
+    private hudOp!: UIOpacity;
+    private hpG!: Graphics;
+    private hpLabel!: Label;
+    private scoreLabel!: Label;
+    private bestLabel!: Label;
+    private hint!: Node;
+    private hintOp!: UIOpacity;
+    private overlay: Node | null = null;
+
+    // round
+    private phase: Phase = 'loading';
+    private paused = false;
+    private player!: Fighter;
+    private enemies: Enemy[] = [];
+    private dying: Enemy[] = [];      // knocked out, fading into smoke
+    private hp = T.hpMax;
+    private invT = 0;
+    private slashCd = 0;
+    private spawnT = T.firstSpawn;
+    private playT = 0;
+    private points = 0;
+    private kills = 0;
+    private slashes = 0;
+    private crashT = 0;
+    private lastHitName = '';
+    private hinted = false;
+    private opening = true;       // the first spawn brings T.openingEnemies at once
+    private l1Count = 0;          // level-1 enemies sent out this round
+    private queue: EnemyKind[] = [];   // level 2 / 3 waiting for the next spawn ticks
+    private lastOutcome: RoundOutcome | null = null;
+    private heroId: HeroId = 'tan';
+    private shown = { score: -1, hp: -1, chip: '' };
+    private hpShown = T.hpMax;     // bar slides to the real value
+    private items: Item[] = [];
+    private itemT = 0;
+    private shieldT = 0;
+    private potionT = T.potionFirst;
+    private itemLayer!: Node;
+    private shieldNode!: Node;
+    private shieldOp!: UIOpacity;
+    private chipLabel!: Label;
+    private pickups = 0;
+
+    // input
+    private touches = new Map<number, { t: number; x: number; y: number; lx: number; ly: number; moved: boolean }>();
+    private dragId: number | null = null;
+    private pendX = 0; private pendY = 0;
+    private keys = { l: false, r: false, u: false, d: false };
+
+    constructor(private readonly ctx: GameContext) {
+        ctx.registerStrings(STRINGS);
+        this.W = ctx.width; this.H = ctx.height;
+        this.U = this.W / 390;
+        const avail = this.H - ctx.safeInsets.top - ctx.safeInsets.bottom;
+        this.S = this.U * clamp(avail / (844 * this.U), 0.78, 1);
+        this.sfxOn = ctx.audio.sfx;
+        this.musicOn = ctx.audio.music;
+        this.audio = ctx.root.addComponent(AudioSource);
+        this.ticker = ctx.root.addComponent(Game17DauTruongTicker);
+        this.ticker.owner = this;
+        this.buildScene();
+        input.on(Input.EventType.KEY_DOWN, this.onKeyDown, this);
+        input.on(Input.EventType.KEY_UP, this.onKeyUp, this);
+    }
+
+    // ---------------------------------------------------------------- GameModule
+
+    start(): void {
+        Promise.all([this.loadFonts(), this.loadSounds()]).then(() => { if (this.phase === 'loading') this.toStart(); });
+    }
+    pause(): void { this.paused = true; this.releaseDrag(); }
+    resume(): void { this.paused = false; this.releaseDrag(); }
+    restart(): void {
+        this.paused = false;
+        this.newRound();
+        this.beginPlaying();
+    }
+    onAudioChanged(a: AudioState): void { this.sfxOn = a.sfx; this.musicOn = a.music; }   // sounds + music = step 2 / 3
+    onLanguageChanged(_lang?: string): void {
+        if (this.phase === 'start') this.showStart();
+        else if (this.phase === 'tutorial') this.showTutorial();
+        else if (this.phase === 'result' && this.lastOutcome) this.showResult(this.lastOutcome);
+        this.refreshHudTexts();
+    }
+    destroy(): void {
+        this.ticker.owner = null;
+        input.off(Input.EventType.KEY_DOWN, this.onKeyDown, this);
+        input.off(Input.EventType.KEY_UP, this.onKeyUp, this);
+    }
+
+    // ---------------------------------------------------------------- setup
+
+    private loadSounds(): Promise<void> {
+        const b = this.ctx.bundle;
+        if (!b) return Promise.resolve();
+        return Promise.all(SOUNDS.map((n) => new Promise<void>((res) => {
+            b.load(`sounds/${n}`, AudioClip, (err: Error | null, c: AudioClip) => { if (!err && c) this.snd[n] = c; res(); });
+        }))).then(() => undefined);
+    }
+    private play(name: SoundName, vol = 1): void {
+        const c = this.snd[name];
+        if (c && this.sfxOn && !this.paused) this.audio.playOneShot(c, vol);
+    }
+    private loadFonts(): Promise<void> {
+        const b = this.ctx.bundle;
+        if (!b) return Promise.resolve();
+        const kinds = Object.keys(FONT_FILES) as FontKind[];
+        return Promise.all(kinds.map((kd) => new Promise<void>((res) => {
+            b.load(FONT_FILES[kd], TTFFont, (err: Error | null, f: TTFFont) => { if (!err && f) FONTS[kd] = f; res(); });
+        }))).then(() => {
+            styled.splice(0).forEach(({ l, kind }) => { if (l.isValid) applyFont(l, kind); });
+        });
+    }
+
+    private buildScene(): void {
+        const { W, H, S } = this;
+        const root = this.ctx.root;
+        const ins = this.ctx.safeInsets;
+        this.top = H / 2 - ins.top;
+        this.bottom = -H / 2 + ins.bottom;
+        this.acY = this.top - 400 * S;
+        this.groundY = this.top - 630 * S;
+
+        this.drawBackground(makeNode('bg', root, W, H).addComponent(Graphics));
+        this.arena = makeNode('arena', root, W, H);
+        this.arena.setPosition(0, this.acY);
+        this.drawArena(makeNode('floor', this.arena, W, H).addComponent(Graphics));
+        this.itemLayer = makeNode('items', this.arena, W, H);
+        this.actors = makeNode('actors', this.arena, W, H);
+        this.fxLayer = makeNode('fx', this.arena, W, H);
+        this.setHero('tan');
+        this.buildHint();
+        this.buildTouch();
+        this.buildHud();
+    }
+
+    /** Player character (a new round may draw another one). */
+    private setHero(id: HeroId): void {
+        const S = this.S;
+        if (this.player) { Tween.stopAllByTarget(this.player.root); Tween.stopAllByTarget(this.player.weapon); this.player.root.destroy(); }
+        this.heroId = id;
+        this.player = makeFighter(this.actors, HEROES[id].spec, T.playerScale * S);
+        // Vùng Khiên (user 2026-12-19): a glowing half-disc behind the back, not a worn shield; behind the legs, flips with the player
+        this.shieldNode = makeNode('shield', this.player.flip, 80 * S, 80 * S);
+        this.shieldNode.setSiblingIndex(0);
+        this.shieldOp = this.shieldNode.addComponent(UIOpacity); this.shieldOp.opacity = 0;
+        {
+            const sg = this.shieldNode.addComponent(Graphics), rx = 30 * S, ry = 40 * S, cy = 36 * S;
+            const half = () => { sg.moveTo(-6 * S, cy + ry); for (let i = 0; i <= 16; i++) { const a = Math.PI / 2 + i * Math.PI / 16; sg.lineTo(-6 * S + Math.cos(a) * rx, cy + Math.sin(a) * ry); } sg.close(); };
+            sg.fillColor = new Color(90, 150, 255, 80); half(); sg.fill();
+            sg.lineWidth = 2 * S; sg.strokeColor = col('#7FB0FF'); half(); sg.stroke();
+        }
+    }
+    private isHeroOpen(k: HeroId): boolean {
+        return FREE_HEROES.indexOf(k) >= 0 || this.ctx.storage.get<string[]>(KEY_HEROES, []).indexOf(k) >= 0;
+    }
+    private buildHint(): void {
+        const { W, S } = this;
+        const root = this.ctx.root;
+
+        // drag hint in the empty lower part (canvas "Vùng kéo tay"), shown until the first drag of a round
+        const hy = (this.groundY + this.bottom) / 2, hh = Math.min(150 * S, this.groundY - this.bottom - 30 * S), hw = W - 132 * this.U;
+        this.hint = makeNode('hint', root, hw, hh);
+        this.hint.setPosition(0, hy);
+        this.hintOp = this.hint.addComponent(UIOpacity); this.hintOp.opacity = 0;
+        const hg = this.hint.addComponent(Graphics);
+        hg.lineWidth = 2 * S; hg.strokeColor = col('#8A7462');
+        this.dashedRoundRect(hg, -hw / 2, -hh / 2, hw, hh, 22 * S, 9 * S);
+        const h1 = makeText(this.hint, this.ctx.t('drag1'), Math.round(14 * S), '#EFE6D2', 0, 'display');
+        h1.node.setPosition(0, 10 * S);
+        const h2 = makeText(this.hint, this.ctx.t('drag2'), Math.round(12 * S), COLUMN, 0, 'medium');
+        h2.node.setPosition(0, -14 * S);
+    }
+
+    /** Sky, stone facade with 2 rows of arches, banners, stone ground with columns and torches (canvas "Màn chơi"). */
+    private drawBackground(g: Graphics): void {
+        const { W, H, S, U } = this;
+        const top = this.top;
+        const yy = (cy: number) => top - cy * S;          // canvas y -> root y
+        const xx = (cx: number) => (cx - 195) * U;         // canvas x -> root x
+        g.fillColor = col(SKY); g.rect(-W / 2, -H / 2, W, H); g.fill();
+        // facade
+        g.fillColor = col(STONE); g.rect(-W / 2, yy(234), W, 170 * S); g.fill();
+        g.fillColor = col(INK); g.rect(-W / 2, yy(67), W, 3 * S); g.fill();
+        g.fillColor = col(STONE_DARK); g.rect(-W / 2, yy(77), W, 8 * S); g.fill();
+        g.fillColor = col(INK); g.rect(-W / 2, yy(79), W, 2 * S); g.fill();
+        g.fillColor = col(STONE_DARK); g.rect(-W / 2, yy(135), W, 6 * S); g.fill();
+        g.fillColor = col(INK); g.rect(-W / 2, yy(129), W, 2 * S); g.rect(-W / 2, yy(137), W, 2 * S); g.fill();
+        const arch = (cx: number, t: number) => {
+            const x = xx(cx), w = 28 * S, h = 38 * S, yt = yy(t), r = w / 2;
+            const path = () => {
+                g.moveTo(x - r, yt - h); g.lineTo(x - r, yt - r);
+                g.arc(x, yt - r, r, Math.PI, 0, false);
+                g.lineTo(x + r, yt - h); g.close();
+            };
+            g.fillColor = col(ARCH); path(); g.fill();
+            g.lineWidth = 2 * S; g.strokeColor = col(INK); path(); g.stroke();
+        };
+        for (let i = 0; i < 9; i++) { const cx = 6 + (378 / 9) * (i + 0.5); arch(cx, 87); arch(cx, 147); }
+        // banners
+        for (const bx of [52, 314]) {
+            const x = xx(bx), w = 24 * S, y0 = yy(64), y1 = yy(128);
+            g.fillColor = col(BANNER);
+            g.moveTo(x, y0); g.lineTo(x + w, y0); g.lineTo(x + w, y1); g.lineTo(x + w / 2, y1 + 0.18 * 64 * S); g.lineTo(x, y1); g.close(); g.fill();
+            g.fillColor = col(BRONZE); g.rect(x, yy(78), w, 4 * S); g.fill();
+        }
+        // stone ground, columns, torches
+        g.fillColor = col(GROUND); g.rect(-W / 2, -H / 2, W, this.groundY + H / 2); g.fill();
+        g.fillColor = col(INK); g.rect(-W / 2, this.groundY - 3 * S, W, 3 * S); g.fill();
+        g.fillColor = col(GROUND_DARK); g.rect(-W / 2, yy(660), W, 6 * S); g.fill();
+        for (const side of [-1, 1]) {
+            const cx = side * (W / 2 - 27 * U), cw = 30 * S;
+            g.fillColor = col(COLUMN); g.rect(cx - cw / 2, -H / 2, cw, yy(640) + H / 2); g.fill();
+            g.lineWidth = 2 * S; g.strokeColor = col(COLUMN_LINE);
+            for (let k = -1; k <= 1; k++) { g.moveTo(cx + k * 8 * S, -H / 2); g.lineTo(cx + k * 8 * S, yy(644)); }
+            g.stroke();
+            g.lineWidth = 3 * S; g.strokeColor = col(INK); g.rect(cx - cw / 2, -H / 2 - 4, cw, yy(640) + H / 2 + 4); g.stroke();
+            g.fillColor = col(COLUMN); g.roundRect(cx - 23 * S, yy(646), 46 * S, 14 * S, 3 * S); g.fill();
+            g.roundRect(cx - 23 * S, yy(646), 46 * S, 14 * S, 3 * S); g.stroke();
+            const fx = side * (W / 2 - 27 * U), fy = yy(617);
+            g.fillColor = col(FLAME); g.ellipse(fx, fy, 7 * S, 11 * S); g.fill();
+            g.lineWidth = 2 * S; g.ellipse(fx, fy, 7 * S, 11 * S); g.stroke();
+        }
+    }
+
+    /** Crowd ring, arena wall, sand floor, 4 open gates (user 2026-12-19: always open). Arena node space. */
+    private drawArena(g: Graphics): void {
+        const S = this.S;
+        const ring = (r: number, fill: string) => {
+            g.fillColor = col(fill); g.circle(0, 0, r); g.fill();
+            g.lineWidth = 3 * S; g.strokeColor = col(INK); g.circle(0, 0, r); g.stroke();
+        };
+        // crowd: 120 wedges of 3° cycling 6 colours
+        const rc = T.crowdR * S;
+        for (let i = 0; i < 120; i++) {
+            const a0 = i * Math.PI / 60, a1 = a0 + Math.PI / 60;
+            g.fillColor = col(CROWD[i % CROWD.length]);
+            g.moveTo(0, 0); g.lineTo(Math.cos(a0) * rc, Math.sin(a0) * rc); g.lineTo(Math.cos(a1) * rc, Math.sin(a1) * rc); g.close(); g.fill();
+        }
+        g.lineWidth = 3 * S; g.strokeColor = col(INK); g.circle(0, 0, rc); g.stroke();
+        ring(T.wallR * S, WALL);
+        ring(T.floorR * S, SAND);
+        g.lineWidth = 2 * S; g.strokeColor = col(SAND_LINE);
+        for (let i = 0; i < 40; i++) {
+            const a0 = i * Math.PI / 20, a1 = a0 + Math.PI / 40, r = 115 * S;
+            g.moveTo(Math.cos(a0) * r, Math.sin(a0) * r); g.arc(0, 0, r, a0, a1, true);
+        }
+        g.stroke();
+        const gr = T.gateR * S;
+        for (const [gx, gy, w, h] of [[0, gr, 70, 30], [0, -gr, 70, 30], [-gr, 0, 30, 70], [gr, 0, 30, 70]]) {
+            g.fillColor = col(GATE); g.roundRect(gx - w * S / 2, gy - h * S / 2, w * S, h * S, 6 * S); g.fill();
+            g.lineWidth = 3 * S; g.strokeColor = col(INK); g.roundRect(gx - w * S / 2, gy - h * S / 2, w * S, h * S, 6 * S); g.stroke();
+        }
+    }
+
+    private dashedRoundRect(g: Graphics, x: number, y: number, w: number, h: number, r: number, dash: number): void {
+        // straight sides dashed, corners solid (good enough for a hint frame)
+        const seg = (x0: number, y0: number, x1: number, y1: number) => {
+            const L = Math.hypot(x1 - x0, y1 - y0);
+            for (let t = 0; t < L; t += dash * 2) {
+                const t2 = Math.min(L, t + dash);
+                g.moveTo(x0 + (x1 - x0) * t / L, y0 + (y1 - y0) * t / L); g.lineTo(x0 + (x1 - x0) * t2 / L, y0 + (y1 - y0) * t2 / L);
+            }
+        };
+        seg(x + r, y, x + w - r, y); seg(x + r, y + h, x + w - r, y + h);
+        seg(x, y + r, x, y + h - r); seg(x + w, y + r, x + w, y + h - r);
+        g.moveTo(x, y + r); g.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5, true);
+        g.moveTo(x + w - r, y); g.arc(x + w - r, y + r, r, Math.PI * 1.5, Math.PI * 2, true);
+        g.moveTo(x + w, y + h - r); g.arc(x + w - r, y + h - r, r, 0, Math.PI / 2, true);
+        g.moveTo(x + r, y + h); g.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI, true);
+        g.stroke();
+    }
+
+    /** Drag anywhere = walk (1:1 with the finger), quick tap = slash; a second finger can tap while the first drags. */
+    private buildTouch(): void {
+        const { W, H, U } = this;
+        const touch = makeNode('touch', this.ctx.root, W, H);
+        const ut = touch.getComponent(UITransform)!;
+        const local = (e: EventTouch): Vec3 => {
+            const p = e.getUILocation();
+            return ut.convertToNodeSpaceAR(new Vec3(p.x, p.y, 0));
+        };
+        touch.on(Node.EventType.TOUCH_START, (e: EventTouch) => {
+            if (this.phase !== 'playing' || this.paused) return;
+            const p = local(e);
+            this.touches.set(e.getID(), { t: Date.now(), x: p.x, y: p.y, lx: p.x, ly: p.y, moved: false });
+            if (this.dragId === null) this.dragId = e.getID();
+        });
+        touch.on(Node.EventType.TOUCH_MOVE, (e: EventTouch) => {
+            const rec = this.touches.get(e.getID());
+            if (!rec || this.phase !== 'playing' || this.paused) return;
+            const p = local(e);
+            if (Math.hypot(p.x - rec.x, p.y - rec.y) > T.tapMove * U) rec.moved = true;
+            const dx = p.x - rec.lx, dy = p.y - rec.ly;
+            rec.lx = p.x; rec.ly = p.y;
+            if (e.getID() !== this.dragId) return;
+            this.pendX += dx * T.dragGain; this.pendY += dy * T.dragGain;
+            const L = Math.hypot(this.pendX, this.pendY), cap = T.dragLag * this.S;
+            if (L > cap) { this.pendX *= cap / L; this.pendY *= cap / L; }
+            if (Math.abs(dx) > 0.6 * U) this.player.face = dx > 0 ? 1 : -1;   // user: turn with the horizontal drag
+            if (rec.moved && !this.hinted) { this.hinted = true; tween(this.hintOp).to(0.3, { opacity: 0 }).start(); }
+        });
+        const up = (e: EventTouch) => {
+            const id = e.getID();
+            const rec = this.touches.get(id);
+            this.touches.delete(id);
+            if (id === this.dragId) this.releaseDrag();
+            if (rec && !rec.moved && (Date.now() - rec.t) / 1000 < T.tapTime) this.slash();
+        };
+        touch.on(Node.EventType.TOUCH_END, up);
+        touch.on(Node.EventType.TOUCH_CANCEL, (e: EventTouch) => {
+            this.touches.delete(e.getID());
+            if (e.getID() === this.dragId) this.releaseDrag();
+        });
+    }
+    private releaseDrag(): void {
+        this.dragId = null;
+        this.pendX = 0; this.pendY = 0;
+        this.keys = { l: false, r: false, u: false, d: false };
+    }
+    private onKeyDown(e: EventKeyboard): void {
+        if (e.keyCode === KeyCode.SPACE) { this.slash(); return; }
+        this.setKey(e.keyCode, true);
+    }
+    private onKeyUp(e: EventKeyboard): void { this.setKey(e.keyCode, false); }
+    private setKey(c: KeyCode, on: boolean): void {
+        if (c === KeyCode.KEY_A || c === KeyCode.ARROW_LEFT) this.keys.l = on;
+        else if (c === KeyCode.KEY_D || c === KeyCode.ARROW_RIGHT) this.keys.r = on;
+        else if (c === KeyCode.KEY_W || c === KeyCode.ARROW_UP) this.keys.u = on;
+        else if (c === KeyCode.KEY_S || c === KeyCode.ARROW_DOWN) this.keys.d = on;
+    }
+
+    /** HUD (canvas "Màn chơi"): pause corner left empty, "MÁU" + 5 cells after it, score + best on the right. */
+    private buildHud(): void {
+        const { W, H, U } = this;
+        this.hud = makeNode('hud', this.ctx.root, W, H);
+        this.hudOp = this.hud.addComponent(UIOpacity); this.hudOp.opacity = 0;
+        const x0 = -W / 2 + this.ctx.reservedTopLeft.width + 8 * U;
+        this.hpLabel = makeText(this.hud, this.ctx.t('hp'), Math.round(12 * U), '#FF8A80', 0, 'display');
+        this.hpLabel.horizontalAlign = HorizontalTextAlignment.LEFT;
+        this.hpLabel.node.getComponent(UITransform)!.setAnchorPoint(0, 0.5);
+        this.hpLabel.node.setPosition(x0, this.top - 24 * U);
+        this.hpG = makeNode('hp', this.hud, W, 40 * U).addComponent(Graphics);
+        this.scoreLabel = outlined(makeText(this.hud, '0', Math.round(34 * U), CREAM, 0, 'display'), 3 * U, 0);
+        this.scoreLabel.node.getComponent(UITransform)!.setAnchorPoint(1, 0.5);
+        this.scoreLabel.node.setPosition(W / 2 - 16 * U, this.top - 32 * U);
+        this.chipLabel = makeText(this.hud, '', Math.round(11 * U), '#9CC4FF', 0, 'semi');
+        this.chipLabel.node.getComponent(UITransform)!.setAnchorPoint(0, 0.5);
+        this.chipLabel.node.setPosition(x0, this.top - 76 * U);
+        this.bestLabel = makeText(this.hud, '', Math.round(12 * U), MUTED, 0, 'semi');
+        this.bestLabel.node.getComponent(UITransform)!.setAnchorPoint(1, 0.5);
+        this.bestLabel.node.setPosition(W / 2 - 16 * U, this.top - 62 * U);
+        this.refreshHudTexts();
+    }
+    private refreshHudTexts(): void {
+        if (!this.hpLabel) return;
+        this.hpLabel.string = this.ctx.t('hp');
+        this.bestLabel.string = this.ctx.t('bestSmall', { n: this.bestScore() });
+        this.shown.hp = -1;
+    }
+    private updateHud(): void {
+        const U = this.U;
+        if (this.shown.score !== this.points) {
+            this.shown.score = this.points;
+            this.scoreLabel.string = String(this.points);
+            if (this.points > this.bestScore()) this.bestLabel.string = this.ctx.t('bestSmall', { n: this.points });
+        }
+        // one continuous bar (user 2026-12-19): green when full, yellow at half, red when low; slides to the new value
+        const target = this.hp;
+        if (Math.abs(this.hpShown - target) > 0.05) this.hpShown += (target - this.hpShown) * 0.25; else this.hpShown = target;
+        const hk = Math.round(this.hpShown * 4);
+        if (this.shown.hp !== hk) {
+            this.shown.hp = hk;
+            const g = this.hpG;
+            g.clear();
+            const x0 = -this.W / 2 + this.ctx.reservedTopLeft.width + 8 * U, w = 190 * U, h = 20 * U, y = this.top - 58 * U;
+            g.fillColor = col(INK); g.roundRect(x0, y, w, h, 6 * U); g.fill();
+            g.fillColor = col(HP_OFF); g.roundRect(x0 + 3 * U, y + 3 * U, w - 6 * U, h - 6 * U, 3 * U); g.fill();
+            const f = clamp(this.hpShown / T.hpMax, 0, 1);
+            if (f > 0) {
+                g.fillColor = hpColor(f);
+                g.roundRect(x0 + 3 * U, y + 3 * U, Math.max(6 * U, (w - 6 * U) * f), h - 6 * U, 3 * U); g.fill();
+                g.fillColor = new Color(255, 255, 255, 70); g.rect(x0 + 6 * U, y + h - 8 * U, Math.max(0, (w - 12 * U) * f), 2.5 * U); g.fill();
+            }
+        }
+        const chip = this.shieldT > 0 ? this.ctx.t('chipShield', { n: Math.ceil(this.shieldT) }) : '';
+        if (chip !== this.shown.chip) { this.shown.chip = chip; this.chipLabel.string = chip; }
+    }
+
+    // ---------------------------------------------------------------- round flow
+
+    private newRound(): void {
+        for (const e of this.enemies.concat(this.dying)) {
+            Tween.stopAllByTarget(e.op); Tween.stopAllByTarget(e.flip); Tween.stopAllByTarget(e.weapon);
+            if (e.root.isValid) e.root.destroy();
+        }
+        this.enemies = []; this.dying = [];
+        this.fxLayer.children.forEach((n) => { Tween.stopAllByTarget(n); const op = n.getComponent(UIOpacity); if (op) Tween.stopAllByTarget(op); });
+        this.fxLayer.destroyAllChildren();
+        // each round draws one of the open characters (CLAUDE.md: character row)
+        const open = HERO_IDS.filter((k) => this.isHeroOpen(k));
+        const pick = open[Math.floor(Math.random() * open.length)];
+        if (pick !== this.heroId) this.setHero(pick);
+        const p = this.player;
+        Tween.stopAllByTarget(p.root); Tween.stopAllByTarget(p.weapon);
+        p.x = 0; p.y = -30 * this.S; p.face = 1;
+        p.root.setPosition(p.x, p.y); p.root.angle = 0;
+        p.op.opacity = 255;
+        p.weapon.angle = 0;
+        drawFighter(p, false);
+        this.hp = T.hpMax;
+        this.invT = 0; this.slashCd = 0;
+        this.spawnT = T.firstSpawn;
+        this.playT = 0;
+        this.points = this.cfg.score;
+        this.kills = 0; this.slashes = 0;
+        this.lastHitName = '';
+        this.hinted = false;
+        this.opening = true;
+        this.l1Count = 0; this.queue = [];
+        this.releaseDrag();
+        this.shown = { score: -1, hp: -1, chip: '' };
+        this.hpShown = T.hpMax;
+        for (const it of this.items) { Tween.stopAllByTarget(it.op); it.node.destroy(); }
+        this.items = [];
+        this.itemT = 3; this.shieldT = 0; this.potionT = T.potionFirst; this.pickups = 0;
+        this.shieldOp.opacity = 0;
+        this.updateHud();
+    }
+    private toStart(): void {
+        this.newRound();
+        this.phase = 'start';
+        this.showStart();
+    }
+    private beginPlaying(): void {
+        this.overlay?.destroy(); this.overlay = null;
+        this.hudOp.opacity = 255;
+        this.phase = 'playing';
+        this.hintOp.opacity = 255;
+        this.banner(this.ctx.t('fight'), GOLD);
+        this.play('fight', 0.8);
+        this.ctx.roundStarted();
+    }
+
+    // ---------------------------------------------------------------- loop
+
+    tick(dt: number): void {
+        if (this.paused || this.phase === 'loading') return;
+        const S = this.S;
+        if (this.phase === 'crash') {
+            this.crashT -= dt;
+            for (const e of this.enemies) { e.moving = false; animateFighter(e, dt, S); }
+            if (this.crashT <= 0) this.endRound();
+            return;
+        }
+        if (this.phase !== 'playing') {
+            animateFighter(this.player, dt, S);
+            return;
+        }
+        this.playT += dt;
+        this.invT = Math.max(0, this.invT - dt);
+        this.slashCd = Math.max(0, this.slashCd - dt);
+        this.stepPlayer(dt);
+        this.spawnT -= dt;
+        if (this.spawnT <= 0) {
+            this.spawnT = rnd(T.spawnMin, T.spawnMax);
+            if (this.opening) {
+                // user 2026-12-19: the round starts with 3 enemies, each from a different gate
+                this.opening = false;
+                const gates = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+                for (let i = 0; i < T.openingEnemies; i++) this.spawnEnemy(gates[i % 4]);
+            } else if (this.enemies.length < T.maxEnemies) this.spawnEnemy(-1, this.queue.shift());
+        }
+        this.stepEnemies(dt);
+        this.stepItems(dt);
+        this.sortDepth();
+        this.updateHud();
+    }
+
+    private stepPlayer(dt: number): void {
+        const p = this.player, S = this.S;
+        let mx = 0, my = 0;
+        const kx = (this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0), ky = (this.keys.u ? 1 : 0) - (this.keys.d ? 1 : 0);
+        const vmax = T.playerSpeed * S * dt;
+        if (kx || ky) {
+            const L = Math.hypot(kx, ky);
+            mx = kx / L * vmax; my = ky / L * vmax;
+            if (kx) p.face = kx > 0 ? 1 : -1;
+        } else {
+            const L = Math.hypot(this.pendX, this.pendY);
+            if (L > 0.01) {
+                const step = Math.min(L, vmax);
+                mx = this.pendX / L * step; my = this.pendY / L * step;
+                this.pendX -= mx; this.pendY -= my;
+            }
+        }
+        p.moving = Math.hypot(mx, my) > 0.05 * S;
+        p.x += mx; p.y += my;
+        this.keepInside(p, 12 * S);
+        p.root.setPosition(p.x, p.y);
+        animateFighter(p, dt, S);
+        // hit blink
+        p.op.opacity = this.invT > 0 && Math.floor(this.invT * 14) % 2 === 0 ? 90 : 255;
+    }
+    /** Feet stay on the sand. */
+    private keepInside(f: { x: number; y: number }, margin: number): void {
+        const R = T.floorR * this.S - margin, d = Math.hypot(f.x, f.y);
+        if (d > R) { f.x *= R / d; f.y *= R / d; }
+    }
+
+    // ---------------------------------------------------------------- slash
+
+    private slash(): void {
+        if (this.phase !== 'playing' || this.paused || this.slashCd > 0) return;
+        this.slashCd = T.slashCd;
+        this.slashes++;
+        const p = this.player, S = this.S;
+        swing(p, 150, 0.06, 0.16);
+        this.slashArc(p);
+        // only the closest T.slashMaxHits enemies in the zone are hit (user: not the whole crowd)
+        const inZone = this.enemies.filter((e) => {
+            const fx = (e.x - p.x) * p.face, dy = Math.abs(e.y - p.y);
+            return fx >= -T.slashBack * S && fx <= T.slashReach * S && dy <= T.slashTall * S;
+        }).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+        const targets = inZone.slice(0, T.slashMaxHits);
+        for (const e of targets) this.hitEnemy(e);
+        const hit = targets.length > 0;
+        if (hit) { this.shake(3 * S); this.play('hit'); } else this.play('swing', 0.8);
+    }
+    /** White crescent in front of the player, gone in 0.16 s. */
+    private slashArc(p: Fighter): void {
+        const S = this.S;
+        const n = makeNode('slash', this.fxLayer, 120 * S, 120 * S);
+        n.setPosition(p.x + p.face * 18 * S, p.y + 26 * S);
+        n.setScale(p.face, 1, 1);
+        const g = n.addComponent(Graphics);
+        const r = 44 * S;
+        const path = () => {
+            g.moveTo(0, r);
+            g.quadraticCurveTo(r * 1.35, r * 0.2, r * 0.55, -r * 0.95);
+            g.quadraticCurveTo(r * 0.95, r * 0.05, 0, r);
+            g.close();
+        };
+        g.fillColor = new Color(255, 255, 255, 235); path(); g.fill();
+        g.lineWidth = 2 * S; g.strokeColor = col(INK); path(); g.stroke();
+        const op = n.addComponent(UIOpacity);
+        tween(op).delay(0.05).to(0.11, { opacity: 0 }).call(() => n.destroy()).start();
+    }
+    private hitEnemy(e: Enemy): void {
+        const S = this.S;
+        e.hp--;
+        e.flashT = 0.12;
+        e.kx = (e.x >= this.player.x ? 1 : -1) * 16 * S;   // knock-back, applied over a few frames
+        this.star(e.x - e.face * 4 * S, e.y + 34 * S);
+        this.drawBar(e);
+        if (e.hp <= 0) this.knockOut(e);
+        else if (ENEMIES[e.kind].lv >= 2) this.cheer(this.ctx.t(Math.random() < 0.5 ? 'hit1' : 'hit2'), e, 15, GOLD);   // canvas "Chữ cổ vũ"
+    }
+    /** User: turns black, then dissolves into smoke (like the tank game). */
+    private knockOut(e: Enemy): void {
+        const S = this.S, spec = ENEMIES[e.kind];
+        this.enemies.splice(this.enemies.indexOf(e), 1);
+        this.points += spec.lv;
+        this.kills++;
+        this.play('smoke', 0.8);
+        this.floatText(this.ctx.t('plus', { n: spec.lv }), e.x, e.y + 64 * S, GOLD, Math.round(22 * S));
+        if (spec.lv === 2) this.cheer(this.ctx.t(Math.random() < 0.5 ? 'kill2a' : 'kill2b'), e, 19, '#FFB86B');
+        else if (spec.lv === 3) this.cheer(this.ctx.t(Math.random() < 0.5 ? 'kill3a' : 'kill3b'), e, 24, '#FF6B6B');
+        e.bar.node.destroy();
+        Tween.stopAllByTarget(e.weapon);
+        drawFighter(e, true);
+        const root = e.root;
+        this.dying.push(e);
+        tween(e.op).delay(0.18).to(0.45, { opacity: 0 }).call(() => {
+            const i = this.dying.indexOf(e);
+            if (i >= 0) this.dying.splice(i, 1);
+            root.destroy();
+        }).start();
+        tween(e.flip).delay(0.18).to(0.45, { scale: new Vec3(e.face * 1.08, 0.82, 1) }).start();
+        for (let i = 0; i < 6; i++) {
+            const n = makeNode('smoke', this.fxLayer, 30 * S, 30 * S);
+            n.setPosition(e.x + rnd(-14, 14) * S, e.y + rnd(8, 52) * S);
+            const g = n.addComponent(Graphics);
+            g.fillColor = col(i % 2 ? '#5A6070' : '#7A8090'); g.circle(0, 0, rnd(7, 11) * S); g.fill();
+            const op = n.addComponent(UIOpacity); op.opacity = 0;
+            n.setScale(0.4, 0.4, 1);
+            const d = 0.12 + i * 0.04;
+            tween(op).delay(d).to(0.08, { opacity: 210 }).to(0.5, { opacity: 0 }).call(() => n.destroy()).start();
+            tween(n).delay(d).to(0.58, { scale: new Vec3(1.5, 1.5, 1), position: new Vec3(n.position.x + rnd(-8, 8) * S, n.position.y + rnd(14, 26) * S, 0) }).start();
+        }
+    }
+
+    // ---------------------------------------------------------------- enemies
+
+    /** Kinds that may come out at the current score (level 1 only in step 1). */
+    private pickKind(): EnemyKind {
+        const ok = ENEMY_IDS.filter((k) => this.points >= ENEMIES[k].from);
+        return ok[Math.floor(Math.random() * ok.length)];
+    }
+    /** One enemy walks out of a random gate (user: 4 gates always open, the player can't know which). */
+    private spawnEnemy(gateNo = -1, forced?: EnemyKind): void {
+        const S = this.S, kind = forced || this.pickKind(), spec = ENEMIES[kind];
+        if (spec.lv === 1) {
+            this.l1Count++;
+            if (this.l1Count % 10 === 0) for (let i = 0; i < 2; i++) this.queue.push(LEVEL2[Math.floor(Math.random() * LEVEL2.length)]);
+            if (this.l1Count % 20 === 0) this.queue.push('khonglo');
+        }
+        const f = makeFighter(this.actors, HERO_ENEMY[kind], T.enemyScale * S) as Enemy;
+        const gate = gateNo >= 0 ? gateNo : Math.floor(Math.random() * 4);
+        const a = gate * Math.PI / 2, r = (T.floorR - 2) * S;
+        f.x = Math.cos(a) * r; f.y = Math.sin(a) * r;
+        f.face = f.x > this.player.x ? -1 : 1;
+        f.kind = kind; f.hp = spec.hits; f.atkT = rnd(T.atkMin, T.atkMax); f.flashT = 0; f.kx = 0;
+        f.behind = Math.random() < T.backShare; f.oy = rnd(-16, 16) * S;
+        f.barW = (10 + spec.hits * 8) * S;
+        const bn = makeNode('bar', f.root, f.barW + 4 * S, 10 * S);
+        bn.setPosition(0, (222 - spec.top + 10) * f.s);
+        f.bar = bn.addComponent(Graphics);
+        this.drawBar(f);
+        f.root.setPosition(f.x, f.y);
+        f.op.opacity = 0;
+        tween(f.op).to(0.3, { opacity: 255 }).start();
+        animateFighter(f, 0, S);
+        this.enemies.push(f);
+    }
+    /** HP bar over the head, one cell per hit left (canvas). */
+    private drawBar(e: Enemy): void {
+        const g = e.bar, S = this.S, n = ENEMIES[e.kind].hits, w = e.barW, h = 7 * S;
+        g.clear();
+        const cw = (w - 2 * S * (n - 1)) / n;
+        for (let i = 0; i < n; i++) {
+            const x = -w / 2 + i * (cw + 2 * S);
+            g.fillColor = col(i < e.hp ? RED : HP_OFF); g.roundRect(x, -h / 2, cw, h, 2 * S); g.fill();
+            g.lineWidth = 1.5 * S; g.strokeColor = col(INK); g.roundRect(x, -h / 2, cw, h, 2 * S); g.stroke();
+        }
+    }
+
+    private stepEnemies(dt: number): void {
+        const S = this.S, p = this.player;
+        for (const e of this.enemies) {
+            const spec = ENEMIES[e.kind];
+            // face the player (small dead zone so it doesn't flicker when right above / below)
+            const dxp = p.x - e.x;
+            if (Math.abs(dxp) > 4 * S) e.face = dxp > 0 ? 1 : -1;
+            // walk to a spot beside the player, close enough to hit: "back" enemies go round to the side the player
+            // is NOT facing (user 2026-12-19: not only in front), the others stay on their own side
+            const side = e.behind ? -p.face : (e.x >= p.x ? 1 : -1);
+            let tx = p.x + side * spec.reach * 0.7 * S, ty = p.y + e.oy;
+            // going round: pass above / below the player instead of walking through
+            if (e.behind && (e.x - p.x) * side < 0 && Math.abs(e.y - p.y) < 30 * S) ty = p.y + (e.oy >= 0 ? 1 : -1) * 40 * S;
+            if (e.behind && (e.x - p.x) * side < 0) tx = p.x + side * 8 * S;
+            const vx = tx - e.x, vy = ty - e.y, d = Math.hypot(vx, vy);
+            const v = spec.speed * S * dt;
+            e.moving = d > 3 * S;
+            if (e.moving) { const k = Math.min(1, v / d); e.x += vx * k; e.y += vy * k; }
+            if (e.kx !== 0) { const step = e.kx * Math.min(1, dt * 14); e.x += step; e.kx -= step; if (Math.abs(e.kx) < 0.3) e.kx = 0; }
+            // attack every random 2–4 s, no warning (user); only swings when the player is roughly in reach
+            e.atkT -= dt;
+            if (e.atkT <= 0) {
+                const fx = (p.x - e.x) * e.face, dy = Math.abs(p.y - e.y);
+                if (fx > -T.slashBack * S && fx < spec.reach * 1.5 * S && dy < T.slashTall * 1.6 * S) {
+                    e.atkT = rnd(T.atkMin, T.atkMax);
+                    swing(e, 110, 0.07, 0.18);
+                    if (fx >= -T.slashBack * S && fx <= spec.reach * S && dy <= T.slashTall * S) this.hurtPlayer(e);
+                } else e.atkT = 0.3;
+            }
+            e.flashT = Math.max(0, e.flashT - dt);
+        }
+        // keep enemies apart from each other and out of the player
+        const minD = 22 * S;
+        for (let i = 0; i < this.enemies.length; i++) {
+            const a = this.enemies[i];
+            for (let j = i + 1; j < this.enemies.length; j++) {
+                const b = this.enemies[j];
+                const dx = b.x - a.x, dy = (b.y - a.y) * 1.6, d = Math.hypot(dx, dy);
+                if (d < minD && d > 0.001) {
+                    const push = (minD - d) / 2 / d;
+                    a.x -= dx * push; a.y -= dy * push / 1.6; b.x += dx * push; b.y += dy * push / 1.6;
+                }
+            }
+            const dx = a.x - p.x, dy = (a.y - p.y) * 1.6, d = Math.hypot(dx, dy);
+            if (d < 16 * S) {
+                const k = d > 0.001 ? (16 * S - d) / d : 0;
+                if (k) { a.x += dx * k; a.y += dy * k / 1.6; } else a.x += (a.x >= p.x ? 1 : -1) * 16 * S;
+            }
+        }
+        for (const e of this.enemies) {
+            this.keepInside(e, 10 * S);
+            e.root.setPosition(e.x, e.y);
+            animateFighter(e, dt, S);
+            e.op.opacity = e.flashT > 0 ? 140 : 255;
+        }
+    }
+
+    // ---------------------------------------------------------------- items
+
+    /** Item interval by score (GAME-DESIGN bảng độ khó, [Đề xuất]). */
+    private itemEvery(): number { return this.points < 25 ? 15 : this.points < 50 ? 14 : this.points < 100 ? 13 : 12; }
+    private stepItems(dt: number): void {
+        const S = this.S, p = this.player;
+        this.shieldT = Math.max(0, this.shieldT - dt);
+        this.shieldOp.opacity = this.shieldT <= 0 ? 0 : this.shieldT < 2 && Math.floor(this.shieldT * 8) % 2 === 0 ? 70 : 255;
+        const has = (k: ItemKind) => this.items.some((it) => it.kind === k);
+        // Vùng Khiên: from 5 points (user), one every 15 → 12 s
+        if (this.points >= T.itemFrom && !has('shield') && this.shieldT <= 0) {
+            this.itemT -= dt;
+            if (this.itemT <= 0) { this.itemT = this.itemEvery(); this.spawnItem('shield'); }
+        }
+        // Bình Máu: only while HP < 50 (user), on its own timer so it always comes
+        if (this.hp < T.potionBelow && !has('potion')) {
+            this.potionT -= dt;
+            if (this.potionT <= 0) { this.potionT = T.potionGap; this.spawnItem('potion'); }
+        } else if (this.hp >= T.potionBelow) this.potionT = Math.min(this.potionT, T.potionFirst);
+        for (const it of this.items.slice()) {
+            it.t -= dt;
+            if (Math.hypot(it.x - p.x, (it.y - p.y) * 1.3) < T.pickR * S) { this.pickItem(it); continue; }
+            if (it.t <= 0) { this.removeItem(it); continue; }
+            it.op.opacity = it.t < T.itemBlink && Math.floor(it.t * 8) % 2 === 0 ? 60 : 255;
+            it.node.setPosition(it.x, it.y + Math.sin(it.t * 5) * 2 * S);
+        }
+    }
+    private spawnItem(kind: ItemKind): void {
+        const S = this.S, p = this.player;
+        let x = 0, y = 0;
+        for (let tries = 0; tries < 20; tries++) {
+            const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * T.floorR * 0.72 * S;
+            x = Math.cos(a) * r; y = Math.sin(a) * r;
+            const nearPlayer = Math.hypot(x - p.x, y - p.y) < 50 * S;
+            const nearEnemy = this.enemies.some((e) => Math.hypot(x - e.x, y - e.y) < 45 * S);
+            const nearItem = this.items.some((it) => Math.hypot(x - it.x, y - it.y) < 50 * S);
+            if (!nearPlayer && !nearEnemy && !nearItem) break;
+        }
+        const node = makeNode('item', this.itemLayer, 50 * S, 50 * S);
+        node.setPosition(x, y);
+        drawItem(node.addComponent(Graphics), kind, S);
+        const op = node.addComponent(UIOpacity);
+        node.setScale(0.3, 0.3, 1);
+        tween(node).to(0.25, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
+        this.items.push({ kind, x, y, t: T.itemLife, node, op });
+    }
+    private pickItem(it: Item): void {
+        const S = this.S, p = this.player;
+        this.pickups++;
+        if (it.kind === 'potion') {
+            const before = this.hp;
+            this.hp = Math.min(T.hpMax, this.hp + T.potionHeal);
+            this.floatText(this.ctx.t('plusHp', { n: this.hp - before }), p.x, p.y + 70 * S, HP_FULL, Math.round(18 * S));
+        } else {
+            this.shieldT = T.shieldTime;
+            this.floatText(this.ctx.t('gotShield'), p.x, p.y + 70 * S, '#9CC4FF', Math.round(16 * S));
+        }
+        this.play('pickup');
+        this.removeItem(it);
+    }
+    private removeItem(it: Item): void {
+        this.items.splice(this.items.indexOf(it), 1);
+        Tween.stopAllByTarget(it.node);
+        it.node.destroy();
+    }
+
+    private hurtPlayer(e: Enemy): void {
+        if (this.invT > 0 || this.cfg.god) return;
+        const spec = ENEMIES[e.kind], p = this.player;
+        // Vùng Khiên: blocks hits from behind (enemy on the side opposite to where the player faces)
+        if (this.shieldT > 0 && (e.x - p.x) * p.face < 0) {
+            this.floatText(this.ctx.t('blocked'), p.x - p.face * 22 * this.S, p.y + 62 * this.S, '#9CC4FF', Math.round(16 * this.S));
+            this.play('block');
+            return;
+        }
+        this.hp = Math.max(0, this.hp - spec.dmg);
+        this.invT = T.inv;
+        this.floatText(this.ctx.t('minusHp', { n: spec.dmg }), p.x, p.y + 66 * this.S, '#FF6B6B', Math.round(13 * this.S));   // user: smaller (was 18)
+        this.lastHitName = this.ctx.t(spec.nameKey);
+        this.play('hurt');
+        this.shake(6 * this.S);
+        this.flashScreen();
+        if (this.hp <= 0) {
+            if (this.ctx.info.devMode) { this.hp = 1; return; }   // dev mode: never lose
+            this.crash();
+        }
+    }
+    private crash(): void {
+        this.phase = 'crash';
+        this.crashT = 1.1;
+        this.play('lose');
+        this.releaseDrag();
+        this.updateHud();
+        const p = this.player;
+        p.op.opacity = 255;
+        tween(p.root).to(0.35, { angle: -80 * p.face }, { easing: 'quadIn' }).start();
+    }
+    private endRound(): void {
+        this.phase = 'result';
+        const outcome = this.ctx.roundEnded({
+            score: this.points,
+            durationMs: Math.round(this.playT * 1000),
+            actions: this.slashes,
+            extra: { kills: this.kills, pickups: this.pickups },
+        });
+        this.showResult(outcome);
+    }
+
+    /** Fighters lower on screen are drawn in front. */
+    private sortDepth(): void {
+        const list = this.actors.children.slice().sort((a, b) => b.position.y - a.position.y);
+        list.forEach((n, i) => { if (n.getSiblingIndex() !== i) n.setSiblingIndex(i); });
+    }
+
+    // ---------------------------------------------------------------- effects
+
+    private star(x: number, y: number): void {
+        const S = this.S;
+        const n = makeNode('star', this.fxLayer, 40 * S, 40 * S);
+        n.setPosition(x, y);
+        const g = n.addComponent(Graphics);
+        const pts: number[] = [];
+        for (let i = 0; i < 10; i++) {
+            const a = Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? 6 : 15) * S;
+            pts.push(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        const path = () => { g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.close(); };
+        g.fillColor = col('#FFFFFF'); path(); g.fill();
+        g.lineWidth = 2 * S; g.strokeColor = col(INK); path(); g.stroke();
+        n.setScale(0.5, 0.5, 1);
+        const op = n.addComponent(UIOpacity);
+        tween(n).to(0.08, { scale: new Vec3(1.15, 1.15, 1) }).start();
+        tween(op).delay(0.12).to(0.12, { opacity: 0 }).call(() => n.destroy()).start();
+    }
+    /** Cheer text over an enemy (user 2026-12-19): pops, bounces, fades; bigger for higher levels. */
+    private cheer(s: string, e: Enemy, size: number, c: string): void {
+        const S = this.S;
+        const l = outlined(makeText(this.fxLayer, ` ${s} `, Math.round(size * S), c, 0, 'display'), Math.max(2, size * 0.12 * S), 0);
+        l.node.setPosition(clamp(e.x, -120 * S, 120 * S), e.y + (222 - ENEMIES[e.kind].top + 40) * e.s);
+        l.node.setScale(0.4, 0.4, 1);
+        const op = l.node.addComponent(UIOpacity);
+        tween(l.node).to(0.14, { scale: new Vec3(1.15, 1.15, 1) }, { easing: 'backOut' }).to(0.08, { scale: new Vec3(1, 1, 1) }).by(0.6, { position: new Vec3(0, 18 * S, 0) }).start();
+        tween(op).delay(0.5).to(0.3, { opacity: 0 }).call(() => l.node.destroy()).start();
+    }
+    private floatText(s: string, x: number, y: number, c: string, size: number): void {
+        const l = outlined(makeText(this.fxLayer, ` ${s} `, size, c, 0, 'display'), Math.max(2, size * 0.1), 0);
+        l.node.setPosition(x, y);
+        const op = l.node.addComponent(UIOpacity);
+        tween(l.node).by(0.7, { position: new Vec3(0, 30 * this.S, 0) }).start();
+        tween(op).delay(0.35).to(0.35, { opacity: 0 }).call(() => l.node.destroy()).start();
+    }
+    private banner(s: string, c: string): void {
+        const S = this.S;
+        const l = outlined(makeText(this.fxLayer, ` ${s} `, Math.round(44 * S), c, 0, 'display'), 4 * S, 4 * S);
+        l.node.setPosition(0, 0);
+        l.node.setScale(0.4, 0.4, 1);
+        const op = l.node.addComponent(UIOpacity);
+        tween(l.node).to(0.18, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
+        tween(op).delay(0.75).to(0.25, { opacity: 0 }).call(() => l.node.destroy()).start();
+    }
+    private shake(px: number): void {
+        const n = this.arena, y = this.acY;
+        Tween.stopAllByTarget(n);
+        n.setPosition(0, y);
+        tween(n).to(0.04, { position: new Vec3(px, y + px * 0.4, 0) }).to(0.04, { position: new Vec3(-px * 0.7, y - px * 0.3, 0) })
+            .to(0.04, { position: new Vec3(0, y, 0) }).start();
+    }
+    /** Short red flash over the whole screen when the player is hit. */
+    private flashScreen(): void {
+        const { W, H } = this;
+        const n = makeNode('flash', this.ctx.root, W, H);
+        const g = n.addComponent(Graphics);
+        g.fillColor = new Color(229, 72, 77, 90); g.rect(-W / 2, -H / 2, W, H); g.fill();
+        const op = n.addComponent(UIOpacity);
+        tween(op).to(0.25, { opacity: 0 }).call(() => n.destroy()).start();
+    }
+
+    // ---------------------------------------------------------------- screens
+
+    private bestScore(): number { return Math.max(this.ctx.info.bestScore, this.lastOutcome ? this.lastOutcome.best : 0); }
+    private fitScale(): number {
+        const avail = this.H - this.ctx.safeInsets.top - this.ctx.safeInsets.bottom;
+        return Math.min(1, avail / (800 * this.U));
+    }
+
+    /** Start screen: big Tân Binh, title, best, Play, How to play (character row = step 3). The arena stays visible behind. */
+    private showStart(): void {
+        this.overlay?.destroy();
+        const { U, W, H } = this;
+        this.hudOp.opacity = 0;
+        this.hintOp.opacity = 0;
+        const ov = makeNode('start', this.ctx.root, W, H);
+        ov.on(Node.EventType.TOUCH_START, () => undefined);
+        const g = ov.addComponent(Graphics);
+        g.fillColor = new Color(26, 18, 40, 205); g.rect(-W / 2, -H / 2, W, H); g.fill();
+        const sc = this.fitScale();
+        const y = (t: number) => this.top - t * U * sc;
+        // gladiator on a little sand disc
+        g.fillColor = col(SAND); g.ellipse(0, y(250), 90 * U * sc, 18 * U * sc); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = col(INK); g.ellipse(0, y(250), 90 * U * sc, 18 * U * sc); g.stroke();
+        const hero = makeFighter(ov, HEROES[this.heroId].spec, 0.85 * U * sc);
+        hero.root.setPosition(0, y(254));
+        const title = outlined(makeText(ov, this.ctx.t('title'), Math.round(50 * U * sc), GOLD, 0, 'display'), 4 * U, 5 * U);
+        title.node.setPosition(0, y(318));
+        // best
+        const bw = 200 * U, bh = 52 * U, by = y(400);
+        this.panel(g, 0, by, bw, bh, 14 * U, CREAM, 3 * U, 5 * U);
+        const bl = makeText(ov, this.ctx.t('best'), Math.round(13 * U), INK, 0, 'semi');
+        const bv = makeText(ov, String(this.bestScore()), Math.round(26 * U), INK, 0, 'display');
+        const layBest = () => {
+            if (!bl.isValid || !bv.isValid) return;
+            const aw = bl.node.getComponent(UITransform)!.width, vw = bv.node.getComponent(UITransform)!.width;
+            const tot = aw + 12 * U + vw;
+            bl.node.setPosition(-tot / 2 + aw / 2, by); bv.node.setPosition(tot / 2 - vw / 2, by);
+        };
+        bl.node.on(Node.EventType.SIZE_CHANGED, layBest); bv.node.on(Node.EventType.SIZE_CHANGED, layBest); layBest();
+        this.buildHeroRow(ov, y(500));
+        this.button(ov, this.ctx.t('play'), 270 * U, 64 * U, GOLD, () => this.onPlay(), 24, 'play', 'display').setPosition(0, y(630));
+        this.button(ov, this.ctx.t('howTo'), 180 * U, 46 * U, CREAM, () => this.showTutorial(), 15, 'help', 'semi').setPosition(0, y(706));
+        this.overlay = ov;
+    }
+
+    /** 4 characters (canvas): ring = this round's character, locked = faded + lock + "Xem QC" (rewarded ad). */
+    private buildHeroRow(parent: Node, y: number): void {
+        const U = this.U;
+        makeText(parent, this.ctx.t('heroesTitle'), Math.round(11 * U), MUTED, 0, 'semi').node.setPosition(0, y + 48 * U);
+        const r = 30 * U, gap = 86 * U;
+        HERO_IDS.forEach((k, i) => {
+            const locked = !this.isHeroOpen(k);
+            const n = makeNode('hero', parent, 2 * r + 10 * U, 2 * r + 10 * U);
+            n.setPosition((i - 1.5) * gap, y);
+            const g = n.addComponent(Graphics);
+            g.fillColor = col(CARD); g.circle(0, 0, r); g.fill();
+            g.lineWidth = 4 * U; g.strokeColor = col(k === this.heroId ? GOLD : CARD2); g.circle(0, 0, r); g.stroke();
+            const f = makeFighter(n, HEROES[k].spec, 0.25 * U);
+            f.root.setPosition(0, -25 * U);
+            if (locked) {
+                f.op.opacity = 90;
+                const lk = makeNode('lock', n, 22 * U, 24 * U);
+                lk.setPosition(r * 0.72, r * 0.72);
+                const lg = lk.addComponent(Graphics);
+                lg.lineWidth = 3 * U; lg.strokeColor = col(INK); lg.lineCap = Graphics.LineCap.ROUND;
+                lg.arc(0, 2 * U, 5.5 * U, 0, Math.PI, true); lg.stroke();
+                lg.fillColor = col(GOLD); lg.roundRect(-8.5 * U, -9 * U, 17 * U, 12 * U, 3 * U); lg.fill();
+                lg.lineWidth = 2.5 * U; lg.roundRect(-8.5 * U, -9 * U, 17 * U, 12 * U, 3 * U); lg.stroke();
+                lg.fillColor = col(INK); lg.circle(0, -3 * U, 2 * U); lg.fill();
+                const pw = 72 * U, ph = 20 * U;
+                const pill = makeNode('ad', n, pw, ph);
+                pill.setPosition(0, -r - 16 * U);
+                const pg = pill.addComponent(Graphics);
+                pg.fillColor = col(INK); pg.roundRect(-pw / 2 - 2 * U, -ph / 2 - 2 * U, pw + 4 * U, ph + 4 * U, ph / 2 + 2 * U); pg.fill();
+                pg.fillColor = col(GOLD); pg.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2); pg.fill();
+                const l = makeText(pill, this.ctx.t('watchAd'), Math.round(11 * U), INK, 0, 'display');
+                addBtnIcon(l, 'ad', Math.round(12 * U), col(INK));
+                n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
+                n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+                n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.unlockHero(k); });
+            } else {
+                const l = makeText(n, this.ctx.t(HEROES[k].nameKey), Math.round(11 * U), k === this.heroId ? GOLD : MUTED, 80 * U, 'semi');
+                l.node.setPosition(0, -r - 18 * U);
+            }
+        });
+    }
+
+    /** Locked character tapped: rewarded ad through Core; watched to the end = open for good and used this round. */
+    private unlockHero(k: HeroId): void {
+        if (this.phase !== 'start') return;
+        this.ctx.requestRewardedAd((result) => {
+            if (result !== 'rewarded') return;          // Core already told the player why
+            const list = this.ctx.storage.get<string[]>(KEY_HEROES, []);
+            if (list.indexOf(k) < 0) { list.push(k); this.ctx.storage.set(KEY_HEROES, list); }
+            if (this.phase !== 'start') return;
+            this.setHero(k);
+            const p = this.player;
+            p.x = 0; p.y = -30 * this.S; p.root.setPosition(p.x, p.y);
+            this.play('pickup');
+            this.showStart();
+        });
+    }
+
+    private onPlay(): void {
+        if (!this.ctx.storage.get<boolean>(KEY_TUT, false)) { this.showTutorial(); return; }
+        this.beginPlaying();
+    }
+
+    /** How to play: 4 lines; tap to start. */
+    private showTutorial(): void {
+        this.phase = 'tutorial';
+        this.overlay?.destroy();
+        const { U, W, H } = this;
+        this.hudOp.opacity = 0;
+        const ov = makeNode('tutorial', this.ctx.root, W, H);
+        const g = ov.addComponent(Graphics);
+        g.fillColor = new Color(26, 18, 40, 225); g.rect(-W / 2, -H / 2, W, H); g.fill();
+        const sc = this.fitScale();
+        const y = (t: number) => this.top - t * U * sc;
+        outlined(makeText(ov, this.ctx.t('howTo'), Math.round(32 * U), CREAM, 0, 'display'), 3 * U, 4 * U).node.setPosition(0, y(110));
+        const cw = W - 44 * U, ch = 290 * U, cy = y(320);
+        this.panel(g, 0, cy, cw, ch, 18 * U, CARD, 3 * U, 6 * U);
+        ['how1', 'how2', 'how3', 'how4'].forEach((key, i) => {
+            const ly = cy + ch / 2 - 42 * U - i * 68 * U;
+            g.fillColor = col(i === 2 ? RED : GOLD); g.circle(-cw / 2 + 24 * U, ly, 6 * U); g.fill();
+            const l = makeText(ov, this.ctx.t(key), Math.round(15 * U), CREAM, cw - 64 * U, 'medium');
+            l.horizontalAlign = HorizontalTextAlignment.LEFT;
+            l.node.setPosition(16 * U, ly);
+        });
+        outlined(makeText(ov, this.ctx.t('tapToStart'), Math.round(16 * U), GOLD, 0, 'display'), 2 * U, 0).node.setPosition(0, cy - ch / 2 - 34 * U);
+        ov.on(Node.EventType.TOUCH_END, () => {
+            this.ctx.storage.set(KEY_TUT, true);
+            this.beginPlaying();
+        });
+        this.overlay = ov;
+    }
+
+    /** Result (Core's common layout). */
+    private showResult(o: RoundOutcome): void {
+        this.lastOutcome = o;
+        this.overlay?.destroy();
+        const { U, W, H } = this;
+        this.hudOp.opacity = 0;
+        this.hintOp.opacity = 0;
+        const ov = makeNode('result', this.ctx.root, W, H);
+        ov.on(Node.EventType.TOUCH_START, () => undefined);
+        const g = ov.addComponent(Graphics);
+        g.fillColor = new Color(26, 18, 40, 225); g.rect(-W / 2, -H / 2, W, H); g.fill();
+        const lines: string[] = [];
+        const rows: [string, string][] = [];
+        if (!o.trial) {
+            if (o.unlockedNames.length) o.unlockedNames.forEach((n) => lines.push(this.ctx.t('unlocked', { game: n })));
+            else if (o.progressText) lines.push(o.progressText);
+            if (o.rank !== null) rows.push([this.ctx.t('rank'), '#' + o.rank]);
+        }
+        const pw = W - 48 * U;
+        const ph = (330 + (o.newBest && !o.trial ? 40 : 0) + (o.trial ? 60 : 0) + (o.trial ? 0 : 34) + lines.length * 30 + rows.length * 34) * U;
+        const cy = 90 * U;
+        this.panel(g, 0, cy, pw, ph, 24 * U, CARD, 3 * U, 8 * U);
+        let yy = cy + ph / 2 - 40 * U;
+        outlined(makeText(ov, ` ${this.ctx.t(o.trial ? 'trialOver' : 'out')} `, Math.round((o.trial ? 30 : 38) * U), RED, 0, 'display'), 3 * U, 0).node.setPosition(0, yy);
+        yy -= 40 * U;
+        if (this.lastHitName) makeText(ov, this.ctx.t('byEnemy', { name: this.lastHitName }), Math.round(14 * U), MUTED, pw - 40 * U, 'semi').node.setPosition(0, yy);
+        yy -= 62 * U;
+        outlined(makeText(ov, ` ${o.score} `, Math.round(84 * U), GOLD, 0, 'display'), 4 * U, 0).node.setPosition(0, yy);
+        yy -= 66 * U;
+        if (o.newBest && !o.trial) {
+            const bw = 140 * U, bh = 28 * U;
+            this.panel(g, 0, yy, bw, bh, bh / 2, GOLD, 3 * U, 0);
+            const nb = makeText(ov, this.ctx.t('newBest'), Math.round(15 * U), INK, 0, 'display');
+            nb.node.setPosition(0, yy); nb.node.angle = 3;
+            yy -= 40 * U;
+        }
+        const rw = pw - 44 * U;
+        const row = (k: string, v: string, vc: string, kind: FontKind = 'semi') => {
+            const a = makeText(ov, k, Math.round(15 * U), CREAM, rw, kind); a.horizontalAlign = HorizontalTextAlignment.LEFT; a.node.setPosition(0, yy);
+            const b = makeText(ov, v, Math.round(15 * U), vc, rw, 'display'); b.horizontalAlign = HorizontalTextAlignment.RIGHT; b.node.setPosition(0, yy);
+            yy -= 28 * U;
+        };
+        row(this.ctx.t('rowKills', { n: this.kills }), '', GOLD);
+        row(this.ctx.t('rowTime', { n: Math.floor(this.playT) }), '', GOLD);
+        g.fillColor = col(CARD2); g.rect(-rw / 2, yy + 12 * U, rw, 2 * U); g.fill();
+        yy -= 4 * U;
+        if (o.trial) {
+            makeText(ov, this.ctx.t('trialNote'), Math.round(14 * U), MUTED, rw, 'medium').node.setPosition(0, yy - 14 * U);
+            yy -= 60 * U;
+        } else {
+            row(this.ctx.t('bestLine'), String(o.best), CREAM, 'display');
+            yy -= 6 * U;
+        }
+        for (const line of lines) {
+            const l = makeText(ov, line, Math.round(13 * U), MUTED, rw, 'medium'); l.horizontalAlign = HorizontalTextAlignment.LEFT; l.node.setPosition(0, yy);
+            yy -= 30 * U;
+        }
+        for (const r of rows) row(r[0], r[1], CREAM);
+        const by = cy - ph / 2 - 60 * U;
+        const bw = 260 * U;
+        const first = o.trial
+            ? this.button(ov, this.ctx.t('trialAgain'), bw, 60 * U, GOLD, () => this.ctx.requestTrialAgain(), 16, 'ad', 'display')
+            : this.button(ov, this.ctx.t('again'), bw, 60 * U, GOLD, () => this.ctx.requestRestart(), 24, 'retry', 'display');
+        first.setPosition(0, by);
+        this.button(ov, this.ctx.t('toMap'), bw, 50 * U, CREAM, () => this.ctx.requestExit(), 17, 'map', 'semi').setPosition(0, by - 78 * U);
+        ov.setScale(0.92, 0.92, 1);
+        tween(ov).to(0.18, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
+        this.overlay = ov;
+    }
+
+    // ---------------------------------------------------------------- drawing helpers
+
+    /** Flat card: dark border + thicker dark bottom edge (Core style). */
+    private panel(g: Graphics, cx: number, cy: number, w: number, h: number, r: number, fill: string, border: number, bottom: number): void {
+        g.fillColor = col(INK);
+        g.roundRect(cx - w / 2 - border, cy - h / 2 - border - bottom, w + border * 2, h + border * 2 + bottom, r + border);
+        g.fill();
+        g.fillColor = col(fill);
+        g.roundRect(cx - w / 2, cy - h / 2, w, h, r);
+        g.fill();
+    }
+    private button(parent: Node, s: string, w: number, h: number, fill: string, onTap: () => void, size: number, icon: BtnIcon, kind: FontKind): Node {
+        const U = this.U;
+        const n = makeNode('btn', parent, w, h + 6 * U);
+        const g = n.addComponent(Graphics);
+        this.panel(g, 0, 0, w, h, 16 * U, fill, 3 * U, 6 * U);
+        const lbl = makeText(n, s, Math.round(size * U), INK, 0, kind);
+        addBtnIcon(lbl, icon, Math.round(size * (kind === 'display' ? 0.8 : 1.1) * U), col(INK));
+        n.on(Node.EventType.TOUCH_START, () => n.setScale(0.96, 0.96, 1));
+        n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+        n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); onTap(); });
+        return n;
+    }
+}
+
+registerGame(NS, (ctx) => new DauTruong(ctx));

@@ -6,6 +6,13 @@
 ## Nhật ký
 
 ### 2026-12-19
+- **Game 17** (người dùng: chơi tới 60 điểm chưa thấy cấp 2–3): đã code Lính Khiên, Mũ Ưng (cấp 2) và Gã Khổng Lồ (cấp 3); cứ 10 kẻ địch cấp 1 ra thì thêm 2 cấp 2, cứ 20 cấp 1 thì thêm 1 cấp 3 (thay tỉ lệ theo điểm). Chữ cổ vũ khi trúng / hạ cấp 2–3.
+- **Game 17**: thêm hàng 4 nhân vật ở màn bắt đầu (người dùng báo thiếu): Tân Binh, Sừng Trâu mở sẵn; Bách Phu Trưởng, Nhà Vô Địch mở bằng QC có thưởng; mỗi ván bốc ngẫu nhiên trong các nhân vật đã mở.
+- **Game 17** (người dùng): kẻ địch vòng ra cả sau lưng người chơi (Claude: một nửa số địch); mỗi nhát chém chỉ trúng 2 kẻ địch gần nhất.
+- **Game 17** (người dùng): bỏ Giày Gió; kẻ địch ra mỗi 1,5–2,5 s (trước 2–4 s); chữ "−15 MÁU" nhỏ lại; Bình Máu có đồng hồ riêng, rơi khi dưới 50 máu kể cả trước 5 điểm (Claude, vì người dùng không thấy bình máu xuất hiện).
+- **Game 17 sau lần chơi thử đầu** (người dùng): có âm thanh (tự tổng hợp, "bịch bịch" khi chém trúng); sân to hơn (sàn 154 → 178); vào ván có sẵn 3 kẻ địch; **máu 100, 1 thanh liền xanh → đỏ** (bỏ 5 ô); sát thương cấp 1/2/3 = 15/25/40, hiện "−15 MÁU"; **vật phẩm rơi từ 5 điểm**, Bình Máu chỉ rơi khi dưới 50 máu (hồi 30: Claude đề xuất). Icon + ảnh bìa đã làm (`art-src/game-17/gen.py`).
+- **Game 17 mới: Đấu Trường / Arena Brawl (tên tạm)** (người dùng): thiết kế xong bản đầu, `app/assets/games/game-17/GAME-DESIGN.md`, canvas `8pzJRwvMRGLZKqEGPJpQ5K`. Chốt: kéo tay đi + tự quay mặt theo hướng kéo (bỏ chạm 2 lần xoay), chạm chém; kẻ địch chém không báo trước (người dùng bác dấu "!"); không đồng hồ cát, tính điểm thuần; 4 cửa luôn mở, ra địch 2–4 s, không giới hạn số địch (giới hạn ẩn ~30); vật phẩm Bình Máu + Vùng Khiên (vùng sau lưng, không đeo khiên) + Giày Gió (bỏ Chém Xoay); sân dời lên trên chừa vùng kéo tay; nền cảnh đấu trường La Mã; tiếng "bịch bịch" khi chém trúng; chữ cổ vũ khi trúng/hạ cấp 2–3; nhân vật chỉ 1 kiếm (Song Kiếm → Sừng Trâu), Lính Khiên + Ngư Thủ chuyển thành kẻ địch.
+- **Xóa game 17 Giữ Đồi / Hold the Ridge** (người dùng): xóa `art-src/game-17/` (GAME-DESIGN + .meta), gỡ khỏi CLAUDE.md (mục 8, 11, 13). Bản thiết kế cũ còn trong lịch sử git; canvas `3L8T5J4uaCzLDLNEXX9pgc` chưa xóa.
 - **Game 16**: bóng tối đen kín (trước che 93%, còn nhìn thấy mờ), người dùng.
 - **Game 16 bóng đêm** (người dùng: làm, bắt đầu từ mê cung 5) + Đèn Pha + Radar; **hàng chọn xe** 4 xe (2 mở sẵn, 2 mở bằng QC có thưởng). Đã code.
 - **Game 16**: tối đa 5 viên đạn địch cùng lúc trên màn (trước 4), người dùng.

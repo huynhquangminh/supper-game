@@ -73,6 +73,7 @@ const ENTRIES: GameEntry[] = [
     { id: 'game-14', order: 14, bundle: 'game-14',     name: { vi: 'Môtô', en: 'Moto Hill' } /* VI user 2026-11-29, EN user 2026-12-15 */, color: '#3FA34D', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-13', minScore: 40, topPercent: 10 }, icon: 'catalog/game-14/icon', cover: 'catalog/game-14/cover' },
     { id: 'game-15', order: 15, bundle: 'game-15',     name: { vi: 'Rượt Đuổi', en: 'Hot Pursuit' } /* VI user 2026-12-01, EN user 2026-12-15 */, color: '#FF9F1C', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-14', minScore: 150, topPercent: 10 }, icon: 'catalog/game-15/icon', cover: 'catalog/game-15/cover' },
     { id: 'game-16', order: 16, bundle: 'game-16',     name: { vi: 'Tăng Mê Cung', en: 'Maze Tanks' } /* tentative names (Claude 2026-12-17) */, color: '#6E8B3D', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-15', minScore: 150, topPercent: 10 }, icon: 'catalog/game-16/icon', cover: 'catalog/game-16/cover' },
+    { id: 'game-17', order: 17, bundle: 'game-17',     name: { vi: 'Đấu Trường', en: 'Arena Brawl' } /* tentative names (Claude 2026-12-19) */, color: '#9A6A3A', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-16', minScore: 150 /* [Đề xuất] */, topPercent: 10 }, icon: 'catalog/game-17/icon', cover: 'catalog/game-17/cover' },
 ];
 
 /** Applies UNLOCK_PHASE to a planned rule. */

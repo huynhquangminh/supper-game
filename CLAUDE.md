@@ -1,6 +1,6 @@
 # CLAUDE.md — XómGem
 
-> File này chỉ ghi **những gì đang đúng** (viết lại 2026-12-12, sửa 2026-12-17). Lịch sử, phương án đã bỏ và ngày chốt từng chi tiết: `DECISIONS-LOG.md`.
+> File này chỉ ghi **những gì đang đúng** (viết lại 2026-12-12, sửa 2026-12-19). Lịch sử, phương án đã bỏ và ngày chốt từng chi tiết: `DECISIONS-LOG.md`.
 > Chi tiết từng game: `app/assets/games/game-XX/GAME-DESIGN.md` (nếu thiếu chi tiết mới, tra mục của game đó trong phần lưu trữ của `DECISIONS-LOG.md`).
 > Có quyết định mới thì ghi vào "Nhật ký" của `DECISIONS-LOG.md` rồi sửa file này cho khớp.
 
@@ -84,7 +84,7 @@ Pha `'dev'` (10 điểm mỗi game, `DEV_UNLOCK_SCORE`) và `'top'` (luật top 
 **Quảng cáo** (`core/scripts/services/AdsService.ts`, luồng chi tiết `CORE-FLOWS.md` mục 6–9):
 - **QC xen giữa** (2026-12-15): đếm ván chơi xong (mọi game, không tính ván chơi thử), đủ **ngẫu nhiên 3–5 ván** (`ROUNDS_PER_AD_MIN/MAX`) thì hiện 1 QC khi rời màn kết quả (Chơi lại / Về bản đồ), rồi bốc số mới. Không hiện lúc vào game từ con phố, không giữa ván, không từ bảng tạm dừng; không tải được thì chơi tiếp và thử lại sau ván kế. Code: `AdsService.countRound/afterRound`, `GameFrame.leaveResult`.
 - **QC có thưởng**: chơi thử 1 ván ở 3 game khóa kế tiếp (tối đa **5 lần/game/ngày**, đếm trên máy; ván chơi thử không tính điểm, không tính mở khóa) · "chơi thử thêm 1 ván" · ~~Cài đặt: xem 1 QC → 20 phút không QC xen giữa~~ (**tạm ẩn** 2026-12-15, `NO_ADS_ENABLED = false`, code còn giữ) · mở nhân vật trong game (lệnh `requestRewardedAd`, dùng chung đơn vị "choi-thu").
-- **Nhân vật mở bằng QC**: màn bắt đầu có hàng nhân vật (vòng viền = nhân vật ván này, khóa = mờ + ổ khóa + "Xem QC"); mỗi ván bốc ngẫu nhiên trong các nhân vật đã mở; mở sẵn 2 cái đầu; lưu trong storage của game. **Đã có** ở game 1, 5, 9, 10, 13, 14, 15, 16; **8 game còn lại chờ người dùng duyệt ảnh màn chờ**.
+- **Nhân vật mở bằng QC**: màn bắt đầu có hàng nhân vật (vòng viền = nhân vật ván này, khóa = mờ + ổ khóa + "Xem QC"); mỗi ván bốc ngẫu nhiên trong các nhân vật đã mở; mở sẵn 2 cái đầu; lưu trong storage của game. **Đã có** ở game 1, 5, 9, 10, 13, 14, 15, 16, 17; **8 game còn lại chờ người dùng duyệt ảnh màn chờ**.
 - **AdMob** (cầu nối Objective-C tự viết, không plugin): `app/native/engine/ios/admob/` (`AdMobBridge.m`: cấu hình → (khi JS gọi) UMP → ATT → khởi động AdMob → tải sẵn QC; `AdAudio.mm` tắt tiếng Cocos khi QC chạy), gọi từ `AppDelegate.mm`, khai báo trong `CMakeLists.txt`. SDK **13.13.0 framework tĩnh** đặt tay ở `app/native/engine/ios/libs/` (chỉ link, không nhúng; `-force_load`; thiếu SDK vẫn build, chỉ không có QC). JS: `services/AdMobProvider.ts` qua `jsbBridgeWrapper` (sự kiện `admob.*`).
 - Mã: `config/AdConfig.ts` — `ADS_USE_TEST_IDS = true` (mã thử Google), `REAL_UNITS` đã điền (vao-game, choi-thu, kh-qc-20p). `Info.plist`: `GADApplicationIdentifier` mã thật `ca-app-pub-7529693328536425~6013587347`, `NSUserTrackingUsageDescription`, 50 `SKAdNetworkItems`.
 - **Hỏi đồng ý quảng cáo / ATT** (chốt 2026-12-12): lần đầu, ngay sau M1 nhập tên, trước game đầu tiên: form UMP (chỉ EEA/Anh) → màn giải thích `AdConsentModal` (1 nút "Tiếp tục") → hộp ATT của iPhone → khởi động AdMob. Chỉ hỏi khi có mạng (`sys.getNetworkType()` + lỗi mạng của UMP); **không có mạng thì để dành** (khóa `ads.consentDone` chưa có) và hỏi lại khi mở app, từ game về con phố, hoặc app quay lại từ nền (`MapScreen.askAdConsent`, `AdsService.ensureConsent`). Trước khi hỏi xong không xin QC nào (QC vào game bỏ qua). Các lần mở sau: `admob.start` khởi động lặng lẽ. Sự kiện native mới: `admob.gatherConsent`, `admob.askAtt`, `admob.start`, `admob.consent`.
@@ -117,7 +117,7 @@ SupperGame/
 │   ├── assets/resources/     # font, icon/ảnh bìa (catalog/), âm thanh Core
 │   ├── native/engine/ios/    # Info.plist, icon, AdMob (giữ qua các lần build)
 │   └── library/ temp/ build/ local/ profiles/   # Cocos tự sinh, không commit
-├── art-src/<game-id>/        # nguồn hình + âm thanh; art-src/game-17/ = thiết kế game đang hoãn
+├── art-src/<game-id>/        # nguồn hình + âm thanh
 ├── store-assets/             # icon store, ảnh chụp, script
 └── tools/                    # build-ios.sh, ios-build.json, https-preview.sh (tools/bin/ không commit)
 ```
@@ -181,10 +181,11 @@ Canvas: `https://claude.ai/artifact/<mã>`. Canvas Core: trang chủ con phố `
 
 **Game 16 Tăng Mê Cung / Maze Tanks (tên tạm): ĐANG LÀM** (người dùng 2026-12-17): xe tăng bắn đạn dội tường trong mê cung (tĩnh / tường gạch / tường động, có bóng đêm), cần lái ảo + nút bắn, đạn mình dội lại trúng mình cũng mất máu, thanh máu + vật phẩm, đạn địch không hại địch, không giới hạn thời gian. Thiết kế `app/assets/games/game-16/GAME-DESIGN.md`, canvas `Xs51Zd6GyFXLccExHayaLy`. **Bước 1 đã code 2026-12-17** (mê cung tĩnh, Xe Thường + Trinh Sát, máu, cổng, điểm, màn bắt đầu / cách chơi / kết quả), có icon + ảnh bìa, nhạc nền, tường gạch, vật phẩm, bóng đêm (từ mê cung 5), hàng xe mở bằng QC; chưa có tường động, Xe Pháo, Xe Giáp, chi tiết riêng của bối cảnh.
 
-**Game 17 Giữ Đồi / Hold the Ridge: HOÃN** (người dùng 2026-12-12; 2026-12-17 lùi từ 16 xuống 17), không có trong `app/`; thiết kế ở `art-src/game-17/GAME-DESIGN.md`, canvas `3L8T5J4uaCzLDLNEXX9pgc` (chưa duyệt).
+**Game 17 Đấu Trường / Arena Brawl (tên tạm): ĐANG THIẾT KẾ** (người dùng 2026-12-19): đấu trường La Mã tròn, dọc; 4 cửa luôn mở, cứ 1,5–2,5 s một kẻ địch ra cửa ngẫu nhiên, không giới hạn số địch (giới hạn ẩn ~30); kéo tay để đi + tự quay mặt, chạm để chém (trúng phía trước); 6 kẻ địch cấp 1–3 (1/2/3 nhát), chém mỗi 2–4 s không báo trước; vào ván có 3 địch; 100 máu 1 thanh xanh → đỏ, bị chém −15/−25/−40 theo cấp; không đồng hồ, điểm +1/+2/+3; vật phẩm: Bình Máu (khi dưới 50 máu), Vùng Khiên (sau lưng, từ 5 điểm); chữ cổ vũ; địch hóa đen tan khói. Thiết kế `app/assets/games/game-17/GAME-DESIGN.md`, canvas `8pzJRwvMRGLZKqEGPJpQ5K`. **Bước 1 đã code 2026-12-19** (`DauTruong.ts`: sân + nền La Mã, Tân Binh, kéo/quay mặt/chém, 3 địch cấp 1, máu, điểm, vật phẩm, âm thanh, hàng 4 nhân vật (2 mở bằng QC), màn bắt đầu / cách chơi / kết quả; font Be Vietnam Pro 800/600/500), đã thêm vào `GameCatalog.ts`, có icon + ảnh bìa (`art-src/game-17/gen.py`). Lệnh thử `?daGod=1`, `?daScore=N`.
 
 ## 12. Chờ người dùng quyết
 
+- Game 17 Đấu Trường: duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên, màu, font, số liệu bảng độ khó, tầm chém, Gã Khổng Lồ mất 2 ô, mốc mở khóa từ Tăng Mê Cung tạm 150).
 - Game 16 Tăng Mê Cung: duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên, đạn sơn, sát thương, luật bắn của địch, bảng độ khó) + mốc mở khóa từ Rượt Đuổi (đang tạm 150); chơi thử bước 1.
 - Nhân vật mở bằng QC cho game 2, 3, 4, 6, 7, 8, 11, 12 (duyệt ảnh màn chờ).
 - Font tiêu đề VI game 3 "BÓNG ĐỔI MÀU" (Fredoka thiếu Đ, Ổ; màn bắt đầu bản VI vẫn ghi "BALL JUMP").
@@ -203,6 +204,5 @@ Người dùng yêu cầu 2026-12-12: giữ lại, nhắc khi quay lại phần 
   3. Tự kiểm tra trước build: lệnh tìm API cấm trên native (`\p{`, `normalize`, `Intl`, `toLocaleString`, `localeCompare`) trong `build-ios.sh`; rà 25 chỗ `.active =` trong code game xem có node Graphics không.
   4. Thời gian vào game dài (QC xen giữa + màn tải 3 s + splash 3 s, không miễn người mới): theo dõi tỉ lệ bỏ app, cân nhắc rút màn tải sau QC.
   5. Bổ sung `RELEASE-CHECKLIST.md`: trang chính sách quyền riêng tư (Cài đặt vẫn "sẽ có sau"), `PrivacyInfo.xcprivacy` của app, ảnh chụp + nội dung trang store VI/EN, chỉ iPhone hay cả iPad, tách câu ATT sang `vi.lproj`/`en.lproj` và bỏ `zh-Hans.lproj`, Bundle ID chính thức, nhãn tuổi 13+.
-- **Game 17** Giữ Đồi (mục 11).
 - **Android** (sau iOS).
 - **Backend / bảng xếp hạng / top % / đồng bộ** (Supabase): để sau, không làm khi chưa được yêu cầu.
