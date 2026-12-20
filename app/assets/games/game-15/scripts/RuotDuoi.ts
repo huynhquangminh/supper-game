@@ -529,7 +529,9 @@ const BG: Record<BgId, { nameKey: string; ground: string; patch: string }> = {
 
 /** Hard obstacle on the ground: circle (r) or box (hw, hh). Bulldozer flattens the small round ones. */
 interface Obs { x: number; y: number; r: number; hw: number; hh: number; box: boolean; node: Node | null; alive: boolean; flat: boolean }
-interface Cell { key: string; node: Node; obs: Obs[] }
+interface Cell { i: number; j: number; node: Node; obs: Obs[] }
+/** Numeric map key of ground cell (i, j): no string building in the per-frame obstacle checks. */
+function cellKey(i: number, j: number): number { return (i + 32768) * 65536 + (j + 32768); }
 
 // ---------------------------------------------------------------- game objects
 
@@ -592,7 +594,7 @@ export class RuotDuoi implements GameModule {
     // state
     private phase: Phase = 'loading';
     private paused = false;
-    private cells = new Map<string, Cell>();
+    private cells = new Map<number, Cell>();
     private player: Body = { x: 0, y: 0, h: 0, r: 10, d: 10 };
     private camX = 0; private camY = 0;
     private target = 0;           // heading asked by the stick
@@ -1371,20 +1373,32 @@ export class RuotDuoi implements GameModule {
 
     // ---------------------------------------------------------------- ground cells + obstacles
 
+    /**
+     * Streams ground cells around the camera (perf 2026-12-20, "giật lag"): cells that touch the screen are built at
+     * once, the look-ahead ring (0.9 cell) at most ONE per frame, nearest first, so crossing a cell border no longer
+     * builds a whole row of Graphics in a single frame. Cells more than 1.3 cells off screen are removed.
+     */
     private updateCells(): void {
-        const C = T.cell * this.U;
-        const x0 = Math.floor((this.camX - this.W / 2 - C * 0.6) / C), x1 = Math.floor((this.camX + this.W / 2 + C * 0.6) / C);
-        const y0 = Math.floor((this.camY - this.H / 2 - C * 0.6) / C), y1 = Math.floor((this.camY + this.H / 2 + C * 0.6) / C);
+        const C = T.cell * this.U, cx = this.camX, cy = this.camY, hw = this.W / 2, hh = this.H / 2;
+        const x0 = Math.floor((cx - hw - C * 0.9) / C), x1 = Math.floor((cx + hw + C * 0.9) / C);
+        const y0 = Math.floor((cy - hh - C * 0.9) / C), y1 = Math.floor((cy + hh + C * 0.9) / C);
+        const sx0 = Math.floor((cx - hw) / C), sx1 = Math.floor((cx + hw) / C);
+        const sy0 = Math.floor((cy - hh) / C), sy1 = Math.floor((cy + hh) / C);
+        let bi = 0, bj = 0, bd = Infinity;
         for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) {
-            const key = i + ',' + j;
-            if (!this.cells.has(key)) this.cells.set(key, this.makeCell(i, j));
+            const key = cellKey(i, j);
+            if (this.cells.has(key)) continue;
+            if (i >= sx0 && i <= sx1 && j >= sy0 && j <= sy1) { this.cells.set(key, this.makeCell(i, j)); continue; }
+            const dx = (i + 0.5) * C - cx, dy = (j + 0.5) * C - cy, d = dx * dx + dy * dy;
+            if (d < bd) { bd = d; bi = i; bj = j; }
         }
+        if (bd < Infinity) this.cells.set(cellKey(bi, bj), this.makeCell(bi, bj));
+        const rx0 = Math.floor((cx - hw - C * 1.3) / C), rx1 = Math.floor((cx + hw + C * 1.3) / C);
+        const ry0 = Math.floor((cy - hh - C * 1.3) / C), ry1 = Math.floor((cy + hh + C * 1.3) / C);
         this.cells.forEach((c, key) => {
-            const [i, j] = key.split(',').map(Number);
-            if (i < x0 - 1 || i > x1 + 1 || j < y0 - 1 || j > y1 + 1) {
-                c.node.destroy(); c.obs.forEach((o) => o.node?.destroy());
-                this.cells.delete(key);
-            }
+            if (c.i >= rx0 && c.i <= rx1 && c.j >= ry0 && c.j <= ry1) return;
+            c.node.destroy(); c.obs.forEach((o) => o.node?.destroy());
+            this.cells.delete(key);
         });
     }
     private makeCell(i: number, j: number): Cell {
@@ -1406,9 +1420,39 @@ export class RuotDuoi implements GameModule {
             obs.push({ ...o, node: n, alive: true });
         };
         const bg = this.bg;
-        // City grid (user 2026-12-04: "khu phố lưới", every place): each cell = a block in the middle with a road all
+        // a few small obstacles of the place inside [x0, x0 + span] x [y0, y0 + span] (round ones: the dozer flattens them)
+        const scatter = (n: number, x0: number, y0: number, span: number) => {
+            const kinds = OBSTACLES[bg];
+            if (!kinds.length) return;
+            const placed: { x: number; y: number }[] = [];
+            for (let t = 0; t < n * 4 && placed.length < n; t++) {
+                const x = x0 + rng() * span, y = y0 + rng() * span;
+                if (bg === 'port' && rng() < 0.5) {
+                    // port: a short stack of 2 containers (hard box)
+                    const vert = rng() < 0.5, hw = (vert ? 22 : 46) * U, hh = (vert ? 46 : 22) * U;
+                    if (!clear(x, y, 50 * U) || placed.some((q) => Math.hypot(q.x - x, q.y - y) < 110 * U)) continue;
+                    placed.push({ x, y });
+                    add({ x, y, r: 0, hw, hh, box: true, flat: false }, (og) => drawBlock(og, bg, hw, hh, U, rng));
+                    continue;
+                }
+                const kind = kinds[Math.floor(rng() * kinds.length)];
+                const r = OB_R[kind] * U;
+                if (!clear(x, y, r) || placed.some((q) => Math.hypot(q.x - x, q.y - y) < 90 * U)) continue;
+                placed.push({ x, y });
+                const box = kind === 'barrier';
+                add({ x, y, r, hw: box ? 36 * U : 0, hh: box ? 11 * U : 0, box, flat: !box && kind !== 'rock' }, (og) => drawObstacle(og, kind, U));
+            }
+        };
+        if (bg !== 'street') {
+            // Open ground (user 2026-12-20: dropped the 2026-12-04 "khu phố lưới" for these 5 places): no roads, no
+            // houses, only the place's patches + small obstacles scattered around.
+            drawOpenCell(g, bg, C, U, rng);
+            scatter(1 + Math.floor(rng() * 3), ox + 24 * U, oy + 24 * U, C - 48 * U);
+            return { i, j, node, obs };
+        }
+        // Street only: city grid (original design "ô phố bàn cờ"): each cell = a block in the middle with a road all
         // around it (T.roadW on each side, so two neighbouring cells make one wide road). Some blocks are split by a
-        // narrow alley; some cells are open plazas with a few small obstacles. (0, 0) is always a crossroads.
+        // narrow alley; some cells are small parks with trees. (0, 0) is always a crossroads.
         // Police steer around blocks but turn badly: lure them into a wall or into each other at a corner.
         const RW = T.roadW * U, maxHalf = C / 2 - RW - 14 * U;
         const cx = ox + C / 2, cy = oy + C / 2;
@@ -1428,29 +1472,17 @@ export class RuotDuoi implements GameModule {
                 }
             }
         } else {
-            // open plaza: the place's look + a few small obstacles (round ones: the dozer flattens them)
             drawPlaza(g, bg, C, RW, U, rng);
-            const kinds = OBSTACLES[bg];
-            const n = kinds.length ? 1 + Math.floor(rng() * 3) : 0;
-            const placed: { x: number; y: number }[] = [];
-            for (let t = 0; t < n * 4 && placed.length < n; t++) {
-                const x = ox + RW + 24 * U + rng() * (C - 2 * RW - 48 * U), y = oy + RW + 24 * U + rng() * (C - 2 * RW - 48 * U);
-                const kind = kinds[Math.floor(rng() * kinds.length)];
-                const r = OB_R[kind] * U;
-                if (!clear(x, y, r) || placed.some((q) => Math.hypot(q.x - x, q.y - y) < 90 * U)) continue;
-                placed.push({ x, y });
-                const box = kind === 'barrier';
-                add({ x, y, r, hw: box ? 36 * U : 0, hh: box ? 11 * U : 0, box, flat: !box && kind !== 'rock' }, (og) => drawObstacle(og, kind, U));
-            }
+            scatter(1 + Math.floor(rng() * 3), ox + RW + 24 * U, oy + RW + 24 * U, C - 2 * RW - 48 * U);
         }
-        return { key: i + ',' + j, node, obs };
+        return { i, j, node, obs };
     }
     /** Nearest obstacle touching a circle: push-out normal + depth. */
     private obstacleAt(x: number, y: number, r: number): { nx: number; ny: number; pen: number; obs: Obs | null } | null {
         const C = T.cell * this.U;
         const ci = Math.floor(x / C), cj = Math.floor(y / C);
         for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
-            const cell = this.cells.get(i + ',' + j);
+            const cell = this.cells.get(cellKey(i, j));
             if (!cell) continue;
             for (const o of cell.obs) {
                 if (!o.alive) continue;
@@ -1955,6 +1987,11 @@ function drawGroundCell(g: Graphics, bg: BgId, C: number, U: number): void {
         g.moveTo(t, 0); g.lineTo(t + 20 * U, 0);
     }
     g.stroke();
+}
+/** Open ground cell (every place but the street): the place's ground, 2 patches, the place's decoration (no collision). */
+function drawOpenCell(g: Graphics, bg: BgId, C: number, U: number, rng: () => number): void {
+    g.fillColor = col(BG[bg].ground); g.rect(0, 0, C, C); g.fill();
+    drawPlaza(g, bg, C, 0, U, rng);
 }
 /** Open plaza look inside the lot (no collision). */
 function drawPlaza(g: Graphics, bg: BgId, C: number, RW: number, U: number, rng: () => number): void {

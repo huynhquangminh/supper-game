@@ -130,7 +130,7 @@ const T = {
     playerScale: 0.4, enemyScale: 0.35,
 };
 
-type EnemyKind = 'ngu' | 'gay' | 'giao' | 'khien' | 'muung' | 'khonglo';
+type EnemyKind = 'ngu' | 'gay' | 'giao' | 'khien' | 'muung' | 'khonglo' | 'cung';
 /** dmg (user 2026-12-19): level 1 = 15, level 2 = 25, level 3 = 40 HP. */
 interface EnemySpec { lv: number; hits: number; speed: number; reach: number; dmg: number; from: number; top: number; nameKey: string }   // top = SVG y of the head top (HP bar above it)
 /** GAME-DESIGN "Kẻ địch" (levels / hits / damage: user; speed, reach, first score: [Đề xuất]). */
@@ -141,7 +141,13 @@ const ENEMIES: Record<EnemyKind, EnemySpec> = {
     khien:   { lv: 2, hits: 2, speed: 40, reach: 44, dmg: 25, from: 0, top: 92, nameKey: 'eKhien' },
     muung:   { lv: 2, hits: 2, speed: 60, reach: 50, dmg: 25, from: 0, top: 86, nameKey: 'eMuUng' },
     khonglo: { lv: 3, hits: 3, speed: 30, reach: 56, dmg: 40, from: 0, top: 70, nameKey: 'eKhongLo' },
+    // Cung Thủ (user 2026-12-20): from 40 points, shoots from the edge. [Đề xuất] 1 hit, arrow -15, +2 points
+    cung:    { lv: 1, hits: 1, speed: 70, reach: 0,  dmg: 15, from: 40, top: 84, nameKey: 'eCung' },
 };
+/** Archers (user 2026-12-20; numbers [Đề xuất]). */
+/** From 90 points (user 2026-12-20): every 5 points one more level-2 enemy, every 10 points one more level-3, right away. */
+const LATE = { from: 90, l2Every: 5, l3Every: 10 };
+const ARCHER = { from: 40, chance: 0.22, max: 2, edge: 0.86, pause: 0.5, aim: 0.75, after: 0.5, arrowSpeed: 330, points: 2 };
 /** Level 1 kinds drawn at random; level 2 / 3 come by count (user 2026-12-19): every 10 level-1 -> 2 level-2, every 20 level-1 -> 1 level-3. */
 const ENEMY_IDS: EnemyKind[] = ['ngu', 'gay', 'giao'];
 const LEVEL2: EnemyKind[] = ['khien', 'muung'];
@@ -175,7 +181,7 @@ const STRINGS = {
         chipShield: 'VÙNG KHIÊN {n}s',
         tapToStart: 'CHẠM ĐỂ BẮT ĐẦU', fight: 'ĐẤU!', plus: '+{n}',
         out: 'GỤC NGÃ!', byEnemy: 'Bị {name} hạ', trialOver: 'HẾT VÁN CHƠI THỬ',
-        eNgu: 'Ngư Thủ', eGay: 'Lính Gậy', eGiao: 'Lính Giáo', eKhien: 'Lính Khiên', eMuUng: 'Mũ Ưng', eKhongLo: 'Gã Khổng Lồ',
+        eNgu: 'Ngư Thủ', eGay: 'Lính Gậy', eGiao: 'Lính Giáo', eKhien: 'Lính Khiên', eMuUng: 'Mũ Ưng', eKhongLo: 'Gã Khổng Lồ', eCung: 'Cung Thủ',
         hit1: 'TRÚNG RỒI!', hit2: 'THÊM NHÁT NỮA!', kill2a: 'TUYỆT!', kill2b: 'ĐẸP LẮM!', kill3a: 'QUÁ ĐỈNH!', kill3b: 'VÔ ĐỊCH!',
         rowKills: 'Hạ {n} kẻ địch', rowTime: 'Trụ được {n} giây',
         newBest: 'Kỷ lục mới!', bestLine: 'Kỷ lục',
@@ -194,7 +200,7 @@ const STRINGS = {
         chipShield: 'BACK GUARD {n}s',
         tapToStart: 'TAP TO START', fight: 'FIGHT!', plus: '+{n}',
         out: 'DEFEATED!', byEnemy: 'Taken down by a {name}', trialOver: 'TRIAL OVER',
-        eNgu: 'Net Fighter', eGay: 'Club Brute', eGiao: 'Spear Rookie', eKhien: 'Shield Guard', eMuUng: 'Hawk Helm', eKhongLo: 'Iron Giant',
+        eNgu: 'Net Fighter', eGay: 'Club Brute', eGiao: 'Spear Rookie', eKhien: 'Shield Guard', eMuUng: 'Hawk Helm', eKhongLo: 'Iron Giant', eCung: 'Archer',
         hit1: 'HIT!', hit2: 'ONE MORE!', kill2a: 'GREAT!', kill2b: 'NICE ONE!', kill3a: 'AWESOME!', kill3b: 'CHAMPION!',
         rowKills: '{n} foes down', rowTime: 'Survived {n} s',
         newBest: 'New best!', bestLine: 'Best',
@@ -400,6 +406,28 @@ const HERO_ENEMY: Record<EnemyKind, HeroSpec> = {
             R('weapon', 130, 42, 36, 26, 3, '#8A93A0'),
             L('weapon', 'M138 42 L138 68 M158 42 L158 68', '#1B2030', 2),
             C('weapon', 147.5, 160, 8, '#7A2F2F', 3),
+        ],
+    },
+    cung: {
+        pivot: [134, 150],
+        shapes: [
+            R('back', 68, 122, 14, 48, 3, '#8B5A35'),
+            P('back', 'M69 122 L72 110 L75 122 Z', '#E5484D'),
+            P('back', 'M75 122 L78 108 L81 122 Z', '#E5484D'),
+            R('legL', 86, 186, 12, 36, 0, '#3E3428'),
+            R('legR', 104, 186, 12, 36, 0, '#3E3428'),
+            R('body', 78, 138, 46, 50, 4, '#6E9152'),
+            R('body', 78, 170, 46, 7, 0, '#5A4636'),
+            L('body', 'M80 142 L122 174', '#5A4636', 4),
+            R('body', 83, 100, 34, 38, 5, '#E8C39E'),
+            P('body', 'M79 124 L79 104 Q79 90 100 84 Q121 90 121 104 L121 124 L115 124 L115 108 Q100 100 85 108 L85 124 Z', '#3F5E3A'),
+            R('body', 100, 114, 12, 4, 1, '#FF4D4D'),
+            L('weapon', 'M130 102 Q156 150 130 198', '#1B2030', 8),
+            L('weapon', 'M130 102 Q156 150 130 198', '#A0643C', 4.5),
+            L('weapon', 'M130 102 L130 198', '#EFE6D2', 1.5),
+            L('weapon', 'M126 150 L160 150', '#1B2030', 2.5),
+            P('weapon', 'M160 145 L168 150 L160 155 Z', '#E8EEF5'),
+            C('weapon', 134, 150, 6, '#6E9152', 3),
         ],
     },
 };
@@ -631,8 +659,11 @@ function swing(f: Fighter, deg: number, down: number, back: number): void {
 interface Enemy extends Fighter {
     kind: EnemyKind; hp: number; atkT: number; flashT: number; kx: number;
     behind: boolean; oy: number;   // goes for the player's back; own vertical offset so they don't line up
-    bar: Graphics; barW: number;
+    bar: Graphics | null; barW: number;   // HP bar only for level 2–3 (user 2026-12-20)
+    // archer: walks along the edge (ang -> goal), stops, shows "!", shoots at the spot locked when "!" appeared
+    aState: 'walk' | 'pause' | 'aim' | 'after'; aT: number; ang: number; goal: number; rad: number; tx: number; ty: number; bang: UIOpacity | null;
 }
+interface Arrow { x: number; y: number; vx: number; vy: number; left: number; node: Node; from: Enemy; fromX: number; stuck: boolean }
 
 // ---------------------------------------------------------------- game
 
@@ -685,6 +716,7 @@ export class DauTruong implements GameModule {
     private player!: Fighter;
     private enemies: Enemy[] = [];
     private dying: Enemy[] = [];      // knocked out, fading into smoke
+    private arrows: Arrow[] = [];
     private hp = T.hpMax;
     private invT = 0;
     private slashCd = 0;
@@ -699,6 +731,7 @@ export class DauTruong implements GameModule {
     private opening = true;       // the first spawn brings T.openingEnemies at once
     private l1Count = 0;          // level-1 enemies sent out this round
     private queue: EnemyKind[] = [];   // level 2 / 3 waiting for the next spawn ticks
+    private bonus5 = 0; private bonus10 = 0;   // score steps already rewarded with extra enemies (LATE)
     private lastOutcome: RoundOutcome | null = null;
     private heroId: HeroId = 'tan';
     private shown = { score: -1, hp: -1, chip: '' };
@@ -1090,6 +1123,9 @@ export class DauTruong implements GameModule {
         this.hinted = false;
         this.opening = true;
         this.l1Count = 0; this.queue = [];
+        this.bonus5 = Math.floor(this.points / LATE.l2Every); this.bonus10 = Math.floor(this.points / LATE.l3Every);
+        for (const a of this.arrows) { Tween.stopAllByTarget(a.node); if (a.node.isValid) a.node.destroy(); }
+        this.arrows = [];
         this.releaseDrag();
         this.shown = { score: -1, hp: -1, chip: '' };
         this.hpShown = T.hpMax;
@@ -1141,9 +1177,16 @@ export class DauTruong implements GameModule {
                 this.opening = false;
                 const gates = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
                 for (let i = 0; i < T.openingEnemies; i++) this.spawnEnemy(gates[i % 4]);
-            } else if (this.enemies.length < T.maxEnemies) this.spawnEnemy(-1, this.queue.shift());
+            } else if (this.enemies.length < T.maxEnemies) {
+                // archers (user 2026-12-20): from 40 points, now and then instead of a level-1 enemy
+                const archers = this.enemies.filter((e) => e.kind === 'cung').length;
+                if (!this.queue.length && this.points >= ARCHER.from && archers < ARCHER.max && Math.random() < ARCHER.chance) this.spawnEnemy(-1, 'cung');
+                else this.spawnEnemy(-1, this.queue.shift());
+            }
         }
+        this.lateSpawns();
         this.stepEnemies(dt);
+        this.stepArrows(dt);
         this.stepItems(dt);
         this.sortDepth();
         this.updateHud();
@@ -1232,13 +1275,14 @@ export class DauTruong implements GameModule {
     private knockOut(e: Enemy): void {
         const S = this.S, spec = ENEMIES[e.kind];
         this.enemies.splice(this.enemies.indexOf(e), 1);
-        this.points += spec.lv;
+        this.points += e.kind === 'cung' ? ARCHER.points : spec.lv;
         this.kills++;
         this.play('smoke', 0.8);
-        this.floatText(this.ctx.t('plus', { n: spec.lv }), e.x, e.y + 64 * S, GOLD, Math.round(22 * S));
+        this.floatText(this.ctx.t('plus', { n: e.kind === 'cung' ? ARCHER.points : spec.lv }), e.x, e.y + 64 * S, GOLD, Math.round(22 * S));
         if (spec.lv === 2) this.cheer(this.ctx.t(Math.random() < 0.5 ? 'kill2a' : 'kill2b'), e, 19, '#FFB86B');
         else if (spec.lv === 3) this.cheer(this.ctx.t(Math.random() < 0.5 ? 'kill3a' : 'kill3b'), e, 24, '#FF6B6B');
-        e.bar.node.destroy();
+        if (e.bar) e.bar.node.destroy();
+        if (e.bang) e.bang.node.destroy();
         Tween.stopAllByTarget(e.weapon);
         drawFighter(e, true);
         const root = e.root;
@@ -1272,7 +1316,7 @@ export class DauTruong implements GameModule {
     /** One enemy walks out of a random gate (user: 4 gates always open, the player can't know which). */
     private spawnEnemy(gateNo = -1, forced?: EnemyKind): void {
         const S = this.S, kind = forced || this.pickKind(), spec = ENEMIES[kind];
-        if (spec.lv === 1) {
+        if (spec.lv === 1 && kind !== 'cung') {
             this.l1Count++;
             if (this.l1Count % 10 === 0) for (let i = 0; i < 2; i++) this.queue.push(LEVEL2[Math.floor(Math.random() * LEVEL2.length)]);
             if (this.l1Count % 20 === 0) this.queue.push('khonglo');
@@ -1285,10 +1329,25 @@ export class DauTruong implements GameModule {
         f.kind = kind; f.hp = spec.hits; f.atkT = rnd(T.atkMin, T.atkMax); f.flashT = 0; f.kx = 0;
         f.behind = Math.random() < T.backShare; f.oy = rnd(-16, 16) * S;
         f.barW = (10 + spec.hits * 8) * S;
-        const bn = makeNode('bar', f.root, f.barW + 4 * S, 10 * S);
-        bn.setPosition(0, (222 - spec.top + 10) * f.s);
-        f.bar = bn.addComponent(Graphics);
-        this.drawBar(f);
+        f.bar = null;
+        if (spec.lv >= 2) {   // user 2026-12-20: no HP bar on level-1 enemies
+            const bn = makeNode('bar', f.root, f.barW + 4 * S, 10 * S);
+            bn.setPosition(0, (222 - spec.top + 10) * f.s);
+            f.bar = bn.addComponent(Graphics);
+            this.drawBar(f);
+        }
+        f.bang = null; f.aState = 'walk'; f.aT = 0; f.tx = 0; f.ty = 0;
+        f.ang = a; f.rad = r; f.goal = a + (Math.random() < 0.5 ? -1 : 1) * rnd(0.5, 1.2);
+        if (kind === 'cung') {
+            // "!" over the head, shown while aiming
+            const bn = makeNode('bang', f.root, 26 * S, 26 * S);
+            bn.setPosition(0, (222 - spec.top + 18) * f.s + 8 * S);
+            const bg = bn.addComponent(Graphics);
+            bg.fillColor = col(GOLD); bg.circle(0, 0, 10 * S); bg.fill();
+            bg.lineWidth = 2.5 * S; bg.strokeColor = col(INK); bg.circle(0, 0, 10 * S); bg.stroke();
+            bg.fillColor = col(INK); bg.roundRect(-1.8 * S, -1 * S, 3.6 * S, 8 * S, 1.5 * S); bg.fill(); bg.circle(0, -4.5 * S, 2 * S); bg.fill();
+            f.bang = bn.addComponent(UIOpacity); f.bang.opacity = 0;
+        }
         f.root.setPosition(f.x, f.y);
         f.op.opacity = 0;
         tween(f.op).to(0.3, { opacity: 255 }).start();
@@ -1297,6 +1356,7 @@ export class DauTruong implements GameModule {
     }
     /** HP bar over the head, one cell per hit left (canvas). */
     private drawBar(e: Enemy): void {
+        if (!e.bar) return;
         const g = e.bar, S = this.S, n = ENEMIES[e.kind].hits, w = e.barW, h = 7 * S;
         g.clear();
         const cw = (w - 2 * S * (n - 1)) / n;
@@ -1311,6 +1371,7 @@ export class DauTruong implements GameModule {
         const S = this.S, p = this.player;
         for (const e of this.enemies) {
             const spec = ENEMIES[e.kind];
+            if (e.kind === 'cung') { this.stepArcher(e, dt); continue; }
             // face the player (small dead zone so it doesn't flicker when right above / below)
             const dxp = p.x - e.x;
             if (Math.abs(dxp) > 4 * S) e.face = dxp > 0 ? 1 : -1;
@@ -1350,6 +1411,7 @@ export class DauTruong implements GameModule {
                     a.x -= dx * push; a.y -= dy * push / 1.6; b.x += dx * push; b.y += dy * push / 1.6;
                 }
             }
+            if (a.kind === 'cung') continue;   // archers keep their spot on the edge
             const dx = a.x - p.x, dy = (a.y - p.y) * 1.6, d = Math.hypot(dx, dy);
             if (d < 16 * S) {
                 const k = d > 0.001 ? (16 * S - d) / d : 0;
@@ -1430,11 +1492,110 @@ export class DauTruong implements GameModule {
         it.node.destroy();
     }
 
-    private hurtPlayer(e: Enemy): void {
+    /** From 90 points: each new multiple of 5 brings a level-2 enemy, each multiple of 10 a Gã Khổng Lồ (user 2026-12-20). */
+    private lateSpawns(): void {
+        while (this.bonus5 < Math.floor(this.points / LATE.l2Every)) {
+            this.bonus5++;
+            if (this.bonus5 * LATE.l2Every >= LATE.from && this.enemies.length < T.maxEnemies) this.spawnEnemy(-1, LEVEL2[Math.floor(Math.random() * LEVEL2.length)]);
+        }
+        while (this.bonus10 < Math.floor(this.points / LATE.l3Every)) {
+            this.bonus10++;
+            if (this.bonus10 * LATE.l3Every >= LATE.from && this.enemies.length < T.maxEnemies) this.spawnEnemy(-1, 'khonglo');
+        }
+    }
+
+    /** Archer (user 2026-12-20): walk along the edge -> stop -> "!" (target locked) -> shoot -> move on. */
+    private stepArcher(e: Enemy, dt: number): void {
+        const S = this.S, p = this.player;
+        const R = T.floorR * ARCHER.edge * S;
+        const dxp = p.x - e.x;
+        if (Math.abs(dxp) > 4 * S) e.face = dxp > 0 ? 1 : -1;
+        e.moving = false;
+        if (e.aState === 'walk') {
+            // first step in from the gate to the edge ring, then along the ring
+            e.rad += Math.sign(R - e.rad) * Math.min(Math.abs(R - e.rad), 90 * S * dt);
+            const w = ENEMIES.cung.speed * S * dt / Math.max(R, 1), d = e.goal - e.ang;
+            e.ang += Math.sign(d) * Math.min(Math.abs(d), w);
+            e.moving = true;
+            if (Math.abs(e.goal - e.ang) < 0.001 && Math.abs(R - e.rad) < 1) { e.aState = 'pause'; e.aT = ARCHER.pause; }
+        } else if (e.aState === 'pause') {
+            e.aT -= dt;
+            if (e.aT <= 0) {
+                // lock the target now: the arrow flies to this spot, it does not follow the player (user)
+                e.aState = 'aim'; e.aT = ARCHER.aim;
+                e.tx = p.x; e.ty = p.y + 28 * S;
+                if (e.bang) { e.bang.opacity = 255; e.bang.node.setScale(0.4, 0.4, 1); tween(e.bang.node).to(0.15, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start(); }
+            }
+        } else if (e.aState === 'aim') {
+            e.aT -= dt;
+            if (e.aT <= 0) {
+                if (e.bang) e.bang.opacity = 0;
+                this.shoot(e);
+                e.aState = 'after'; e.aT = ARCHER.after;
+            }
+        } else {
+            e.aT -= dt;
+            if (e.aT <= 0) {
+                e.aState = 'walk';
+                e.goal = e.ang + (Math.random() < 0.5 ? -1 : 1) * rnd(1.0, 2.2);   // another spot on the edge
+            }
+        }
+        e.x = Math.cos(e.ang) * e.rad; e.y = Math.sin(e.ang) * e.rad;
+        e.flashT = Math.max(0, e.flashT - dt);
+    }
+    private shoot(e: Enemy): void {
+        const S = this.S;
+        const sx = e.x + e.face * 22 * S, sy = e.y + 28 * S;
+        const dx = e.tx - sx, dy = e.ty - sy, L = Math.max(1, Math.hypot(dx, dy));
+        const v = ARCHER.arrowSpeed * S;
+        const node = makeNode('arrow', this.fxLayer, 40 * S, 10 * S);
+        node.setPosition(sx, sy);
+        node.angle = Math.atan2(dy, dx) * 180 / Math.PI;
+        const g = node.addComponent(Graphics);
+        g.lineCap = Graphics.LineCap.ROUND;
+        g.lineWidth = 4 * S; g.strokeColor = col(INK); g.moveTo(-16 * S, 0); g.lineTo(10 * S, 0); g.stroke();
+        g.lineWidth = 2 * S; g.strokeColor = col('#A0643C'); g.moveTo(-15 * S, 0); g.lineTo(9 * S, 0); g.stroke();
+        g.fillColor = col('#E8EEF5'); g.moveTo(9 * S, -4 * S); g.lineTo(17 * S, 0); g.lineTo(9 * S, 4 * S); g.close(); g.fill();
+        g.lineWidth = 1.5 * S; g.strokeColor = col(INK); g.moveTo(9 * S, -4 * S); g.lineTo(17 * S, 0); g.lineTo(9 * S, 4 * S); g.close(); g.stroke();
+        g.fillColor = col(RED); g.moveTo(-16 * S, 0); g.lineTo(-20 * S, -4 * S); g.lineTo(-12 * S, 0); g.lineTo(-20 * S, 4 * S); g.close(); g.fill();
+        this.arrows.push({ x: sx, y: sy, vx: dx / L * v, vy: dy / L * v, left: L + 6 * S, node, from: e, fromX: e.x, stuck: false });
+        Tween.stopAllByTarget(e.weapon);
+        e.weapon.angle = 0;
+        tween(e.weapon).to(0.05, { angle: 8 }).to(0.12, { angle: 0 }).start();
+        this.play('swing', 0.5);
+    }
+    /** Arrows fly straight to the locked spot; touching the player on the way = hit; then they stick in the sand. */
+    private stepArrows(dt: number): void {
+        const S = this.S, p = this.player;
+        for (const a of this.arrows.slice()) {
+            if (a.stuck) continue;
+            const step = Math.min(a.left, Math.hypot(a.vx, a.vy) * dt), k = step / Math.max(1e-6, Math.hypot(a.vx, a.vy));
+            a.x += a.vx * k; a.y += a.vy * k; a.left -= step;
+            a.node.setPosition(a.x, a.y);
+            const tipX = a.x + a.vx / Math.hypot(a.vx, a.vy) * 15 * S, tipY = a.y + a.vy / Math.hypot(a.vx, a.vy) * 15 * S;
+            if (this.phase === 'playing' && Math.abs(tipX - p.x) < 12 * S && tipY > p.y + 4 * S && tipY < p.y + 62 * S) {
+                this.hurtPlayer(a.from, a.fromX);
+                this.removeArrow(a);
+                continue;
+            }
+            if (a.left <= 0) {
+                a.stuck = true;
+                const op = a.node.addComponent(UIOpacity);
+                tween(op).delay(0.5).to(0.4, { opacity: 0 }).call(() => this.removeArrow(a)).start();
+            }
+        }
+    }
+    private removeArrow(a: Arrow): void {
+        const i = this.arrows.indexOf(a);
+        if (i >= 0) this.arrows.splice(i, 1);
+        if (a.node.isValid) a.node.destroy();
+    }
+
+    private hurtPlayer(e: Enemy, fromX = e.x): void {
         if (this.invT > 0 || this.cfg.god) return;
         const spec = ENEMIES[e.kind], p = this.player;
-        // Vùng Khiên: blocks hits from behind (enemy on the side opposite to where the player faces)
-        if (this.shieldT > 0 && (e.x - p.x) * p.face < 0) {
+        // Vùng Khiên: blocks hits from behind (enemy / arrow coming from the side opposite to where the player faces)
+        if (this.shieldT > 0 && (fromX - p.x) * p.face < 0) {
             this.floatText(this.ctx.t('blocked'), p.x - p.face * 22 * this.S, p.y + 62 * this.S, '#9CC4FF', Math.round(16 * this.S));
             this.play('block');
             return;

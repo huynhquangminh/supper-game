@@ -71,7 +71,8 @@
 - **Vào ván có sẵn 3 kẻ địch**, mỗi con ra từ một cửa khác nhau (người dùng 2026-12-19).
 - **4 cửa luôn mở**; sau đó cứ **ngẫu nhiên 1,5–2,5 giây** (người dùng 2026-12-19, trước 2–4 s) có 1 kẻ địch bước ra từ **một cửa bất kỳ** (người chơi không biết trước). **Không giới hạn số kẻ địch** trên sân (người dùng 2026-12-19); chỉ có **giới hạn ẩn ~30** để máy không giật (người dùng đồng ý).
 - Kẻ địch **đi về phía người chơi**, luôn quay mặt về người chơi; **khoảng một nửa vòng ra sau lưng** người chơi (người dùng 2026-12-19: không chỉ đứng trước mặt; tỉ lệ 1/2 là [Đề xuất]), người chơi quay mặt thì chúng lại vòng ra sau; mỗi con **chém ngẫu nhiên mỗi 2–4 giây**, **không báo trước** (người dùng không đồng ý dấu "!"), chỉ trúng khi người chơi ở trong tầm phía trước mặt nó.
-- **Thanh máu trên đầu** khi di chuyển, chia ô = số nhát cần chém. **Mắt đỏ** để phân biệt với người chơi.
+- **Thanh máu trên đầu chỉ ở kẻ địch cấp 2–3** (người dùng 2026-12-20: bỏ ở cấp 1), chia ô = số nhát cần chém. **Mắt đỏ** để phân biệt với người chơi.
+- **Cung Thủ** (người dùng 2026-12-20): **từ 40 điểm** thỉnh thoảng một Cung Thủ ra sân thay cho kẻ địch cấp 1 [Đề xuất: 22% mỗi lượt, tối đa 2 cùng lúc, không tính vào đếm cấp 1]. Đi tới **rìa sân**, đứng lại, **hiện dấu "!" trên đầu** (khoảng 0,75 s) và **chốt mục tiêu** đúng chỗ người chơi đứng lúc đó; rồi bắn: **mũi tên bay thẳng tới chỗ đã chốt, không đuổi theo** người chơi; trúng người chơi trên đường bay thì −15 máu, hụt thì cắm xuống cát rồi mờ đi. Bắn xong đi dọc rìa sang chỗ khác rồi bắn tiếp. Không chém gần. Vùng Khiên chặn được mũi tên bay từ phía sau. 1 nhát chém là hạ, +2 điểm [Đề xuất].
 
 | Kẻ địch | Cấp | Số nhát | Điểm | Mình mất khi bị chém | Tốc độ đi | Tầm chém | Ra từ điểm |
 |---|---|---|---|---|---|---|---|
@@ -81,12 +82,13 @@
 | Lính Khiên (khiên đỏ + kiếm ngắn) | 2 | 2 | +2 | −25 máu | Chậm | Ngắn | theo số lượng (dưới) |
 | Mũ Ưng (khiên vuông + kiếm cong) | 2 | 2 | +2 | −25 máu | Nhanh | Vừa | theo số lượng (dưới) |
 | Gã Khổng Lồ (búa tạ, to hơn) | 3 | 3 | +3 | −40 máu | Rất chậm | Rộng | theo số lượng (dưới) |
+| **Cung Thủ** (mũ trùm xanh, cung + ống tên) | 1 | 1 | **+2** | −15 máu (mũi tên) | Vừa (đi dọc rìa sân) | Bắn xa | từ 40 điểm |
 
 Số nhát / cấp và sát thương người dùng chốt; tốc độ, tầm chém, điểm, mốc xuất hiện là [Đề xuất].
 
 ## D. Độ khó
 
-23. **Kẻ địch cấp 2 / 3 ra theo số lượng** (người dùng 2026-12-19, thay tỉ lệ theo điểm): **cứ 10 kẻ địch cấp 1 ra sân thì có thêm 2 kẻ địch cấp 2** (Lính Khiên / Mũ Ưng ngẫu nhiên), **cứ 20 kẻ địch cấp 1 thì có 1 Gã Khổng Lồ**; chúng ra ở các lượt kế tiếp. Cột "Tỉ lệ cấp" trong bảng dưới không còn dùng. Phần còn lại tăng theo **điểm của ván**. Nhịp ra kẻ địch **không đổi** (2–4 s); áp lực tăng vì kẻ địch dồn đông nếu không chém, và vì địch cấp cao + nhanh hơn khi điểm cao.
+23. **Kẻ địch cấp 2 / 3 ra theo số lượng** (người dùng 2026-12-19, thay tỉ lệ theo điểm): **cứ 10 kẻ địch cấp 1 ra sân thì có thêm 2 kẻ địch cấp 2** (Lính Khiên / Mũ Ưng ngẫu nhiên), **cứ 20 kẻ địch cấp 1 thì có 1 Gã Khổng Lồ**; chúng ra ở các lượt kế tiếp. **Từ 90 điểm trở lên** (người dùng 2026-12-20): cứ thêm **5 điểm** thì ra ngay **1 kẻ địch cấp 2**, cứ thêm **10 điểm** thì ra ngay **1 Gã Khổng Lồ** (cộng thêm vào luật đếm cấp 1). Cột "Tỉ lệ cấp" trong bảng dưới không còn dùng. Phần còn lại tăng theo **điểm của ván**. Nhịp ra kẻ địch **không đổi** (2–4 s); áp lực tăng vì kẻ địch dồn đông nếu không chém, và vì địch cấp cao + nhanh hơn khi điểm cao.
 24. Bảng độ khó [Đề xuất, số liệu chỉnh sau khi chơi thử]:
 
     | Chặng | Điểm | Tỉ lệ cấp 1 / 2 / 3 | Tốc độ địch | 1 vật phẩm mỗi |

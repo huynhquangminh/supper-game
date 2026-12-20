@@ -14,7 +14,7 @@ const { ccclass } = _decorator;
  * -> the gate in the top wall opens -> drive out -> next maze. No time limit (user); 100 HP (user), round over at 0.
  * Half of the enemy tanks patrol, half chase (user). Grid grows with the maze number, tanks shrink with the cells.
  *
- * Step 1 = static + brick mazes (bricks from maze 2), Xe Thường + Trinh Sát, HP, gate, score, start / how-to / result screens.
+ * Done: static + brick mazes, darkness (maze 5+), Xe Thường + Trinh Sát + Xe Giáp (maze 5+, 2 hits), items, skins, gate waves.
  * Later (GAME-DESIGN "Bước 2/3"): darkness, brick walls, moving walls, Xe Pháo / Xe Giáp, items, 4 backgrounds,
  * tank skins unlocked by rewarded ads, icon + cover.
  *
@@ -164,11 +164,13 @@ const ITEM = {
 /** Darkness (user 2026-12-19: from maze 5). About 2/3 of the maze starts dark; what the tank has lit stays lit. */
 const FOG = { from: 5, startShare: 0.34, light: 1.5, fade: 4, alpha: 1 };   // alpha 1: nothing seen through the dark (user 2026-12-19)
 
-type EnemyKind = 'thuong' | 'trinhsat';
-interface EnemySpec { nameKey: string; hp: number; speed: number; reload: number; aimPatrol: number; aimChase: number; dmg: number; pts: number; body: string; dark: string; size: number }
+type EnemyKind = 'thuong' | 'trinhsat' | 'giap';
+interface EnemySpec { nameKey: string; hp: number; speed: number; reload: number; aimPatrol: number; aimChase: number; dmg: number; pts: number; body: string; dark: string; size: number; maxShots: number; deco: Deco }
 const ENEMIES: Record<EnemyKind, EnemySpec> = {
-    thuong: { nameKey: 'eThuong', hp: 1, speed: 1.5, reload: 1.8, aimPatrol: 6, aimChase: 3, dmg: 25, pts: 1, body: '#D9483B', dark: '#9C2A20', size: 1 },
-    trinhsat: { nameKey: 'eTrinhSat', hp: 1, speed: 2.25, reload: 2.6, aimPatrol: 8, aimChase: 8, dmg: 25, pts: 1, body: '#E8705F', dark: '#9C2A20', size: 0.85 },
+    thuong: { nameKey: 'eThuong', hp: 1, speed: 1.5, reload: 1.8, aimPatrol: 6, aimChase: 3, dmg: 25, pts: 1, body: '#D9483B', dark: '#9C2A20', size: 1, maxShots: 1, deco: '' },
+    trinhsat: { nameKey: 'eTrinhSat', hp: 1, speed: 2.25, reload: 2.6, aimPatrol: 8, aimChase: 8, dmg: 25, pts: 1, body: '#E8705F', dark: '#9C2A20', size: 0.85, maxShots: 1, deco: '' },
+    // Xe Giáp (user 2026-12-20): 2 hits with an HP bar above it, from maze 5, at most 2 per maze; slow, always chases
+    giap: { nameKey: 'eGiap', hp: 2, speed: 1.1, reload: 2.0, aimPatrol: 3, aimChase: 3, dmg: 35, pts: 2, body: '#B23A2E', dark: '#7A231B', size: 1.06, maxShots: 2, deco: 'armor' },
 };
 
 // ---------------------------------------------------------------- backgrounds (canvas "4 bối cảnh", user 2026-12-17)
@@ -190,7 +192,7 @@ const CONTAINERS = ['#2F7FB8', '#C8553D', '#3E8E6A', '#D9A33A'];
 
 /** Look only. 2 open from the start, 2 unlocked with a rewarded ad; each round draws one of the open ones. */
 type SkinId = 'vang' | 'ranri' | 'tuyet' | 'dem';
-type Deco = '' | 'camo' | 'snow' | 'night';
+type Deco = '' | 'camo' | 'snow' | 'night' | 'armor';
 interface SkinSpec { nameKey: string; body: string; dark: string; deco: Deco }
 const SKIN_IDS: SkinId[] = ['vang', 'ranri', 'tuyet', 'dem'];
 const FREE_SKINS: SkinId[] = ['vang', 'ranri'];
@@ -201,6 +203,8 @@ const SKINS: Record<SkinId, SkinSpec> = {
     dem: { nameKey: 'skinDem', body: '#3A4150', dark: '#1B1F27', deco: 'night' },
 };
 const KEY_SKINS = 'skins';
+
+const GIAP = { from: 5, max: 2, stun: 0.5, inv: 0.3 };
 
 // ---------------------------------------------------------------- colours / strings
 
@@ -226,7 +230,7 @@ const STRINGS = {
         tapToStart: 'CHẠM ĐỂ BẮT ĐẦU',
         gateOpen: 'CỔNG MỞ!', chipGate: 'CỔNG ĐÓNG SAU {n}s', gateClosed: 'CỔNG ĐÓNG! ĐỢT MỚI', toGate: 'RA CỔNG!', plusHp: '+{n} MÁU', itemShield: 'KHIÊN', itemTriple: 'ĐẠN BA', itemLamp: 'ĐÈN PHA', itemRadar: 'RADAR', chipShield: 'KHIÊN {n}s', chipTriple: 'ĐẠN BA ×{n}', blocked: 'CHẶN!', chain: 'LIÊN HOÀN! +{n}', lastOne: 'XE CUỐI!', plusKill: '+{n}', bank: '+{n} DỘI HAY!', clean: 'SẠCH SẼ! +{n}', mazeDone: 'QUA MÊ CUNG +{n}',
         out: 'BỊ HẠ RỒI!', bySelf: 'Trúng đạn dội của chính bạn', byEnemy: 'Trúng đạn {name}', trialOver: 'HẾT VÁN CHƠI THỬ',
-        eThuong: 'Xe Thường', eTrinhSat: 'Xe Trinh Sát',
+        eThuong: 'Xe Thường', eTrinhSat: 'Xe Trinh Sát', eGiap: 'Xe Giáp', armorHit: 'VỠ GIÁP!',
         rowMazes: 'Qua {n} mê cung', rowKills: 'Hạ {n} xe địch', rowScore: 'Điểm',
         newBest: 'Kỷ lục mới!', bestLine: 'Kỷ lục',
         again: 'Chơi lại', toMap: 'Về bản đồ', trialAgain: 'Xem QC chơi thử thêm 1 ván',
@@ -240,7 +244,7 @@ const STRINGS = {
         tapToStart: 'TAP TO START',
         gateOpen: 'GATE OPEN!', chipGate: 'GATE CLOSES IN {n}s', gateClosed: 'GATE SHUT! NEW WAVE', toGate: 'TO THE GATE!', plusHp: '+{n} HP', itemShield: 'SHIELD', itemTriple: 'TRIPLE SHOT', itemLamp: 'FLOODLIGHT', itemRadar: 'RADAR', chipShield: 'SHIELD {n}s', chipTriple: 'TRIPLE ×{n}', blocked: 'BLOCKED!', chain: 'COMBO! +{n}', lastOne: 'LAST ONE!', plusKill: '+{n}', bank: '+{n} NICE BANK!', clean: 'FLAWLESS! +{n}', mazeDone: 'MAZE CLEAR +{n}',
         out: 'KNOCKED OUT!', bySelf: 'Hit by your own bounced shot', byEnemy: 'Hit by a {name}', trialOver: 'TRIAL OVER',
-        eThuong: 'Tank', eTrinhSat: 'Scout',
+        eThuong: 'Tank', eTrinhSat: 'Scout', eGiap: 'Armoured tank', armorHit: 'ARMOUR DOWN!',
         rowMazes: '{n} mazes cleared', rowKills: '{n} enemy tanks out', rowScore: 'Score',
         newBest: 'New best!', bestLine: 'Best',
         again: 'Play again', toMap: 'Back to map', trialAgain: 'Watch an ad to try again',
@@ -434,6 +438,14 @@ function drawDeco(g: Graphics, s: number, deco: Deco): void {
         g.moveTo(-9 * s, -12 * s); g.lineTo(-9 * s, -4 * s); g.moveTo(9 * s, -12 * s); g.lineTo(9 * s, -4 * s); g.stroke();
     } else if (deco === 'night') {
         g.fillColor = col('#5CE1E6'); g.circle(-6 * s, 12 * s, 2 * s); g.fill(); g.circle(6 * s, 12 * s, 2 * s); g.fill();
+    } else if (deco === 'armor') {
+        // grey armour plates on both sides of the hull, with bolts
+        for (const x of [-10.5, 5.5]) {
+            g.fillColor = col('#8D9088'); g.roundRect(x * s, -11 * s, 5 * s, 22 * s, 1.5 * s); g.fill();
+            g.lineWidth = Math.max(1, 1.6 * s); g.strokeColor = col(INK); g.roundRect(x * s, -11 * s, 5 * s, 22 * s, 1.5 * s); g.stroke();
+            g.fillColor = col(INK);
+            for (const y of [-7, 0, 7]) { g.circle((x + 2.5) * s, y * s, 0.9 * s); g.fill(); }
+        }
     }
 }
 function drawHull(g: Graphics, s: number, body: string, dark: string, lw: number, deco: Deco = ''): void {
@@ -533,6 +545,8 @@ interface Enemy extends Tank {
     aimH: number;                 // heading of the coming shot (jitter included)
     seen: boolean;
     reloadMul: number;
+    stun: number;                 // >0: just hit, stands still (armoured tank)
+    inv: number;                  // >0: cannot be hit again yet (one shot = one hit)
 }
 interface Item { kind: ItemKind; x: number; y: number; node: Node; alive: boolean }
 interface Shot {
@@ -1217,19 +1231,23 @@ export class TangMeCung implements GameModule {
         const kinds: EnemyKind[] = picked.map(() => 'thuong' as EnemyKind);
         // about 1 scout in 3 from maze 2 [Đề xuất]
         if (this.mazeNo >= 2) for (let i = 0; i < Math.max(1, Math.floor(kinds.length / 3)); i++) kinds[i] = 'trinhsat';
+        // armoured tanks (user 2026-12-20): from maze 5, at most 2 per maze (1 in mazes 5–6, 2 from maze 7 [Đề xuất])
+        const giapN = this.mazeNo < GIAP.from ? 0 : Math.min(GIAP.max, this.mazeNo < 7 ? 1 : 2);
+        for (let i = 0; i < giapN && kinds.length - 1 - i >= 0; i++) kinds[kinds.length - 1 - i] = 'giap';
         shuffle(kinds);
         const chaseN = Math.floor(picked.length / 2);   // user 2026-12-17: half chase, half patrol (odd extra patrols)
         const modes = shuffle(picked.map((_, i) => i < chaseN));
+        kinds.forEach((k, i) => { if (k === 'giap') modes[i] = true; });   // the armoured tank always chases
         const faster = Math.min(T.reloadFasterMax, (this.mazeNo - 1) * T.reloadFaster);
         picked.forEach(([r, c], i) => {
             const spec = ENEMIES[kinds[i]];
             const q = this.cellXY(r, c);
             const h = Math.floor(Math.random() * 4) * Math.PI / 2;
-            const t = this.makeTank(q.x, q.y, h, spec.body, spec.dark, spec.size, false);
+            const t = this.makeTank(q.x, q.y, h, spec.body, spec.dark, spec.size, false, spec.deco);
             const e: Enemy = {
                 ...t, kind: kinds[i], spec, hp: spec.hp, chase: modes[i], alive: true,
                 tr: r, tc: c, pr: r, pc: c, hunt: 0, react: T.react, warnT: 0,
-                reload: rnd(0.4, 1.2) + spec.reload * (1 - faster) * 0.3, aimH: 0, seen: false, reloadMul: 1 - faster,
+                reload: rnd(0.4, 1.2) + spec.reload * (1 - faster) * 0.3, aimH: 0, seen: false, reloadMul: 1 - faster, stun: 0, inv: 0,
             };
             // drop-in
             t.op.opacity = 0;
@@ -1662,6 +1680,8 @@ export class TangMeCung implements GameModule {
         for (const e of this.enemies) {
             if (!e.alive) continue;
             e.reload = Math.max(0, e.reload - dt);
+            if (e.inv > 0) e.inv = Math.max(0, e.inv - dt);
+            if (e.stun > 0) { e.stun = Math.max(0, e.stun - dt); e.warnT = 0; continue; }
             const see = this.sees(e);
             e.seen = see;
             if (see) {
@@ -1673,7 +1693,7 @@ export class TangMeCung implements GameModule {
                     this.turnTo(e, e.aimH, 5, dt);
                     e.warnT -= dt;
                     if (e.warnT <= 0) {
-                        const own = this.shots.some((s) => s.alive && s.from === e);
+                        const own = this.shots.filter((s) => s.alive && s.from === e).length >= e.spec.maxShots;
                         if (!own && enemyShots < T.enemyShotsMax && Math.abs(angDiff(e.aimH, e.h)) < 0.3) {
                             this.enemyFire(e); enemyShots++;
                         }
@@ -1870,7 +1890,7 @@ export class TangMeCung implements GameModule {
         }
         if (!s.mine) return;   // enemy shots fly through enemy tanks (user 2026-12-17)
         for (const e of this.enemies) {
-            if (!e.alive) continue;
+            if (!e.alive || e.inv > 0) continue;
             if (Math.hypot(s.x - e.x, s.y - e.y) < this.rt * 0.9 * e.spec.size + rb) {
                 s.alive = false;
                 this.hitEnemy(e, s);
@@ -1902,7 +1922,16 @@ export class TangMeCung implements GameModule {
         e.hp--;
         this.drawSplat(e.x, e.y, SHOT_P, 0.8);
         this.play('splat');
-        if (e.hp > 0) return;
+        if (e.hp > 0) {
+            // armour knocked off: sparks + plates fly, hull loses its plates, the tank stalls a moment
+            e.stun = GIAP.stun; e.inv = GIAP.inv;
+            drawHull(e.hull, e.s, e.body, e.dark, e.lw, '');
+            this.armorBits(e);
+            this.play('brick', 0.8);
+            this.floatText(this.ctx.t('armorHit'), e.x, e.y + this.rt * 1.9, CREAM, 15);
+            this.shake(2 * this.U);
+            return;
+        }
         e.alive = false;
         this.kills++;
         let pts = e.spec.pts * T.killPts;
@@ -1941,6 +1970,35 @@ export class TangMeCung implements GameModule {
             if (n.isValid) n.destroy();
             if (this.mazeNo === mz && this.phase === 'playing') this.spawnItem(this.pickKind(), x, y);
         }).start();
+    }
+
+    /** Two grey plates and sparks fly off an armoured tank. */
+    private armorBits(e: Enemy): void {
+        const k = this.cs / 60;
+        for (let i = 0; i < 2; i++) {
+            const side = i === 0 ? -1 : 1;
+            const a = e.h + side * Math.PI / 2 + rnd(-0.4, 0.4);
+            const n = makeNode('plate', this.boomLayer, 12 * k, 20 * k);
+            n.setPosition(e.x, e.y);
+            n.angle = -e.h * 180 / Math.PI;
+            const g = n.addComponent(Graphics);
+            g.fillColor = col('#8D9088'); g.roundRect(-3 * k, -9 * k, 6 * k, 18 * k, 2 * k); g.fill();
+            g.lineWidth = Math.max(1, 1.6 * k); g.strokeColor = col(INK); g.roundRect(-3 * k, -9 * k, 6 * k, 18 * k, 2 * k); g.stroke();
+            const d = rnd(26, 38) * k;
+            tween(n).to(0.45, { position: new Vec3(e.x + Math.sin(a) * d, e.y + Math.cos(a) * d, 0), angle: n.angle + rnd(-300, 300) }, { easing: 'quadOut' }).start();
+            const op = n.addComponent(UIOpacity);
+            tween(op).delay(0.35).to(0.3, { opacity: 0 }).call(() => { if (n.isValid) n.destroy(); }).start();
+        }
+        const sp = makeNode('sparks', this.boomLayer, 40 * k, 40 * k);
+        sp.setPosition(e.x, e.y);
+        const g = sp.addComponent(Graphics);
+        g.lineWidth = Math.max(1.5, 2.5 * k); g.strokeColor = col('#FFD84A'); g.lineCap = Graphics.LineCap.ROUND;
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2; g.moveTo(Math.cos(a) * 10 * k, Math.sin(a) * 10 * k); g.lineTo(Math.cos(a) * 20 * k, Math.sin(a) * 20 * k); }
+        g.stroke();
+        sp.setScale(0.5, 0.5, 1);
+        tween(sp).to(0.2, { scale: new Vec3(1.3, 1.3, 1) }).start();
+        const sop = sp.addComponent(UIOpacity);
+        tween(sop).delay(0.1).to(0.2, { opacity: 0 }).call(() => { if (sp.isValid) sp.destroy(); }).start();
     }
 
     /** Hit enemy: cartoon explosion (user 2026-12-17), the burnt wreck fades away. */
@@ -2117,6 +2175,19 @@ export class TangMeCung implements GameModule {
             g.lineWidth = Math.max(2, br * 0.3); g.strokeColor = col(RED); g.lineCap = Graphics.LineCap.ROUND;
             g.moveTo(bx, by + br * 0.5); g.lineTo(bx, by - br * 0.05); g.stroke();
             g.fillColor = col(RED); g.circle(bx, by - br * 0.45, br * 0.17); g.fill();
+        }
+        // HP bar above armoured tanks (user 2026-12-20): hidden in the dark unless already hit
+        for (const e of this.enemies) {
+            if (!e.alive || e.spec.hp < 2) continue;
+            const dark = this.fogOn && this.fogA.length ? this.fogA[this.cellOf(e.x, e.y).r][this.cellOf(e.x, e.y).c] > 0.5 : false;
+            if (dark && e.hp === e.spec.hp && this.radarT <= 0) continue;
+            const bw = this.rt * 1.6, bh = Math.max(5 * U, this.cs * 0.09), bx = e.x - bw / 2, by = e.y + this.rt * 1.25;
+            g.fillColor = col(INK); g.roundRect(bx - 2 * U, by - 2 * U, bw + 4 * U, bh + 4 * U, 3 * U); g.fill();
+            const sw = bw / e.spec.hp;
+            for (let i = 0; i < e.spec.hp; i++) {
+                g.fillColor = col(i < e.hp ? (e.inv > 0 && Math.floor(e.inv * 20) % 2 === 0 ? CREAM : RED) : '#3E4733');
+                g.rect(bx + i * sw + (i ? 1 * U : 0), by, sw - (i ? 1 * U : 0), bh); g.fill();
+            }
         }
         // darkness: the gate keeps a faint yellow outline; radar shows every enemy
         if (this.fogOn && this.maze && !this.gateOpen) {

@@ -110,7 +110,9 @@ Lệnh thử trên Preview: `?rdGod=1`, `?rdStart=60` (đồng hồ độ khó b
 
 ## Khu phố lưới (người dùng 2026-12-04: "bản đồ có đường phố/vật cản để né có chiến thuật", chọn kiểu "khu phố lưới")
 
-- Áp dụng **cả 6 bối cảnh**. Mỗi ô đất 420 = **một khối nhà ở giữa + đường bao quanh** (mỗi cạnh 70, hai ô cạnh nhau thành đường rộng 140, vạch giữa đường). Xe xuất phát ở một **ngã tư**.
+> ⚠️ **2026-12-20 (người dùng bỏ yêu cầu này)**: khu phố lưới **chỉ còn ở bối cảnh Đường phố** (đúng thiết kế ban đầu "ô phố bàn cờ"). 5 bối cảnh còn lại quay về **bãi rộng**: không đường, không khối nhà, mỗi ô 420 có mảng màu + trang trí của bối cảnh và **1–3 vật cản nhỏ** rải ngẫu nhiên (bến cảng: một nửa là chồng 2 container). Các dòng dưới chỉ còn đúng cho Đường phố.
+
+- ~~Áp dụng **cả 6 bối cảnh**~~ (từ 2026-12-20 chỉ Đường phố). Mỗi ô đất 420 = **một khối nhà ở giữa + đường bao quanh** (mỗi cạnh 70, hai ô cạnh nhau thành đường rộng 140, vạch giữa đường). Xe xuất phát ở một **ngã tư**.
 - **78 % ô có khối nhà**; trong đó **30 % chia đôi bằng hẻm hẹp 54** (xe mình lọt, xe CS hay quẹt góc); **22 % là bãi trống** có 1–3 vật cản nhỏ của bối cảnh (cây, xương rồng, người tuyết, thùng phuy, rào…).
 - Khối nhà theo bối cảnh: phố (mái nhiều màu + máy lạnh), sa mạc (nhà đất mái bằng, bồn nước), biển (chòi mái lá), tuyết (mái tuyết 2 dốc + ống khói), công trường (nhà đang xây: sàn bê tông, lưới cột, giàn giáo cam), bến cảng (chồng container).
 - Xe CS vẫn nhìn trước để lách khối nhà nhưng cua kém: **dụ xe CS cua gắt sát góc nhà là chúng tông tường nổ (+5)**; xe ủi đi xuyên vật cản nhỏ nhưng vẫn nổ khi tông khối nhà.

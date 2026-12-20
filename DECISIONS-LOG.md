@@ -5,6 +5,17 @@
 
 ## Nhật ký
 
+### 2026-12-20
+- **Game 15 Rượt Đuổi** (người dùng): bỏ yêu cầu 2026-12-04 "bản đồ có đường phố/vật cản để né có chiến thuật" (khu phố lưới cả 6 bối cảnh). Khu phố lưới chỉ giữ ở **Đường phố** (thiết kế gốc); sa mạc, bãi biển, đồng tuyết, công trường, bến cảng về **bãi rộng** với 1–3 vật cản nhỏ mỗi ô 420 (bến cảng thêm chồng 2 container) — số lượng là Claude đề xuất. Đã code.
+- **Game 15** (Claude, sửa giật lag): ô nền ngoài màn hình tạo tối đa 1 ô mỗi khung hình, xóa ô cách màn hình quá 1,3 ô, khóa ô dạng số. Đã code.
+
+### 2026-12-20
+- **Game 16 Xe Giáp** (người dùng): thêm xe 2 máu có thanh máu trên đầu, từ mê cung 5, tối đa 2 xe mỗi mê cung (1 xe ở 5–6, 2 xe từ 7 — Claude chia). Đã code.
+
+### 2026-12-20
+- **Game 17** (người dùng): từ 90 điểm, mỗi 5 điểm ra thêm 1 kẻ địch cấp 2, mỗi 10 điểm ra thêm 1 cấp 3 (Claude hiểu "+1 level" là cấp 3), ra ngay lúc đạt mốc.
+- **Game 17** (người dùng): bỏ thanh máu trên kẻ địch cấp 1; thêm **Cung Thủ** từ 40 điểm: đứng rìa sân, hiện "!" rồi bắn vào chỗ đã chốt (mũi tên không đuổi theo), bắn xong đổi chỗ. Claude đề xuất: 1 nhát, mũi tên −15, +2 điểm, 22% mỗi lượt ra quân, tối đa 2.
+
 ### 2026-12-19
 - **Game 17** (người dùng: chơi tới 60 điểm chưa thấy cấp 2–3): đã code Lính Khiên, Mũ Ưng (cấp 2) và Gã Khổng Lồ (cấp 3); cứ 10 kẻ địch cấp 1 ra thì thêm 2 cấp 2, cứ 20 cấp 1 thì thêm 1 cấp 3 (thay tỉ lệ theo điểm). Chữ cổ vũ khi trúng / hạ cấp 2–3.
 - **Game 17**: thêm hàng 4 nhân vật ở màn bắt đầu (người dùng báo thiếu): Tân Binh, Sừng Trâu mở sẵn; Bách Phu Trưởng, Nhà Vô Địch mở bằng QC có thưởng; mỗi ván bốc ngẫu nhiên trong các nhân vật đã mở.
