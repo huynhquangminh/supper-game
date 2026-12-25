@@ -123,7 +123,7 @@ function addBtnIcon(label: Label, kind: BtnIcon, size: number, c: Color): void {
 // ---------------------------------------------------------------- tunables ([Đề xuất] unless marked; tune after play-testing)
 
 const T = {
-    step: 0.17,               // seconds per tile, constant speed: no slowing down between tiles (user 2026-12-24: walking felt jerky)
+    step: 0.262,              // seconds per tile (user 2026-12-25: 20 % slower, then 10 % twice more; was 0.17), constant speed: no slowing down between tiles (user 2026-12-24: walking felt jerky)
     swipe: 14,                // design px before a move counts as a swipe
     undos: 3,                 // undo per round (user OK 2026-12-24)
     tile: 54,                 // tile size (design px) in the small rooms; wide rooms zoom out to fit
@@ -146,7 +146,7 @@ const GOLD = '#FFC85E', CREAM = '#F6ECD8', MUTED = '#C9BFA9', RED = '#FF7A45', C
 
 const STRINGS = {
     vi: {
-        heroesTitle: 'NHÂN VẬT · MỖI VÁN BỐC NGẪU NHIÊN', watchAd: 'Xem QC',
+        heroesTitle: 'NHÂN VẬT · CHẠM ĐỂ CHỌN', watchAd: 'Xem QC',
         hMiner: 'Thợ Mỏ', hElectric: 'Thợ Điện', hFire: 'Lính Cứu Hỏa', hBomb: 'Gỡ Bom',
         title: 'ĐẨY THÙNG', play: 'Chơi', howTo: 'Cách chơi', best: 'KỶ LỤC', bestSmall: 'Kỷ lục {n}',
         hint1: 'Vuốt để đi', hint2: 'Đẩy thùng và bom để mở lối tới cửa, trước khi bom cháy hết dây.',
@@ -161,7 +161,7 @@ const STRINGS = {
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', rank: 'Hạng tạm thời (3 ngày)',
     },
     en: {
-        heroesTitle: 'YOUR CREW · RANDOM EACH ROUND', watchAd: 'Watch ad',
+        heroesTitle: 'YOUR CREW · TAP TO PICK', watchAd: 'Watch ad',
         hMiner: 'Miner', hElectric: 'Electrician', hFire: 'Firefighter', hBomb: 'Bomb Expert',
         title: 'CRATE PUSH', play: 'Play', howTo: 'How to play', best: 'BEST', bestSmall: 'Best {n}',
         hint1: 'Swipe to walk', hint2: 'Push crates and bombs to clear a way to the door before the fuse burns out.',
@@ -176,7 +176,7 @@ const STRINGS = {
         trialNote: "Trial rounds don't count for\nranking or unlocking.", unlocked: '{game} unlocked!', rank: 'Temporary rank (3 days)',
     },
 };
-const KEY_TUT = 'tutSeen', KEY_HEROES = 'heroes';
+const KEY_TUT = 'tutSeen', KEY_HEROES = 'heroes', KEY_HERO_SEL = 'heroSel';
 const HERO_IDS: HeroId[] = ['miner', 'electric', 'fire', 'bomb'];
 const FREE_HEROES: HeroId[] = ['miner', 'electric'];
 const HERO_NAME: Record<HeroId, string> = { miner: 'hMiner', electric: 'hElectric', fire: 'hFire', bomb: 'hBomb' };
@@ -913,6 +913,11 @@ export class DayThung implements GameModule {
     private isHeroOpen(k: HeroId): boolean {
         return FREE_HEROES.indexOf(k) >= 0 || this.ctx.storage.get<string[]>(KEY_HEROES, []).indexOf(k) >= 0;
     }
+    /** The picked one (KEY_HERO_SEL); the first of the row until the player picks. */
+    private savedHero(): HeroId {
+        const k = this.ctx.storage.get<string>(KEY_HERO_SEL, '') as HeroId;
+        return HERO_IDS.indexOf(k) >= 0 && this.isHeroOpen(k) ? k : 'miner';
+    }
     private setHero(id: HeroId): void {
         this.heroId = id;
         if (this.hero && this.hero.root.isValid) this.hero.root.destroy();
@@ -931,9 +936,8 @@ export class DayThung implements GameModule {
         this.worldTop.children.forEach((n) => { Tween.stopAllByTarget(n); const o = n.getComponent(UIOpacity); if (o) Tween.stopAllByTarget(o); });
         this.worldTop.destroyAllChildren();
         this.man = { x: 0, y: 1, px: 0, py: 1, dx: 0, dy: -1, foot: 1 };
-        // each round draws one of the open characters (CLAUDE.md: character row)
-        const open = HERO_IDS.filter((k) => this.isHeroOpen(k));
-        this.setHero(force || (HERO_IDS.indexOf(this.cfg.hero) >= 0 ? this.cfg.hero : open[Math.floor(Math.random() * open.length)]));
+        // the one the player picked, kept for every round (user 2026-12-25; was random)
+        this.setHero(force || (HERO_IDS.indexOf(this.cfg.hero) >= 0 ? this.cfg.hero : this.savedHero()));
         this.setTheme(THEMES[this.cfg.bg] ? this.cfg.bg : HERO_THEME[this.heroId]);
         for (let i = 0; i < T.ahead; i++) this.addRoom();
         this.flushJobs();
@@ -1424,8 +1428,21 @@ export class DayThung implements GameModule {
             } else {
                 const l = makeText(n, this.ctx.t(HERO_NAME[k]), Math.round(11 * U), k === this.heroId ? GOLD : MUTED, 80 * U, 'semi');
                 l.node.setPosition(0, -r - 18 * U);
+                // tap an open one = pick it (user 2026-12-25)
+                n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
+                n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+                n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.pickHero(k); });
             }
         });
+    }
+
+    /** Open character tapped: used this round and the next ones; its background comes with it, so the waiting round is rebuilt. */
+    private pickHero(k: HeroId): void {
+        if (this.phase !== 'start') return;
+        this.ctx.storage.set(KEY_HERO_SEL, k);
+        if (k === this.heroId) return;
+        this.newRound(k);
+        this.showStart();
     }
 
     /** Locked character tapped: rewarded ad through Core; watched to the end = open for good and used this round. */
@@ -1435,6 +1452,7 @@ export class DayThung implements GameModule {
             if (result !== 'rewarded') return;          // Core already told the player why
             const list = this.ctx.storage.get<string[]>(KEY_HEROES, []);
             if (list.indexOf(k) < 0) { list.push(k); this.ctx.storage.set(KEY_HEROES, list); }
+            this.ctx.storage.set(KEY_HERO_SEL, k);
             if (this.phase !== 'start') return;
             this.newRound(k);           // its own background too
             this.play('score');

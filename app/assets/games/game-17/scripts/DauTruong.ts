@@ -1883,8 +1883,8 @@ export class DauTruong implements GameModule {
             if (result !== 'rewarded') return;          // Core already told the player why
             const list = this.ctx.storage.get<string[]>(KEY_HEROES, []);
             if (list.indexOf(k) < 0) { list.push(k); this.ctx.storage.set(KEY_HEROES, list); }
-            if (this.phase !== 'start') return;
             this.ctx.storage.set(KEY_HERO_SEL, k);
+            if (this.phase !== 'start') return;
             this.setHero(k);
             const p = this.player;
             p.x = 0; p.y = -30 * this.S; p.root.setPosition(p.x, p.y);

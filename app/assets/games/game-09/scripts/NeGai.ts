@@ -36,7 +36,7 @@ const { ccclass } = _decorator;
  * Sounds added: shield_in, shield_up, shield_off.
  * Dev (browser Preview only): ?ngStart=60 (start as if alive 60 s), ?ngOnly=NSFW (only these kinds, no time gate:
  *   N normal ball, S spike ball, F falling ball, W spike wheel), ?ngGod=1 (cannot die),
- *   ?ngChar=band|cat|pilot|cowboy (character; random per round among the open ones).
+ *   ?ngChar=band|cat|pilot|cowboy (character; default = the picked one).
  */
 const NS = 'game-09';
 
@@ -180,6 +180,7 @@ const STRINGS = {
 const KEY_TUTORIAL = 'tutorialSeen';
 /** ctx.storage key: characters opened with a rewarded ad (user 2026-12-05). */
 const KEY_CHARS = 'chars';
+const KEY_SEL = 'selected';   // the picked look (user 2026-12-25)
 const SOUNDS = ['jump', 'star', 'warn', 'drop', 'die', 'start', 'button', 'bounce_0', 'bounce_1', 'bounce_2', 'clank', 'roll',
     'shield_in', 'shield_up', 'shield_off'] as const;
 type SoundName = typeof SOUNDS[number];
@@ -274,7 +275,7 @@ function tracePath(g: Graphics, ops: Op[], s: number, rot = 0, px = 0, py = 0): 
 interface FigPose { t: number; move: number; legs: number; dead: boolean }
 
 /**
- * 4 characters, one drawn at random per round among the OPEN ones. Same blob body / size / hit box;
+ * 4 characters, the player picks one of the OPEN ones on the start screen (kept, user 2026-12-25). Same blob body / size / hit box;
  * they differ in what sits on top, what they wear and their accent colour (also used by the motion trail).
  *   band   = original: 3 swept-back hairs + red headband
  *   cat    = cat ears + green neck scarf + whiskers
@@ -743,7 +744,7 @@ export class NeGai implements GameModule {
     /** Start screen (design artboard "1. Màn bắt đầu"). */
     private showMenu(): void {
         this.phase = 'menu';
-        this.pickLook(); this.lookFresh = true;
+        this.loadLook();
         this.resetField();
         const { U, W, H } = this;
         const { n, g } = this.newOverlay('menu', false);
@@ -937,11 +938,12 @@ export class NeGai implements GameModule {
         this.drawWorld();
     }
 
-    /** Random character for the round among the open ones (dev: ?ngChar=band|cat|pilot|cowboy). */
-    private pickLook(): void {
+    /** The character of the round = the picked one, the first of the row until the player picks (dev: ?ngChar=band|cat|pilot|cowboy). */
+    private loadLook(): void {
         const forced = devParam('ngChar') as LookId | null;
-        const pool = LOOK_IDS.filter((id) => this.isLookOpen(id));
-        this.look = LOOKS[forced && LOOK_IDS.indexOf(forced) >= 0 ? forced : pool[Math.floor(Math.random() * pool.length)]];
+        const sel = this.ctx.storage.get<string>(KEY_SEL, '') as LookId;
+        const id = forced && LOOK_IDS.indexOf(forced) >= 0 ? forced : LOOK_IDS.indexOf(sel) >= 0 && this.isLookOpen(sel) ? sel : FREE_LOOKS[0];
+        this.look = LOOKS[id];
     }
 
     // ---------------------------------------------------------------- characters: open / locked (user 2026-12-05)
@@ -972,6 +974,9 @@ export class NeGai implements GameModule {
             const f = makeNode('fig', n, fsz, fsz);
             f.setPosition(-1 * U, 2 * U);
             drawFigure(f.addComponent(Graphics), fsz, { t: 0, move: 0, legs: 0, dead: false }, LOOKS[id]);
+            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
+            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); if (locked) this.unlockWithAd(id); else this.pickLook(id); });
             if (!locked) return;
             f.addComponent(UIOpacity).opacity = 105;
             const lk = makeNode('lock', n, 18 * U, 18 * U);
@@ -982,10 +987,16 @@ export class NeGai implements GameModule {
             lg.lineWidth = 1.8 * U; lg.strokeColor = C.white;
             lg.moveTo(-2.6 * U, 1.5 * U); lg.lineTo(-2.6 * U, 3 * U); lg.arc(0, 3 * U, 2.6 * U, Math.PI, 0, false); lg.lineTo(2.6 * U, 1.5 * U); lg.stroke();
             makeText(n, this.ctx.t('watchAd'), Math.round(9 * U), C.text2, 'b').node.setPosition(0, -r - 10 * U);
-            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
-            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
-            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.unlockWithAd(id); });
         });
+    }
+
+    /** Open character tapped: used this round and the next ones (the big figure follows this.look every frame). */
+    private pickLook(id: LookId): void {
+        if (this.phase !== 'menu' || !this.overlay || !this.menuFig) return;
+        this.ctx.storage.set(KEY_SEL, id);
+        if (id === this.look.id) return;
+        this.look = LOOKS[id];
+        this.buildCharRow(this.overlay);
     }
 
     /** Locked character tapped: rewarded ad through Core; watched to the end = open it for good and use it this round. */
@@ -995,19 +1006,18 @@ export class NeGai implements GameModule {
             if (result !== 'rewarded') return;          // Core already told the player why
             const list = this.ctx.storage.get<string[]>(KEY_CHARS, []);
             if (list.indexOf(id) < 0) { list.push(id); this.ctx.storage.set(KEY_CHARS, list); }
+            this.ctx.storage.set(KEY_SEL, id);
             if (this.phase !== 'menu' || !this.overlay || !this.menuFig) return;
-            this.look = LOOKS[id]; this.lookFresh = true;
+            this.look = LOOKS[id];
             this.play('star');
             this.buildCharRow(this.overlay);
         });
     }
     private look: Look = LOOKS.band;
-    private lookFresh = false;   // picked by the menu that is (or was) on screen: keep it for that round
 
     private startRound(): void {
         this.clearOverlay();
-        if (!this.lookFresh) this.pickLook();
-        this.lookFresh = false;
+        this.loadLook();
         this.phase = 'playing';
         this.resetField();
         this.play('start');

@@ -126,3 +126,7 @@ Lệnh thử trên Preview: `?rdGod=1`, `?rdStart=60` (đồng hồ độ khó b
 
 ## Cập nhật 2026-12-24 (người dùng)
 - Dàn xe người chơi theo thứ tự: **Bán Tải, Mui Trần, Bọ Cát, Đua Rừng** (bỏ Tia Chớp + Mini Cổ). Theo luật chung mở sẵn 2 xe đầu (Bán Tải, Mui Trần); Bọ Cát + Đua Rừng mở bằng 1 QC có thưởng mỗi xe (Claude áp luật cũ, chờ người dùng xác nhận). Người chơi đã mở Mini Cổ bằng QC thì mất xe đó (không còn trong game).
+
+## Chọn nhân vật (người dùng 2026-12-25)
+
+Thay luật cũ "mỗi ván bốc ngẫu nhiên": **chạm mẫu đã mở ở màn bắt đầu = chọn**, áp dụng ngay cho ván này và giữ cho các ván sau (khóa `selected` trong `ctx.storage`); mở bằng QC xong thì chọn luôn; chưa chọn lần nào = mẫu đầu hàng.

@@ -5,6 +5,10 @@
 
 ## Nhật ký
 
+### 2026-12-25
+- **Chọn nhân vật áp dụng ngay, ở mọi game có hàng nhân vật** (người dùng báo lỗi "chọn rồi mà phải qua ván khác mới áp dụng"): game 1, 5, 9, 10, 13, 14, 15, 16, 18 trước đây chạm nhân vật đã mở không có tác dụng và mỗi ván bốc ngẫu nhiên. Nay chạm = chọn, dùng ngay và giữ cho các ván sau, giống game 17. Chưa chọn lần nào thì dùng nhân vật đầu hàng (Claude). Bối cảnh, thời tiết, đường vẫn ngẫu nhiên. Đã code.
+- **Game 18 đi chậm lại 20%, thêm 10%, thêm 10% nữa** (người dùng): 5,9 → 4,7 → 4,2 → 3,8 ô/giây (`T.step` 0,17 → 0,262 s). Số giây mỗi khu giữ nguyên.
+
 ### 2026-12-24 (mốc mở khóa, nhạc nền)
 - **Mốc mở khóa hạ xuống** (người dùng, theo đề xuất của Claude): Đu Dây → Môtô 40 → **25**, Môtô → Rượt Đuổi 150 → **100**, Tăng Mê Cung → Đấu Trường 150 → **55**.
 - **Nhạc nền game 10, 15, 17** (người dùng): tự tổng hợp, mỗi game một `art-src/game-XX/music.py` (cần numpy) → `sounds/music.wav`, theo công tắc Nhạc nền của Core. Kiểu nhạc Claude chọn, chờ người dùng nghe.

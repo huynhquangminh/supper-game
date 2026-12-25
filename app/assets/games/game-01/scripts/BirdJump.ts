@@ -189,13 +189,14 @@ const TEXTURES = [
 const WORM_CYCLE = ['worm_crawl_1', 'worm_crawl_2', 'worm_crawl_3', 'worm_crawl_2'] as const;
 const SOUNDS = ['flap', 'score', 'swoosh', 'hit', 'fall', 'button'] as const;
 type TexName = typeof TEXTURES[number];
-/** Bird looks: one picked at random among the UNLOCKED birds on entering the game and on every new round.
+/** Bird looks: the player taps an open bird on the ready screen; it is used at once and kept (user 2026-12-25; was random per round).
  *  classic = textures/bird_*.png, others = textures/skins/<id>/bird_*.png. Same size/hitbox for all.
  *  User 2026-12-05: "cool" + "royal" removed; King + Queen added, locked until the player watches 1 rewarded ad each. */
 const BIRD_SKINS = ['classic', 'pilot', 'king', 'queen'] as const;
 const LOCKED_SKINS: readonly string[] = ['king', 'queen'];
 /** ctx.storage key: ids of birds opened with an ad. */
 const KEY_BIRDS = 'birds';
+const KEY_SEL = 'selected';   // the picked look (user 2026-12-25)
 /** Weather, one picked at random each round, visual only (user 2026-12-05). */
 type Weather = 'snow' | 'rain' | 'sun';
 const WEATHERS: Weather[] = ['snow', 'rain', 'sun'];
@@ -453,8 +454,7 @@ export class BirdJump implements GameModule {
         this.score = 0; this.taps = 0; this.playedMs = 0;
         this.bx = 0; this.by = 0; this.vy = 0; this.time = 0; this.flapT = -1; this.spin = 0;
         this.dir = Math.random() < 0.5 ? -1 : 1;
-        const pool = BIRD_SKINS.filter((id) => this.isBirdOpen(id));
-        this.skin = pool[Math.floor(Math.random() * pool.length)];   // new random bird each round, among the open ones
+        this.skin = this.savedBird();   // the one the player picked, kept for every round (user 2026-12-25; was random)
         this.startWeather();
         this.spikes = { [-1]: [], [1]: [] } as Record<Side, Spike[]>;
         this.pendingSpawn = null;
@@ -493,6 +493,12 @@ export class BirdJump implements GameModule {
         return !LOCKED_SKINS.includes(id) || this.ctx.storage.get<string[]>(KEY_BIRDS, []).includes(id);
     }
 
+    /** The picked one (KEY_SEL); the first of the row until the player picks. */
+    private savedBird(): SkinId {
+        const k = this.ctx.storage.get<string>(KEY_SEL, '') as SkinId;
+        return BIRD_SKINS.indexOf(k) >= 0 && this.isBirdOpen(k) ? k : 'classic';
+    }
+
     private openBird(id: SkinId): void {
         const list = this.ctx.storage.get<string[]>(KEY_BIRDS, []);
         if (!list.includes(id)) { list.push(id); this.ctx.storage.set(KEY_BIRDS, list); }
@@ -521,7 +527,16 @@ export class BirdJump implements GameModule {
                 b.getComponent(UITransform)!.setContentSize(40 * U, 40 * U);
                 if (locked) b.addComponent(UIOpacity).opacity = 115;
             }
-            if (!locked) return;           // open birds: a tap falls through to the field and starts the round
+            // a tap on a bird never reaches the field, so it does not start the round
+            n.on(Node.EventType.TOUCH_START, (e: { propagationStopped: boolean }) => { e.propagationStopped = true; n.setScale(0.92, 0.92, 1); });
+            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+            n.on(Node.EventType.TOUCH_END, (e: { propagationStopped: boolean }) => {
+                e.propagationStopped = true;
+                n.setScale(1, 1, 1);
+                this.play('button');
+                if (locked) this.unlockWithAd(id); else this.pickBird(id);
+            });
+            if (!locked) return;
             const lk = makeNode('lock', n, 18 * U, 18 * U);
             lk.setPosition(13 * U, 13 * U);
             const lg = lk.addComponent(Graphics);
@@ -530,15 +545,17 @@ export class BirdJump implements GameModule {
             lg.lineWidth = 1.8 * U; lg.strokeColor = c[CIRCLE];
             lg.moveTo(-2.6 * U, 1.5 * U); lg.lineTo(-2.6 * U, 3 * U); lg.arc(0, 3 * U, 2.6 * U, Math.PI, 0, false); lg.lineTo(2.6 * U, 1.5 * U); lg.stroke();
             makeText(n, this.ctx.t('watchAd'), Math.round(10 * U), c[DIGIT]).node.setPosition(0, -r - 11 * U);
-            n.on(Node.EventType.TOUCH_START, (e: { propagationStopped: boolean }) => { e.propagationStopped = true; n.setScale(0.92, 0.92, 1); });
-            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
-            n.on(Node.EventType.TOUCH_END, (e: { propagationStopped: boolean }) => {
-                e.propagationStopped = true;
-                n.setScale(1, 1, 1);
-                this.play('button');
-                this.unlockWithAd(id);
-            });
         });
+    }
+
+    /** Open bird tapped: flies this round and the next ones. */
+    private pickBird(id: SkinId): void {
+        if (this.phase !== 'ready') return;
+        this.ctx.storage.set(KEY_SEL, id);
+        if (id === this.skin) return;
+        this.skin = id;
+        this.setBirdFrame('bird_flap_2');
+        this.showHint();
     }
 
     /** Locked bird tapped: rewarded ad through Core; watched to the end = open it for good and fly it this round. */
@@ -547,6 +564,7 @@ export class BirdJump implements GameModule {
         this.ctx.requestRewardedAd((result) => {
             if (result !== 'rewarded') return;          // Core already told the player why
             this.openBird(id);
+            this.ctx.storage.set(KEY_SEL, id);
             if (this.phase !== 'ready') return;
             this.skin = id;
             this.setBirdFrame('bird_flap_2');

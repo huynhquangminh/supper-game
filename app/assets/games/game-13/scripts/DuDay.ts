@@ -8,14 +8,14 @@ const { ccclass } = _decorator;
 /**
  * game-13 – Đu Dây (see GAME-DESIGN.md next to this folder; approved canvas https://claude.ai/artifact/YGYLG3CTgYTRGTNxhWSziF).
  *
- * A chimney sweep (or one of 3 other looks, drawn at random each round) swings from the top of a power pole over the
+ * A chimney sweep (or one of 3 other looks, picked by the player) swings from the top of a power pole over the
  * roofs of an old European town. Stand on the edge of a roof, HOLD to let the rope grow (it hangs from the pole top),
  * RELEASE to swing: the player steps off, the rope goes taut, he swings round the pole top and lets go at the end of
  * the swing. Rope too short (cannot reach the roof edge) = falls into the street; too long = the swing is so low he hits
  * the next house's wall; in between = lands (+1, +2 in the middle 40 % of the roof, "Chuẩn!").
  * Every next roof is generated at random and kept only if a whole range of rope lengths lands (fairness check: the game
  * simulates every length it can be held to). The range narrows and the rope grows faster as more roofs are landed.
- * 6 town backgrounds (random, a new one every 25 roofs), 4 characters (random each round), wind on the hard tiers.
+ * 6 town backgrounds (random, a new one every 25 roofs), 4 characters (picked on the start screen, kept), wind on the hard tiers.
  *
  * FONTS = the approved design canvas (CLAUDE.md rule 5): own copies in fonts/ (SIL OFL), cut to Latin + Vietnamese.
  *   display = Playfair Display Black 900: "Đu Dây" (56), HUD score (60), "Chuẩn!" (26), "Cách chơi" (30),
@@ -154,7 +154,7 @@ const MUTED = '#6B5A4A', ROPE = '#E9DCC0', SKIN = '#F2C49B';
 const STRINGS = {
     vi: {
         tagline: 'Đu qua mái phố cổ', play: 'Chơi', howTo: 'Cách chơi', best: 'Kỷ lục: {n} điểm',
-        picked: 'Ván này bốc được', chipChar: 'Nhân vật', chipTown: 'Phố',
+        picked: 'Ván này', chipChar: 'Nhân vật', chipTown: 'Phố',
         chBoy: 'Cậu bé ống khói', chGirl: 'Cô bé thắp đèn', chNews: 'Cậu bé bán báo', chCat: 'Mèo đen mái nhà',
         bg1: 'Hoàng hôn', bg2: 'Đêm sương mù', bg3: 'Phố kênh', bg4: 'Sáng sớm', bg5: 'Đêm tuyết', bg6: 'Mưa giông',
         roofs: 'MÁI NHÀ', hint: 'Giữ để thả dây dài ra\nThả tay để đu qua mái kế tiếp', wind: 'GIÓ',
@@ -301,6 +301,7 @@ const CHAR_KEY: Record<CharId, string> = { boy: 'chBoy', girl: 'chGirl', news: '
 /** User 2026-12-05: boy + girl open; news + cat open with 1 rewarded ad each (ids kept in storage key KEY_CHARS). */
 const FREE_CHARS: CharId[] = ['boy', 'girl'];
 const KEY_CHARS = 'chars';
+const KEY_SEL = 'selected';   // the picked look (user 2026-12-25)
 type Pose = 'stand' | 'run' | 'hang' | 'fall';
 /** Drawing scale: canvas units -> design units (feet 70 canvas units under the body centre = T.feet). */
 const HK = T.feet / 70;
@@ -807,7 +808,7 @@ export class DuDay implements GameModule {
         for (const r of this.roofs) r.node?.destroy();
         for (const p of this.poles) p.node?.destroy();
         this.roofs = []; this.poles = [];
-        this.charId = this.cfg.char ?? pick(CHAR_IDS.filter((c) => this.isCharOpen(c)));   // random among the open ones
+        this.charId = this.cfg.char ?? this.savedChar();   // the one the player picked, kept for every round (user 2026-12-25; was random)
         this.bg = this.cfg.bg > 0 ? BGS[Math.round(this.cfg.bg) - 1] : pick(BGS);
         this.landed = Math.round(this.cfg.start);
         this.score = 0; this.perfects = 0; this.holds = 0; this.playT = 0;
@@ -1707,6 +1708,21 @@ export class DuDay implements GameModule {
         return FREE_CHARS.indexOf(c) >= 0 || this.ctx.storage.get<string[]>(KEY_CHARS, []).indexOf(c) >= 0;
     }
 
+    /** The picked one (KEY_SEL); the first of the row until the player picks. */
+    private savedChar(): CharId {
+        const k = this.ctx.storage.get<string>(KEY_SEL, '') as CharId;
+        return CHAR_IDS.indexOf(k) >= 0 && this.isCharOpen(k) ? k : 'boy';
+    }
+    /** Open character tapped: used this round and the next ones. */
+    private pickChar(c: CharId): void {
+        if (this.phase !== 'start') return;
+        this.ctx.storage.set(KEY_SEL, c);
+        if (c === this.charId) return;
+        this.charId = c;
+        this.drawHeroNow();
+        this.showStart();
+    }
+
     private buildCharRow(parent: Node, y: number): void {
         const U = this.U;
         const r = 18 * U, gap = 52 * U;
@@ -1721,6 +1737,9 @@ export class DuDay implements GameModule {
             const h = makeNode('hero', n);
             h.setPosition(0, -3 * U);
             drawHero(h.addComponent(Graphics), c, 'stand', 0, 0.19 * U);
+            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
+            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); if (locked) this.unlockWithAd(c); else this.pickChar(c); });
             if (!locked) return;
             h.addComponent(UIOpacity).opacity = 105;
             const lk = makeNode('lock', n, 18 * U, 18 * U);
@@ -1731,9 +1750,6 @@ export class DuDay implements GameModule {
             lg.lineWidth = 1.8 * U; lg.strokeColor = col(PAPER);
             lg.moveTo(-2.6 * U, 1.5 * U); lg.lineTo(-2.6 * U, 3 * U); lg.arc(0, 3 * U, 2.6 * U, Math.PI, 0, false); lg.lineTo(2.6 * U, 1.5 * U); lg.stroke();
             outlined(makeText(n, this.ctx.t('watchAd'), Math.round(10 * U), PAPER, 0, 'bold'), 1.5 * U, 0).node.setPosition(0, -r - 10 * U);
-            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
-            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
-            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.unlockWithAd(c); });
         });
     }
 
@@ -1744,6 +1760,7 @@ export class DuDay implements GameModule {
             if (result !== 'rewarded') return;          // Core already told the player why
             const list = this.ctx.storage.get<string[]>(KEY_CHARS, []);
             if (list.indexOf(c) < 0) { list.push(c); this.ctx.storage.set(KEY_CHARS, list); }
+            this.ctx.storage.set(KEY_SEL, c);
             if (this.phase !== 'start') return;
             this.charId = c;
             this.play('perfect');

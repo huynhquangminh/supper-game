@@ -43,7 +43,7 @@
 ## C. Lối chơi
 
 13. Nhìn khu → tính xem đẩy món nào, hướng nào → đẩy → qua cửa → khu mới.
-14. **Điều khiển**: vuốt = đi 1 ô, giữ tay = đi tiếp (0,17 s mỗi ô [Đề xuất], **tốc độ đều, không khựng giữa các ô** — người dùng 2026-12-24), một tay, vuốt ở đâu cũng được. Đi vào thùng / bom = đẩy nó tới 1 ô.
+14. **Điều khiển**: vuốt = đi 1 ô, giữ tay = đi tiếp (0,262 s mỗi ô ≈ 3,8 ô/giây; người dùng 2026-12-25: chậm lại 20%, thêm 10%, thêm 10% nữa, trước 0,17 s; **tốc độ đều, không khựng giữa các ô** — người dùng 2026-12-24), một tay, vuốt ở đâu cũng được. Đi vào thùng / bom = đẩy nó tới 1 ô.
 15. Dọc.
 16. Màn bắt đầu → Chơi → đứng ở căn hầm nhỏ, chưa tính giờ. **Vào khu thì cửa vào đóng lại và dây bom bắt đầu cháy.**
 17. **Hết dây mà còn trong khu = bom nổ, thua.** Không có mạng, không có thắng.
@@ -121,7 +121,7 @@ Tự tổng hợp bằng `art-src/game-18/sfx.py`: push (kéo lê trên đá), b
 
 ## Nhân vật mở bằng QC
 
-Mỗi ván bốc ngẫu nhiên trong các nhân vật đã mở; lưu khóa `heroes` trong `ctx.storage`. Chỉ khác hình. Mỗi phần là một layer riêng: bóng, 2 chân, thân (kèm đồ đeo lưng), tay, tay khi đẩy, đầu (kèm mũ và đèn); 3 hướng nhìn.
+Lưu khóa `heroes` trong `ctx.storage`. Chỉ khác hình. Mỗi phần là một layer riêng: bóng, 2 chân, thân (kèm đồ đeo lưng), tay, tay khi đẩy, đầu (kèm mũ và đèn); 3 hướng nhìn.
 
 | Nhân vật | Mô tả | Mở |
 |---|---|---|
@@ -142,3 +142,7 @@ Mỗi ván bốc ngẫu nhiên trong các nhân vật đã mở; lưu khóa `her
 42. **Bước 1 (đã code)**: toàn bộ luật chơi, sinh map, bóng tối, 4 nhân vật + QC, âm thanh, icon + ảnh bìa, các màn hình.
 43. Để sau: chỉnh số liệu sau khi chơi thử.
 44. Khu phía trước được vẽ dần, mỗi khung hình một món (`jobs`), để không khựng lúc bước vào khu. Ảnh bóng tối chỉ tính lại khi có gì đổi. Chưa đo trên iPhone.
+
+## Chọn nhân vật (người dùng 2026-12-25)
+
+Thay luật cũ "mỗi ván bốc ngẫu nhiên": **chạm mẫu đã mở ở màn bắt đầu = chọn**, áp dụng ngay cho ván này và giữ cho các ván sau (khóa `heroSel` trong `ctx.storage`); mở bằng QC xong thì chọn luôn; chưa chọn lần nào = mẫu đầu hàng. Đổi nhân vật thì bối cảnh đi theo nên khu đang chờ được sinh lại.

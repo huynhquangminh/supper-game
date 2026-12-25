@@ -25,7 +25,7 @@ const { ccclass } = _decorator;
  * Colours: road #1D2640, ink #0E1220, divider #FFC845, left car #FF6B3D, right car #2BC4E8.
  *
  * Dev (browser Preview): ?ccSpeed=2 (fixed s per screen), ?ccStart=150 (start score; >= 150 = level 2),
- *   ?ccRoad=night|day|sunset|country, ?ccCar=city|sport|super|formula (random road look per round; car model random among the OPEN models).
+ *   ?ccRoad=night|day|sunset|country, ?ccCar=city|sport|super|formula (road look random per round; car model = the picked one).
  * Keyboard: A / ← = left car, D / → = right car.
  * All sizes are design px of a 390-wide screen, multiplied by U = width / 390. Origin = screen centre, y up.
  */
@@ -169,6 +169,7 @@ const STRINGS = {
 const KEY_TUTORIAL = 'tutorialSeen';
 /** ctx.storage key: car models opened with a rewarded ad (user 2026-12-06). */
 const KEY_MODELS = 'models';
+const KEY_SEL = 'selected';   // the picked look (user 2026-12-25)
 const SOUNDS = ['swish_l', 'swish_r', 'star', 'bump', 'crash', 'levelup', 'warn', 'button', 'engine', 'street', 'pass', 'uturn', 'music'] as const;
 /** Engine hum loop volume while the cars drive (user 2026-11-24: "sound while the cars move"). */
 const ENGINE_VOL = 0.45;   // louder engine (user 2026-12-04: more driving sound)
@@ -823,10 +824,9 @@ export class TwoCar implements GameModule {
         this.puffs = []; this.streaks = []; this.trailG?.clear();
         this.objs.forEach((o) => o.node.destroy()); this.objs = [];
         this.decor.forEach((d) => d.node.destroy()); this.decor = [];
-        // random road look + car model every round (dev: ?ccRoad= ?ccCar=)
+        // random road look every round (dev: ?ccRoad= ?ccCar=)
         this.look = ROADS[this.cfg.road ?? ROAD_IDS[Math.floor(Math.random() * ROAD_IDS.length)]];
-        const pool = MODEL_IDS.filter((m) => this.isModelOpen(m));   // random among the open models (user 2026-12-06)
-        this.model = this.cfg.car ?? pool[Math.floor(Math.random() * pool.length)];
+        this.model = this.cfg.car ?? this.savedModel();   // the one the player picked, kept for every round (user 2026-12-25; was random)
         this.drawRoad();
         this.score = this.cfg.start; this.maxScore = this.score;
         this.level = this.score >= T.level2At ? 2 : 1;
@@ -1488,6 +1488,20 @@ export class TwoCar implements GameModule {
         return FREE_MODELS.indexOf(m) >= 0 || this.ctx.storage.get<string[]>(KEY_MODELS, []).indexOf(m) >= 0;
     }
 
+    /** The picked one (KEY_SEL); the first of the row until the player picks. */
+    private savedModel(): ModelId {
+        const k = this.ctx.storage.get<string>(KEY_SEL, '') as ModelId;
+        return MODEL_IDS.indexOf(k) >= 0 && this.isModelOpen(k) ? k : 'city';
+    }
+    /** Open model tapped: driven this round and the next ones. */
+    private pickModel(m: ModelId): void {
+        if (this.phase !== 'start') return;
+        this.ctx.storage.set(KEY_SEL, m);
+        if (m === this.model) return;
+        this.model = m;                 // beginPlaying() draws both cars again
+        this.showStart();
+    }
+
     private buildModelRow(parent: Node, y: number): void {
         const U = this.U;
         const r = 20 * U, gap = 60 * U;
@@ -1503,6 +1517,9 @@ export class TwoCar implements GameModule {
             if (m === this.model) { g.strokeColor = col(YEL); g.lineWidth = 3.5 * U; g.circle(0, 0, r + 4 * U); g.stroke(); }
             const car = makeNode('car', n);
             drawSpr(car.addComponent(Graphics), playerSpr(m, CAR_L), 0.42 * U);
+            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
+            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); if (locked) this.unlockWithAd(m); else this.pickModel(m); });
             if (!locked) return;
             car.addComponent(UIOpacity).opacity = 100;
             const lk = makeNode('lock', n, 18 * U, 18 * U);
@@ -1513,9 +1530,6 @@ export class TwoCar implements GameModule {
             lg.lineWidth = 1.8 * U; lg.strokeColor = col(INK);
             lg.moveTo(-2.6 * U, 1.5 * U); lg.lineTo(-2.6 * U, 3 * U); lg.arc(0, 3 * U, 2.6 * U, Math.PI, 0, false); lg.lineTo(2.6 * U, 1.5 * U); lg.stroke();
             makeText(n, this.ctx.t('watchAd'), Math.round(10 * U), '#C9D3E6', 0, 'semi').node.setPosition(0, -r - 10 * U);
-            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
-            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
-            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.unlockWithAd(m); });
         });
     }
 
@@ -1526,6 +1540,7 @@ export class TwoCar implements GameModule {
             if (result !== 'rewarded') return;          // Core already told the player why
             const list = this.ctx.storage.get<string[]>(KEY_MODELS, []);
             if (list.indexOf(m) < 0) { list.push(m); this.ctx.storage.set(KEY_MODELS, list); }
+            this.ctx.storage.set(KEY_SEL, m);
             if (this.phase !== 'start') return;
             this.model = m;
             this.play('star');

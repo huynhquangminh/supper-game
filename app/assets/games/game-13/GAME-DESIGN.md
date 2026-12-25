@@ -146,3 +146,7 @@
 
 Có: luật đầy đủ, 4 nhân vật, 6 nền + đổi nền, gió, âm thanh, màn bắt đầu / cách chơi / kết quả, icon + ảnh bìa.
 Chưa có: ống khói chắn, dây phơi, bồ câu, nhạc nền.
+
+## Chọn nhân vật (người dùng 2026-12-25)
+
+Thay luật cũ "mỗi ván bốc ngẫu nhiên": **chạm mẫu đã mở ở màn bắt đầu = chọn**, áp dụng ngay cho ván này và giữ cho các ván sau (khóa `selected` trong `ctx.storage`); mở bằng QC xong thì chọn luôn; chưa chọn lần nào = mẫu đầu hàng.

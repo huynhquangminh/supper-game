@@ -123,3 +123,7 @@ Mỗi ván bốc ngẫu nhiên 1 trong 3 nhân vật (màn bắt đầu hiện n
 - **Mèo**: tai mèo (trong hồng) + khăn quàng cổ xanh lá `#22A55B` bay phía sau + ria trắng.
 - **Phi công**: mầm lá xanh đung đưa trên đỉnh + kính phi công vàng cam trên trán (dây nâu) + đuôi khăn cam `#FF6A1A`.
 Vệt mờ khi chạy và mảnh vỡ khi thua theo màu khăn của nhân vật. Lệnh thử `?ngChar=band|cat|pilot`.
+
+## Chọn nhân vật (người dùng 2026-12-25)
+
+Thay luật cũ "mỗi ván bốc ngẫu nhiên": **chạm mẫu đã mở ở màn bắt đầu = chọn**, áp dụng ngay cho ván này và giữ cho các ván sau (khóa `selected` trong `ctx.storage`); mở bằng QC xong thì chọn luôn; chưa chọn lần nào = mẫu đầu hàng.

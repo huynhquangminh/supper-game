@@ -190,7 +190,7 @@ const CONTAINERS = ['#2F7FB8', '#C8553D', '#3E8E6A', '#D9A33A'];
 
 // ---------------------------------------------------------------- player tanks (canvas "Xe tăng"; CLAUDE.md rule 6)
 
-/** Look only. 2 open from the start, 2 unlocked with a rewarded ad; each round draws one of the open ones. */
+/** Look only. 2 open from the start, 2 unlocked with a rewarded ad; the player picks one of the open ones, kept for every round (user 2026-12-25). */
 type SkinId = 'vang' | 'ranri' | 'tuyet' | 'dem';
 type Deco = '' | 'camo' | 'snow' | 'night' | 'armor';
 interface SkinSpec { nameKey: string; body: string; dark: string; deco: Deco }
@@ -203,6 +203,7 @@ const SKINS: Record<SkinId, SkinSpec> = {
     dem: { nameKey: 'skinDem', body: '#3A4150', dark: '#1B1F27', deco: 'night' },
 };
 const KEY_SKINS = 'skins';
+const KEY_SEL = 'selected';   // the picked look (user 2026-12-25)
 
 const GIAP = { from: 5, max: 2, stun: 0.5, inv: 0.3 };
 
@@ -223,7 +224,7 @@ const TRACK = '#3A3F33', TRACK_HI = '#7C8270', CARD = '#3B4530', CARD2 = '#4A553
 
 const STRINGS = {
     vi: {
-        title1: 'TĂNG', title2: 'MÊ CUNG', skinVang: 'Vàng', skinRanri: 'Rằn Ri', skinTuyet: 'Tuyết', skinDem: 'Đêm', watchAd: 'Xem QC', skinsTitle: 'XE CỦA BẠN · MỖI VÁN BỐC NGẪU NHIÊN', play: 'Chơi', howTo: 'Cách chơi', best: 'KỶ LỤC',
+        title1: 'TĂNG', title2: 'MÊ CUNG', skinVang: 'Vàng', skinRanri: 'Rằn Ri', skinTuyet: 'Tuyết', skinDem: 'Đêm', watchAd: 'Xem QC', skinsTitle: 'XE CỦA BẠN · CHẠM ĐỂ CHỌN', play: 'Chơi', howTo: 'Cách chơi', best: 'KỶ LỤC',
         maze: 'MÊ CUNG {n}', typeStatic: 'TĨNH', bgSand: 'SA BÀN CÁT', bgSnow: 'TUYẾT', bgJungle: 'RỪNG RẬM', bgPort: 'CẢNG CONTAINER', drive: 'KÉO Ở ĐÂU CŨNG LÁI ĐƯỢC', fire: 'CHẠM NHANH ĐỂ BẮN', fire2: 'CHẠM 2 LẦN ĐỂ BẮN',
         how1: 'Đặt ngón tay ở đâu cũng được rồi kéo để lái', how2: 'Chạm nhanh lên màn hình để bắn (đang lái thì chạm bằng ngón khác)', how2d: 'Chạm 2 lần lên màn hình để bắn (đang lái thì chạm bằng ngón khác)', how3: 'Đạn dội tường — cẩn thận đạn của chính bạn!',
         how4: 'Hạ hết xe địch, cổng mở, lái ra cổng sang mê cung mới', how5: 'Trúng đạn mất máu, hết máu là thua. Nhặt hộp gỗ: Sửa Xe, Khiên, Đạn Ba',
@@ -237,7 +238,7 @@ const STRINGS = {
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', rank: 'Hạng tạm thời (3 ngày)',
     },
     en: {
-        title1: 'MAZE', title2: 'TANKS', skinVang: 'Gold', skinRanri: 'Camo', skinTuyet: 'Snow', skinDem: 'Night', watchAd: 'Watch ad', skinsTitle: 'YOUR TANK · RANDOM EACH ROUND', play: 'Play', howTo: 'How to play', best: 'BEST',
+        title1: 'MAZE', title2: 'TANKS', skinVang: 'Gold', skinRanri: 'Camo', skinTuyet: 'Snow', skinDem: 'Night', watchAd: 'Watch ad', skinsTitle: 'YOUR TANK · TAP TO PICK', play: 'Play', howTo: 'How to play', best: 'BEST',
         maze: 'MAZE {n}', typeStatic: 'CLASSIC', bgSand: 'SAND TABLE', bgSnow: 'SNOW', bgJungle: 'JUNGLE', bgPort: 'CONTAINER PORT', drive: 'DRAG ANYWHERE TO DRIVE', fire: 'QUICK TAP TO FIRE', fire2: 'DOUBLE TAP TO FIRE',
         how1: 'Put a finger anywhere and drag to drive', how2: 'Quick tap anywhere to fire (while driving, tap with another finger)', how2d: 'Double tap anywhere to fire (while driving, use another finger)', how3: 'Shots bounce — watch out for your own!',
         how4: 'Knock out every enemy, the gate opens, drive through it', how5: 'Hits cost HP, no HP left: game over. Crates: Repair, Shield, Triple Shot',
@@ -919,8 +920,7 @@ export class TangMeCung implements GameModule {
         this.overlay?.destroy(); this.overlay = null;
         this.fxLayer.destroyAllChildren();
         this.mazeNo = this.cfg.maze;
-        const open = SKIN_IDS.filter((k) => this.isSkinOpen(k));
-        this.skin = this.cfg.skin ?? open[Math.floor(Math.random() * open.length)];
+        this.skin = this.cfg.skin ?? this.savedSkin();   // the one the player picked, kept for every round (user 2026-12-25; was random)
         this.theme = this.cfg.bg ?? THEME_IDS[Math.floor(Math.random() * THEME_IDS.length)];
         this.hp = T.hpMax; this.invT = 0; this.fireCd = 0;
         this.shieldT = 0; this.tripleN = 0; this.pickups = 0; this.waves = 0; this.lampT = 0; this.radarT = 0;
@@ -2490,6 +2490,29 @@ export class TangMeCung implements GameModule {
         return FREE_SKINS.indexOf(k) >= 0 || this.ctx.storage.get<string[]>(KEY_SKINS, []).indexOf(k) >= 0;
     }
 
+    /** The picked one (KEY_SEL); the first of the row until the player picks. */
+    private savedSkin(): SkinId {
+        const k = this.ctx.storage.get<string>(KEY_SEL, '') as SkinId;
+        return SKIN_IDS.indexOf(k) >= 0 && this.isSkinOpen(k) ? k : 'vang';
+    }
+    private setSkin(k: SkinId): void {
+        this.skin = k;
+        // repaint the waiting tank in the maze behind the start screen
+        const p = this.player;
+        if (p) {
+            const sk = SKINS[k];
+            drawHull(p.hull, p.s, sk.body, sk.dark, p.lw, sk.deco);
+        }
+    }
+    /** Open tank tapped: used this round and the next ones. */
+    private pickSkin(k: SkinId): void {
+        if (this.phase !== 'start') return;
+        this.ctx.storage.set(KEY_SEL, k);
+        if (k === this.skin) return;
+        this.setSkin(k);
+        this.showStart();
+    }
+
     /** 4 tanks (canvas "Màn bắt đầu"): ring = this round's tank, locked = faded + lock + "Xem QC" (rewarded ad). */
     private buildSkinRow(parent: Node, y: number): void {
         const U = this.U;
@@ -2528,7 +2551,11 @@ export class TangMeCung implements GameModule {
                 n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
                 n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.unlockSkin(k); });
             } else {
-                makeText(n, this.ctx.t(SKINS[k].nameKey), Math.round(12 * U), MUTED, 0, 'semi').node.setPosition(0, -r - 16 * U);
+                makeText(n, this.ctx.t(SKINS[k].nameKey), Math.round(12 * U), k === this.skin ? YEL : MUTED, 0, 'semi').node.setPosition(0, -r - 16 * U);
+                // tap an open one = pick it (user 2026-12-25)
+                n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
+                n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+                n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.pickSkin(k); });
             }
         });
     }
@@ -2540,14 +2567,9 @@ export class TangMeCung implements GameModule {
             if (result !== 'rewarded') return;          // Core already told the player why
             const list = this.ctx.storage.get<string[]>(KEY_SKINS, []);
             if (list.indexOf(k) < 0) { list.push(k); this.ctx.storage.set(KEY_SKINS, list); }
+            this.ctx.storage.set(KEY_SEL, k);
             if (this.phase !== 'start') return;
-            this.skin = k;
-            // repaint the waiting tank in the maze behind the start screen
-            const p = this.player;
-            if (p) {
-                const sk = SKINS[k];
-                drawHull(p.hull, p.s, sk.body, sk.dark, p.lw, sk.deco);
-            }
+            this.setSkin(k);
             this.play('pickup');
             this.showStart();
         });

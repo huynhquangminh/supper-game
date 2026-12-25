@@ -16,7 +16,7 @@ const { ccclass } = _decorator;
  *   - Items: health box +50, bomb crate = 3 bombs dropped behind the car automatically. (user 2026-12-01)
  *   - Score: +1 per second alive, +5 per police car exploded. (user 2026-12-01)
  *   - Police count: 3 at the start, +1 every 3 s, at most 12 at once (user 2026-12-01). A new police type every 30 s.
- * Every round draws at random one of 4 player cars (look only) and one of 6 places.
+ * The player picks one of 4 cars (look only, kept for every round); each round draws one of 6 places.
  *
  * FONTS = the approved design canvas https://claude.ai/artifact/FLgSeTSHyy5pB5f3HamS3g (CLAUDE.md rule 5),
  * own copies in fonts/ (SIL OFL), cut to Latin + Vietnamese:
@@ -331,6 +331,7 @@ const CAR_IDS: CarId[] = ['pickup', 'convert', 'bocat', 'duarung'];   // order c
 /** The first 2 cars are open (user 2026-12-05 rule); bocat + duarung open with 1 rewarded ad each (ids in storage key KEY_CARS). */
 const FREE_CARS: CarId[] = ['pickup', 'convert'];
 const KEY_CARS = 'cars';
+const KEY_SEL = 'selected';   // the picked look (user 2026-12-25)
 const SHADOW = '#00000040';
 const CARS: Record<CarId, { nameKey: string; wid: number; len: number; draw: (p: Pen) => void }> = {
     pickup: {
@@ -857,7 +858,7 @@ export class RuotDuoi implements GameModule {
         this.cells.forEach((c) => { c.node.destroy(); c.obs.forEach((o) => o.node?.destroy()); });
         this.cells.clear();
         this.cops = []; this.bombs = []; this.items = []; this.drops = [];
-        this.carId = this.cfg.car ?? pick(CAR_IDS.filter((c) => this.isCarOpen(c)));   // random among the open ones
+        this.carId = this.cfg.car ?? this.savedCar();   // the one the player picked, kept for every round (user 2026-12-25; was random)
         this.bg = this.cfg.bg ?? pick(BG_IDS);
         this.seed = Math.floor(Math.random() * 1e9);
         const { W, H } = this;
@@ -1789,6 +1790,31 @@ export class RuotDuoi implements GameModule {
         return FREE_CARS.indexOf(c) >= 0 || this.ctx.storage.get<string[]>(KEY_CARS, []).indexOf(c) >= 0;
     }
 
+    /** The picked one (KEY_SEL); the first of the row until the player picks. */
+    private savedCar(): CarId {
+        const k = this.ctx.storage.get<string>(KEY_SEL, '') as CarId;
+        return CAR_IDS.indexOf(k) >= 0 && this.isCarOpen(k) ? k : 'pickup';
+    }
+    /** Swaps the waiting car (drawing + hit circles) on the start screen. */
+    private setCar(c: CarId): void {
+        this.carId = c;
+        const spec = CARS[c];
+        const old = this.playerNode;
+        this.playerNode = vehicleNode(this.layers.cars, 80, 150, this.k, spec.draw);
+        this.playerOp = this.playerNode.addComponent(UIOpacity);
+        if (old) { this.playerNode.setPosition(old.position); this.playerNode.angle = old.angle; old.destroy(); }
+        const r = spec.wid / 2 * this.k * 0.95;
+        this.player.r = r; this.player.d = Math.max(0, spec.len / 2 * this.k - r);
+    }
+    /** Open car tapped: driven this round and the next ones. */
+    private pickCar(c: CarId): void {
+        if (this.phase !== 'start') return;
+        this.ctx.storage.set(KEY_SEL, c);
+        if (c === this.carId) return;
+        this.setCar(c);
+        this.showStart();
+    }
+
     private buildCarRow(parent: Node, y: number): void {
         const U = this.U;
         const r = 18 * U, gap = 52 * U;
@@ -1801,6 +1827,9 @@ export class RuotDuoi implements GameModule {
             g.circle(0, 0, r); g.fill(); g.stroke();
             if (c === this.carId) { g.strokeColor = col(ORANGE); g.lineWidth = 3.5 * U; g.circle(0, 0, r + 4 * U); g.stroke(); }
             const v = vehicleNode(n, 80, 150, 0.2 * U, CARS[c].draw);
+            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
+            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); if (locked) this.unlockWithAd(c); else this.pickCar(c); });
             if (!locked) return;
             v.addComponent(UIOpacity).opacity = 100;
             const lk = makeNode('lock', n, 18 * U, 18 * U);
@@ -1811,9 +1840,6 @@ export class RuotDuoi implements GameModule {
             lg.lineWidth = 1.8 * U; lg.strokeColor = col(INK);
             lg.moveTo(-2.6 * U, 1.5 * U); lg.lineTo(-2.6 * U, 3 * U); lg.arc(0, 3 * U, 2.6 * U, Math.PI, 0, false); lg.lineTo(2.6 * U, 1.5 * U); lg.stroke();
             makeText(n, this.ctx.t('watchAd'), Math.round(10 * U), CREAM, 0, 'semi').node.setPosition(0, -r - 10 * U);
-            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
-            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
-            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.unlockWithAd(c); });
         });
     }
 
@@ -1824,15 +1850,9 @@ export class RuotDuoi implements GameModule {
             if (result !== 'rewarded') return;          // Core already told the player why
             const list = this.ctx.storage.get<string[]>(KEY_CARS, []);
             if (list.indexOf(c) < 0) { list.push(c); this.ctx.storage.set(KEY_CARS, list); }
+            this.ctx.storage.set(KEY_SEL, c);
             if (this.phase !== 'start') return;
-            this.carId = c;
-            const spec = CARS[c];
-            const old = this.playerNode;
-            this.playerNode = vehicleNode(this.layers.cars, 80, 150, this.k, spec.draw);
-            this.playerOp = this.playerNode.addComponent(UIOpacity);
-            if (old) { this.playerNode.setPosition(old.position); this.playerNode.angle = old.angle; old.destroy(); }
-            const r = spec.wid / 2 * this.k * 0.95;
-            this.player.r = r; this.player.d = Math.max(0, spec.len / 2 * this.k - r);
+            this.setCar(c);
             this.play('pickup');
             this.showStart();
         });

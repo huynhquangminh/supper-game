@@ -147,3 +147,7 @@ Tự tổng hợp bằng `art-src/game-10/sfx.py` (chỉ thư viện chuẩn Pyt
 ## Cập nhật 2026-12-05/06 (người dùng)
 - **Hàng chọn phi thuyền** ở màn bắt đầu (thay 4 chấm): Én Bạc + Cánh Diều mở sẵn; 2 chiếc cao cấp mở bằng 1 quảng cáo có thưởng mỗi chiếc (giữ vĩnh viễn); mỗi ván bốc ngẫu nhiên trong các chiếc đã mở.
 - **Vẽ lại 4 phi thuyền** (2026-12-06, bảng `art-src/game-10/ships_redesign.png`, nguồn `ships_redesign.py`, đã duyệt): Én Bạc (bạc + cánh xanh ngọc, 2 động cơ), Cánh Diều (tam giác cam, sống kem, 2 động cơ), **Phượng Hoàng / Phoenix** (thay Ong Vàng; đỏ thẫm, cánh lông vũ viền vàng, kính ngọc hổ phách, 3 động cơ lửa cam, đạn `#FFB020`), **Tinh Vân / Nova** (thay Cá Đuối; tím than tàng hình, cánh vuốt trước viền neon + chỉ vàng, lõi hồng, 4 động cơ, đạn `#C77DFF`). Cùng khung 100×100 và vùng va chạm như cũ. Chiếc cao cấp: nhãn vàng "CAO CẤP" thay dòng "Phi thuyền ván này", viền vàng trên hàng chọn.
+
+## Chọn nhân vật (người dùng 2026-12-25)
+
+Thay luật cũ "mỗi ván bốc ngẫu nhiên": **chạm mẫu đã mở ở màn bắt đầu = chọn**, áp dụng ngay cho ván này và giữ cho các ván sau (khóa `selected` trong `ctx.storage`); mở bằng QC xong thì chọn luôn; chưa chọn lần nào = mẫu đầu hàng.

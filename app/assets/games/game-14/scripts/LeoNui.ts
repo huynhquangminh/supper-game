@@ -23,7 +23,7 @@ const { ccclass } = _decorator;
  *    up (wheelie) when it reaches one, else = lose; cleared = +1.
  *  - Gaps from 2 500 m, always right after a crest and never wider than 60 % of the jump at 80 % speed; falling in = lose.
  * Score = 1 point per 10 m + bonuses. Difficulty by distance (5 tiers: steeper hills, more crests, faster).
- * Each round draws a random bike (5), background (4) and weather (sun 50 % / rain 25 % / snow 25 %, snow only on
+ * The bike (5) is picked by the player and kept; each round draws a random background (4) and weather (sun 50 % / rain 25 % / snow 25 %, snow only on
  * Đèo đá and Rừng thông). Weather is visual only. Background music: own synthesized loop (art-src/game-14/music.py),
  * follows Core's music switch; engine + effects follow the effects switch.
  *
@@ -214,6 +214,7 @@ const KEY_TUTORIAL = 'tutorialSeen';
 const KEY_ROUNDS = 'rounds';
 /** ctx.storage key: bikes opened with a rewarded ad (user 2026-12-05). */
 const KEY_BIKES = 'bikes';
+const KEY_SEL = 'selected';   // the picked look (user 2026-12-25)
 
 // ---------------------------------------------------------------- fonts
 
@@ -830,7 +831,7 @@ export class LeoNui implements GameModule {
         this.overlay?.destroy(); this.overlay = null;
         this.screenFx.destroyAllChildren();
         this.engine.stop();
-        this.bikeId = this.cfg.bike ?? pick(BIKE_IDS.filter((b) => this.isBikeOpen(b)));   // random among the open ones
+        this.bikeId = this.cfg.bike ?? this.savedBike();   // the one the player picked, kept for every round (user 2026-12-25; was random)
         this.spec = BIKES[this.bikeId];
         this.bgId = this.cfg.bg ?? pick(BG_IDS);
         this.bg = BGS[this.bgId];
@@ -1744,6 +1745,30 @@ export class LeoNui implements GameModule {
         return FREE_BIKES.indexOf(b) >= 0 || this.ctx.storage.get<string[]>(KEY_BIKES, []).indexOf(b) >= 0;
     }
 
+    /** The picked one (KEY_SEL); the first of the row until the player picks. */
+    private savedBike(): BikeId {
+        const k = this.ctx.storage.get<string>(KEY_SEL, '') as BikeId;
+        return BIKE_IDS.indexOf(k) >= 0 && this.isBikeOpen(k) ? k : 'cao';
+    }
+    /** Puts another bike on the start line (start screen only). */
+    private setBike(b: BikeId): void {
+        this.bikeId = b; this.spec = BIKES[b];
+        this.bikeBodyG.clear(); drawBikeBody(this.bikeBodyG, b);
+        this.wheelRG.clear(); drawWheel(this.wheelRG, this.spec);
+        this.wheelFG.clear(); drawWheel(this.wheelFG, this.spec);
+        this.wheelR.setPosition(-this.spec.hw, 0); this.wheelF.setPosition(this.spec.hw, 0);
+        this.xr = this.x0 - this.spec.hw;
+        this.render();
+    }
+    /** Open bike tapped: ridden this round and the next ones. */
+    private pickBike(b: BikeId): void {
+        if (this.phase !== 'start') return;
+        this.ctx.storage.set(KEY_SEL, b);
+        if (b === this.bikeId) return;
+        this.setBike(b);
+        this.showStart();
+    }
+
     private buildBikeRow(parent: Node, y: number): void {
         const U = this.U;
         const r = 22 * U, gap = 58 * U;
@@ -1762,6 +1787,9 @@ export class LeoNui implements GameModule {
             const wr = makeNode('w1', bk); wr.setPosition(-spec.hw, 0); drawWheel(wr.addComponent(Graphics), spec);
             const wf = makeNode('w2', bk); wf.setPosition(spec.hw, 0); drawWheel(wf.addComponent(Graphics), spec);
             drawBikeBody(makeNode('b', bk).addComponent(Graphics), b);
+            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
+            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); if (locked) this.unlockWithAd(b); else this.pickBike(b); });
             if (!locked) return;
             bk.addComponent(UIOpacity).opacity = 105;
             const lk = makeNode('lock', n, 18 * U, 18 * U);
@@ -1772,9 +1800,6 @@ export class LeoNui implements GameModule {
             lg.lineWidth = 1.8 * U; lg.strokeColor = col(PAPER);
             lg.moveTo(-2.6 * U, 1.5 * U); lg.lineTo(-2.6 * U, 3 * U); lg.arc(0, 3 * U, 2.6 * U, Math.PI, 0, false); lg.lineTo(2.6 * U, 1.5 * U); lg.stroke();
             makeText(n, this.ctx.t('watchAd'), Math.round(11 * U), INK, 0, 'semi').node.setPosition(0, -r - 11 * U);
-            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
-            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
-            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.unlockWithAd(b); });
         });
     }
 
@@ -1785,14 +1810,9 @@ export class LeoNui implements GameModule {
             if (result !== 'rewarded') return;          // Core already told the player why
             const list = this.ctx.storage.get<string[]>(KEY_BIKES, []);
             if (list.indexOf(b) < 0) { list.push(b); this.ctx.storage.set(KEY_BIKES, list); }
+            this.ctx.storage.set(KEY_SEL, b);
             if (this.phase !== 'start') return;
-            this.bikeId = b; this.spec = BIKES[b];
-            this.bikeBodyG.clear(); drawBikeBody(this.bikeBodyG, b);
-            this.wheelRG.clear(); drawWheel(this.wheelRG, this.spec);
-            this.wheelFG.clear(); drawWheel(this.wheelFG, this.spec);
-            this.wheelR.setPosition(-this.spec.hw, 0); this.wheelF.setPosition(this.spec.hw, 0);
-            this.xr = this.x0 - this.spec.hw;
-            this.render();
+            this.setBike(b);
             this.play('perfect');
             this.showStart();
         });

@@ -228,3 +228,7 @@ Từ dưới lên:
 - **Hiệu ứng xe đang chạy**: khói ống xả xám sau đuôi mỗi xe + vệt gió trắng lướt hai bên (nhiều hơn khi đường nhanh) + xe rung nhẹ.
 - **Âm thanh quay đầu** `uturn` (tiếng rít lốp + vút) khi xe trái quay đầu lúc lên cấp độ 2 (150 điểm).
 - **4 mẫu xe mới** (bảng `art-src/game-05/cars_redesign.png`): Xe Phố + Thể Thao mở sẵn; Siêu Xe + Xe Đua F đặc biệt, mở bằng 1 quảng cáo mỗi mẫu — **người dùng duyệt 2026-12-06, đã code** (thay sedan/thể thao/jeep/mini cũ). Màn bắt đầu có hàng chọn 4 mẫu (vòng vàng = mẫu ván này, mẫu đặc biệt viền vàng, khóa = mờ + ổ khóa + "Xem QC"); mỗi ván bốc ngẫu nhiên trong các mẫu đã mở; `?ccCar=city|sport|super|formula`.
+
+## Chọn nhân vật (người dùng 2026-12-25)
+
+Thay luật cũ "mỗi ván bốc ngẫu nhiên": **chạm mẫu đã mở ở màn bắt đầu = chọn**, áp dụng ngay cho ván này và giữ cho các ván sau (khóa `selected` trong `ctx.storage`); mở bằng QC xong thì chọn luôn; chưa chọn lần nào = mẫu đầu hàng.

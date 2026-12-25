@@ -19,7 +19,7 @@ const { ccclass } = _decorator;
  * Enemies (1 hit = 50 damage): Trinh Sát 50 (no shots), Xạ Thủ 50 (1 bullet), Song Xạ 100 (2 bullets in a V),
  * harder tiers: Cánh Kép / Móng Vuốt / Pháo Hạm 100 (2 bullets, one from each side). Meteors: small 1 hit,
  * large 4 hits (splits into 2 small), iron 10 hits.
- * Every round a random ship among 4 (Én Bạc, Cánh Diều, Ong Vàng, Cá Đuối): looks + bullet colour only.
+ * The player picks 1 of 4 ships on the start screen, kept for every round (Én Bạc, Cánh Diều, Ong Vàng, Cá Đuối): looks + bullet colour only.
  * Changes 2026-11-24 (user, after the first Preview): ship 10 % smaller (81 U), flies from near the bottom edge up to
  * 65 % of the screen; the 2-notch health bar sits right under the ship's tail (ammo moved to the top right);
  * 7 backgrounds (+ Mưa Sao Băng with animated shooting stars, Dải Ngân Hà, Hành Tinh Đỏ), a random one each round and a
@@ -409,7 +409,7 @@ const BGS: { base: string; blobs: Blob[]; star: string; shooting?: boolean }[] =
 const STRINGS = {
     vi: {
         gameNo: 'GAME 10', title1: 'PHI', title2: 'THUYỀN', subtitle: 'Lái phi thuyền · hạ địch · né thiên thạch',
-        thisShip: 'Phi thuyền ván này', best: 'Kỷ lục', play: 'CHƠI', howTo: 'CÁCH CHƠI', gotIt: 'HIỂU RỒI',
+        thisShip: 'Phi thuyền của bạn', best: 'Kỷ lục', play: 'CHƠI', howTo: 'CÁCH CHƠI', gotIt: 'HIỂU RỒI',
         shipSwift: 'ÉN BẠC', shipKite: 'CÁNH DIỀU', shipHornet: 'PHƯỢNG HOÀNG', shipManta: 'TINH VÂN', premium: 'CAO CẤP',
         tut1T: 'Kéo để lái', tut1: 'Kéo ngón tay ở bất kỳ đâu. Phi thuyền tự bắn khi có mục tiêu ngay phía trước.',
         tut2T: 'Bắn hạ để ghi điểm', tut2: 'Máy bay địch và thiên thạch. Thiên thạch sắt phải trúng 10 viên mới vỡ.',
@@ -424,7 +424,7 @@ const STRINGS = {
     },
     en: {
         gameNo: 'GAME 10', title1: 'STAR', title2: 'BLASTER', subtitle: 'Fly · blast enemies · dodge meteors',
-        thisShip: 'Your ship this round', best: 'Best', play: 'PLAY', howTo: 'HOW TO PLAY', gotIt: 'GOT IT',
+        thisShip: 'Your ship', best: 'Best', play: 'PLAY', howTo: 'HOW TO PLAY', gotIt: 'GOT IT',
         shipSwift: 'SILVER SWIFT', shipKite: 'KITE', shipHornet: 'PHOENIX', shipManta: 'NOVA', premium: 'PREMIUM',
         tut1T: 'Drag to fly', tut1: 'Drag anywhere on the screen. The ship fires by itself when a target is straight ahead.',
         tut2T: 'Shoot to score', tut2: 'Enemy ships and meteors. An iron meteor takes 10 hits to break.',
@@ -439,7 +439,7 @@ const STRINGS = {
     },
 };
 const KEY_TUTORIAL = 'tutorialSeen';
-const KEY_LAST_SHIP = 'lastShip';
+const KEY_SEL = 'selected';   // the picked look (user 2026-12-25)
 /** User 2026-12-05: the first 2 ships are open; the others open with 1 rewarded ad each (ids kept in this storage key). */
 const FREE_SHIPS: ShipKind[] = ['swift', 'kite'];
 /** Premium ships (redrawn 2026-12-06): gold "PREMIUM" pill on the start screen, gold rim on the ship row. */
@@ -730,7 +730,7 @@ export class GalaxyShooter implements GameModule {
         this.ticker.owner = this;
         input.on(Input.EventType.KEY_DOWN, this.onKeyDown, this);
         input.on(Input.EventType.KEY_UP, this.onKeyUp, this);
-        this.pickShip();
+        this.loadShip();
         this.buildScene();
         this.setBackground(this.randomBg(true), true);
     }
@@ -746,8 +746,8 @@ export class GalaxyShooter implements GameModule {
     }
     pause(): void { this.paused = true; this.dragging = false; this.updateMusic(); }
     resume(): void { this.paused = false; this.updateMusic(); }
-    /** "Play again" (pause menu or result screen): a new round with a new random ship. */
-    restart(): void { this.paused = false; this.pickShip(); this.setBackground(this.randomBg(true), true); this.startRound(); }
+    /** "Play again" (pause menu or result screen): a new round with the picked ship. */
+    restart(): void { this.paused = false; this.loadShip(); this.setBackground(this.randomBg(true), true); this.startRound(); }
     onAudioChanged(a: AudioState): void {
         this.sfxOn = a.sfx;
         if (!a.sfx) this.audio.stop();
@@ -811,13 +811,18 @@ export class GalaxyShooter implements GameModule {
         return FREE_SHIPS.indexOf(k) >= 0 || this.ctx.storage.get<string[]>(KEY_SHIPS, []).indexOf(k) >= 0;
     }
 
-    /** Random ship for the next round among the OPEN ones, different from the last one when possible. */
-    private pickShip(): void {
-        const last = this.ctx.storage.get<string>(KEY_LAST_SHIP, '');
-        const open = SHIP_KINDS.filter((k) => this.isShipOpen(k));
-        const pool = open.length > 1 ? open.filter((k) => k !== last) : open;
-        this.ship = pool[Math.floor(Math.random() * pool.length)];
-        this.ctx.storage.set(KEY_LAST_SHIP, this.ship);
+    /** The ship of the round = the picked one, the first of the row until the player picks (user 2026-12-25; was random). */
+    private loadShip(): void {
+        const k = this.ctx.storage.get<string>(KEY_SEL, '') as ShipKind;
+        this.ship = SHIP_KINDS.indexOf(k) >= 0 && this.isShipOpen(k) ? k : FREE_SHIPS[0];
+    }
+    /** Open ship tapped: flown this round and the next ones. */
+    private pickShip(k: ShipKind): void {
+        if (this.phase !== 'menu' || this.overlay?.name !== 'menu') return;
+        this.ctx.storage.set(KEY_SEL, k);
+        if (k === this.ship) return;
+        this.ship = k;
+        this.showMenu();
     }
 
     private buildScene(): void {
@@ -1076,6 +1081,9 @@ export class GalaxyShooter implements GameModule {
             g.circle(0, 0, r); g.fill(); g.stroke();
             if (k === this.ship) { g.strokeColor = col(def.bullet); g.lineWidth = 3 * U; g.circle(0, 0, r + 3.5 * U); g.stroke(); }
             drawPrims(g, def.body, 28 * U, 0, 0, locked ? 0.35 : 1);
+            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
+            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); if (locked) this.unlockWithAd(k); else this.pickShip(k); });
             if (!locked) return;
             const lk = makeNode('lock', n, 16 * U, 16 * U);
             lk.setPosition(12 * U, 12 * U);
@@ -1085,9 +1093,6 @@ export class GalaxyShooter implements GameModule {
             lg.lineWidth = 1.6 * U; lg.strokeColor = C.ink;
             lg.moveTo(-2.3 * U, 1 * U); lg.lineTo(-2.3 * U, 2.5 * U); lg.arc(0, 2.5 * U, 2.3 * U, Math.PI, 0, false); lg.lineTo(2.3 * U, 1 * U); lg.stroke();
             makeText(n, this.ctx.t('watchAd'), Math.round(10 * U), C.muted, 'es').node.setPosition(0, -r - 9 * U);
-            n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
-            n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
-            n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.unlockWithAd(k); });
         });
     }
 
@@ -1098,9 +1103,9 @@ export class GalaxyShooter implements GameModule {
             if (result !== 'rewarded') return;          // Core already told the player why
             const list = this.ctx.storage.get<string[]>(KEY_SHIPS, []);
             if (list.indexOf(k) < 0) { list.push(k); this.ctx.storage.set(KEY_SHIPS, list); }
+            this.ctx.storage.set(KEY_SEL, k);
             if (this.phase !== 'menu' || this.overlay?.name !== 'menu') return;
             this.ship = k;
-            this.ctx.storage.set(KEY_LAST_SHIP, k);
             this.play('pickup');
             this.showMenu();
         });
