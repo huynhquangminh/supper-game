@@ -28,7 +28,7 @@ const { ccclass } = _decorator;
  *          yellow #FFC93C, green #51CF66.
  *
  * Dev (browser Preview): ?rdGod=1 (cannot lose), ?rdStart=60 (start the clock at 60 s), ?rdBg=desert|beach|street|snow|site|port,
- *   ?rdCar=chop|pickup|convert|mini, ?rdOnly=patrol|moto|suv|van|interceptor|dozer, ?rdSpeed=240, ?rdMax=12.
+ *   ?rdCar=pickup|convert|bocat|duarung, ?rdOnly=patrol|moto|suv|van|interceptor|dozer, ?rdSpeed=240, ?rdMax=12.
  * Keyboard: arrows / WASD steer towards that direction.
  * Sizes are design px of a 390-wide screen multiplied by U = width / 390. Origin = screen centre, y up.
  * Headings: 0 = up, positive = clockwise. dir(h) = (sin h, cos h). Node angle = -h in degrees.
@@ -163,7 +163,7 @@ const STRINGS = {
     vi: {
         title: 'RƯỢT ĐUỔI', tagline: 'Né cảnh sát, dụ chúng tự tông nhau!', play: 'Chơi', howTo: 'Cách chơi',
         best: 'Kỷ lục:', chipCar: 'Xe:', chipBg: 'Nơi:',
-        carChop: 'Tia Chớp', carPickup: 'Bán Tải', carConvert: 'Mui Trần', carMini: 'Mini Cổ',
+        carPickup: 'Bán Tải', carConvert: 'Mui Trần', carBocat: 'Bọ Cát', carDuarung: 'Đua Rừng',
         bgDesert: 'Sa mạc', bgBeach: 'Bãi biển', bgStreet: 'Đường phố', bgSnow: 'Đồng tuyết', bgSite: 'Công trường', bgPort: 'Bến cảng',
         copPatrol: 'Tuần Tra', copMoto: 'Mô Tô CS', copSuv: 'SUV Chặn Đầu', copVan: 'Xe Thùng', copInterceptor: 'Truy Kích', copDozer: 'Xe Ủi',
         hp: 'Máu {n}/100', stickHint: 'Kéo cần để lái · xe luôn tự chạy',
@@ -180,7 +180,7 @@ const STRINGS = {
     en: {
         title: 'HOT PURSUIT', tagline: 'Dodge the police, make them crash!', play: 'Play', howTo: 'How to play',
         best: 'Best:', chipCar: 'Car:', chipBg: 'Place:',
-        carChop: 'Lightning', carPickup: 'Pickup', carConvert: 'Convertible', carMini: 'Mini',
+        carPickup: 'Pickup', carConvert: 'Convertible', carBocat: 'Dune Buggy', carDuarung: 'Rally',
         bgDesert: 'Desert', bgBeach: 'Beach', bgStreet: 'City', bgSnow: 'Snowfield', bgSite: 'Building site', bgPort: 'Harbour',
         copPatrol: 'Patrol', copMoto: 'Police bike', copSuv: 'Blocker SUV', copVan: 'Van', copInterceptor: 'Interceptor', copDozer: 'Dozer',
         hp: 'HP {n}/100', stickHint: 'Drag the stick to steer · the car keeps driving',
@@ -195,6 +195,7 @@ const STRINGS = {
         trialNote: "Trial rounds don't count for\nranking or unlocking.", unlocked: '{game} unlocked!', watchAd: 'Watch ad',
     },
 };
+const MUSIC_VOL = 0.16;   // the file is mastered louder than the other games' loops
 const SOUNDS = ['siren', 'boom', 'hit', 'pickup', 'drop', 'bump', 'button', 'lose'] as const;
 type SoundName = typeof SOUNDS[number];
 const SIREN_VOL = 0.35;
@@ -325,28 +326,13 @@ class Pen {
 
 // ---------------------------------------------------------------- player cars (canvas board A, 80 x 150 units, nose up)
 
-type CarId = 'chop' | 'pickup' | 'convert' | 'mini';
-const CAR_IDS: CarId[] = ['chop', 'pickup', 'convert', 'mini'];
-/** User 2026-12-05: the first 2 cars are open; convert + mini open with 1 rewarded ad each (ids in storage key KEY_CARS). */
-const FREE_CARS: CarId[] = ['chop', 'pickup'];
+type CarId = 'pickup' | 'convert' | 'bocat' | 'duarung';
+const CAR_IDS: CarId[] = ['pickup', 'convert', 'bocat', 'duarung'];   // order chosen by the user 2026-12-24
+/** The first 2 cars are open (user 2026-12-05 rule); bocat + duarung open with 1 rewarded ad each (ids in storage key KEY_CARS). */
+const FREE_CARS: CarId[] = ['pickup', 'convert'];
 const KEY_CARS = 'cars';
 const SHADOW = '#00000040';
 const CARS: Record<CarId, { nameKey: string; wid: number; len: number; draw: (p: Pen) => void }> = {
-    chop: {
-        nameKey: 'carChop', wid: 58, len: 142,
-        draw: (p) => {
-            p.ell(43, 80, 34, 70, SHADOW);
-            p.rect(4, 26, 9, 24, 3, WHEEL); p.rect(67, 26, 9, 24, 3, WHEEL); p.rect(4, 100, 9, 26, 3, WHEEL); p.rect(67, 100, 9, 26, 3, WHEEL);
-            p.path(['M', 22, 8, 'Q', 40, 0, 58, 8, 'L', 67, 40, 'L', 69, 122, 'Q', 69, 142, 40, 144, 'Q', 11, 142, 11, 122, 'L', 13, 40, 'Z'], RED);
-            p.path(['M', 18, 50, 'Q', 40, 42, 62, 50, 'L', 57, 68, 'L', 23, 68, 'Z'], GLASS);
-            p.rect(23, 68, 34, 32, 6, '#C42F3B');
-            p.path(['M', 23, 100, 'L', 57, 100, 'L', 61, 113, 'L', 19, 113, 'Z'], GLASS);
-            p.rect(8, 134, 64, 8, 3, INK);
-            p.rect(34, 4, 4, 40, 0, CREAM, false); p.rect(42, 4, 4, 40, 0, CREAM, false);
-            p.rect(34, 114, 4, 20, 0, CREAM, false); p.rect(42, 114, 4, 20, 0, CREAM, false);
-            p.ell(24, 13, 5, 3, '#FFE27A'); p.ell(56, 13, 5, 3, '#FFE27A');
-        },
-    },
     pickup: {
         nameKey: 'carPickup', wid: 58, len: 140,
         draw: (p) => {
@@ -382,24 +368,54 @@ const CARS: Record<CarId, { nameKey: string; wid: number; len: number; draw: (p:
             p.ell(23, 15, 5.5, 3.5, '#FFE27A'); p.ell(57, 15, 5.5, 3.5, '#FFE27A');
         },
     },
-    mini: {
-        nameKey: 'carMini', wid: 56, len: 128,
+    // bocat + duarung added 2026-12-24 (user picked them from art-src/game-15/cars_new.png; Tia Chớp + Mini Cổ removed)
+    bocat: {
+        nameKey: 'carBocat', wid: 62, len: 146,
         draw: (p) => {
-            // classic mini: boxy green body, white roof, two white bonnet stripes, chrome bumpers,
-            // big round headlights, side mirrors, red tail lights
-            const G = '#6DBE45', GD = '#4E9A2E';
-            p.ell(43, 80, 32, 62, SHADOW);
-            p.rect(6, 30, 9, 22, 3, WHEEL); p.rect(65, 30, 9, 22, 3, WHEEL); p.rect(6, 102, 9, 22, 3, WHEEL); p.rect(65, 102, 9, 22, 3, WHEEL);
-            p.circ(10, 58, 4, G); p.circ(70, 58, 4, G);
-            p.rect(12, 16, 56, 122, 16, G);
-            p.rect(33, 18, 5, 30, 0, '#FFFFFF', false); p.rect(42, 18, 5, 30, 0, '#FFFFFF', false);
-            p.lines(['M', 16, 46, 'Q', 40, 40, 64, 46], GD, 2.5);
-            p.path(['M', 17, 50, 'Q', 40, 44, 63, 50, 'L', 61, 60, 'L', 19, 60, 'Z'], GLASS);
-            p.rect(18, 60, 44, 46, 9, '#FFFFFF');
-            p.path(['M', 19, 106, 'L', 61, 106, 'L', 59, 116, 'L', 21, 116, 'Z'], GLASS);
-            p.rect(16, 126, 7, 6, 2, RED); p.rect(57, 126, 7, 6, 2, RED);
-            p.rect(14, 11, 52, 7, 3, '#D9DDE3'); p.rect(14, 136, 52, 7, 3, '#D9DDE3');
-            p.circ(23, 25, 6.5, '#FFE27A'); p.circ(57, 25, 6.5, '#FFE27A');
+            // dune buggy: blue open frame, big knobby tyres, light bar, roll cage, 2 orange seats,
+            // open engine at the back, spare tyre
+            const B = '#2F7DFF', BD = '#1F5BC4';
+            p.ell(43, 80, 37, 72, SHADOW);
+            p.rect(0, 20, 13, 30, 4, WHEEL); p.rect(67, 20, 13, 30, 4, WHEEL); p.rect(0, 98, 14, 34, 4, WHEEL); p.rect(66, 98, 14, 34, 4, WHEEL);
+            p.lines(['M', 4, 26, 'L', 9, 26, 'M', 4, 34, 'L', 9, 34, 'M', 4, 42, 'L', 9, 42, 'M', 71, 26, 'L', 76, 26, 'M', 71, 34, 'L', 76, 34, 'M', 71, 42, 'L', 76, 42], '#3A3F4C', 2.5);
+            p.rect(19, 0, 42, 7, 3, INK);
+            for (const x of [25, 35, 45, 55]) p.circ(x, 3.5, 2.6, '#FFE27A', false);
+            p.path(['M', 20, 10, 'Q', 40, 4, 60, 10, 'L', 64, 42, 'L', 16, 42, 'Z'], B);
+            p.rect(30, 15, 20, 16, 3, BD);
+            p.rect(14, 42, 52, 56, 7, '#2C303B');
+            p.lines(['M', 17, 44, 'L', 17, 96, 'M', 63, 44, 'L', 63, 96, 'M', 17, 46, 'L', 63, 46, 'M', 17, 94, 'L', 63, 94, 'M', 17, 70, 'L', 63, 70], '#D9DDE3', 4.5);
+            p.rect(21, 52, 16, 24, 6, '#F28C28'); p.rect(43, 52, 16, 24, 6, '#F28C28');
+            p.rect(22, 72, 14, 8, 3, '#B85A1C'); p.rect(44, 72, 14, 8, 3, '#B85A1C');
+            p.circ(29, 50, 4.5, '', true, 2.5);
+            p.rect(16, 96, 48, 34, 6, BD);
+            p.rect(25, 100, 30, 22, 4, '#8D94A1');
+            p.lines(['M', 31, 103, 'L', 31, 119, 'M', 37, 103, 'L', 37, 119, 'M', 43, 103, 'L', 43, 119, 'M', 49, 103, 'L', 49, 119], '#D9DDE3', 2.5);
+            p.circ(40, 138, 11, WHEEL); p.circ(40, 138, 5, '#8D94A1');
+            p.rect(17, 124, 6, 5, 2, RED); p.rect(57, 124, 6, 5, 2, RED);
+        },
+    },
+    duarung: {
+        nameKey: 'carDuarung', wid: 56, len: 136,
+        draw: (p) => {
+            // rally hatchback: orange, white diagonal hood stripe, roof pod with 4 lights, number 7, roof rack, mud flaps
+            const B = ORANGE, BD = '#E0850A';
+            p.ell(43, 80, 34, 70, SHADOW);
+            p.rect(4, 24, 10, 24, 3, WHEEL); p.rect(66, 24, 10, 24, 3, WHEEL); p.rect(4, 102, 10, 26, 3, WHEEL); p.rect(66, 102, 10, 26, 3, WHEEL);
+            p.rect(12, 8, 56, 136, 14, B);
+            p.path(['M', 14, 34, 'L', 52, 9, 'L', 63, 9, 'L', 18, 40, 'Z'], CREAM, false);
+            p.rect(30, 16, 20, 9, 3, INK);
+            p.path(['M', 18, 42, 'Q', 40, 36, 62, 42, 'L', 59, 54, 'L', 21, 54, 'Z'], GLASS);
+            p.rect(18, 54, 44, 54, 7, BD);
+            p.rect(18, 54, 44, 11, 3, INK);
+            for (const x of [25, 35, 45, 55]) p.circ(x, 59.5, 3.6, '#FFE27A', false);
+            p.lines(['M', 22, 70, 'L', 58, 70, 'M', 22, 102, 'L', 58, 102], '#8D94A1', 3);
+            p.circ(40, 86, 10, '#FFFFFF');
+            p.lines(['M', 35.5, 81, 'L', 44.5, 81, 'L', 38.5, 92], INK, 3.5);
+            p.path(['M', 21, 108, 'L', 59, 108, 'L', 57, 118, 'L', 23, 118, 'Z'], GLASS);
+            p.circ(9, 50, 3.5, B); p.circ(71, 50, 3.5, B);
+            p.rect(16, 130, 8, 6, 2, RED); p.rect(56, 130, 8, 6, 2, RED);
+            p.rect(9, 132, 7, 12, 2, INK); p.rect(64, 132, 7, 12, 2, INK);
+            p.ell(23, 13, 5.5, 3.5, '#FFE27A'); p.ell(57, 13, 5.5, 3.5, '#FFE27A');
         },
     },
 };
@@ -556,6 +572,8 @@ export class RuotDuoi implements GameModule {
     private readonly ticker: Game15RuotDuoiTicker;
     private readonly audio: AudioSource;
     private readonly sirenAudio: AudioSource;
+    private readonly music: AudioSource;
+    private musicOn: boolean; private musicPlaying = false;
     private sirenOn = false;
     private sfxOn: boolean;
     private snd: Partial<Record<SoundName, AudioClip>> = {};
@@ -569,7 +587,7 @@ export class RuotDuoi implements GameModule {
         speed: devNum('rdSpeed', T.speed, 60, 600),
         max: devNum('rdMax', T.copsMax, 1, 30),
     };
-    private carId: CarId = 'chop';
+    private carId: CarId = 'pickup';
     private bg: BgId = 'desert';
     private seed = 1;
 
@@ -644,6 +662,11 @@ export class RuotDuoi implements GameModule {
         this.sirenAudio.loop = true;
         this.sirenAudio.playOnAwake = false;
         this.sirenAudio.volume = 0;
+        this.musicOn = ctx.audio.music;
+        const mn = new Node('musicAudio');
+        ctx.root.addChild(mn);
+        this.music = mn.addComponent(AudioSource);
+        this.music.loop = true; this.music.playOnAwake = false; this.music.volume = MUSIC_VOL;
         this.ticker = ctx.root.addComponent(Game15RuotDuoiTicker);
         this.ticker.owner = this;
         this.buildScene();
@@ -654,18 +677,19 @@ export class RuotDuoi implements GameModule {
     // ---------------------------------------------------------------- GameModule
 
     start(): void {
+        this.loadMusic();
         Promise.all([this.loadSounds(), this.loadFonts()]).then(() => {
             if (this.phase === 'loading') this.toStart();
         });
     }
-    pause(): void { this.paused = true; this.updateSiren(); }
-    resume(): void { this.paused = false; this.releaseStick(); this.updateSiren(); }
+    pause(): void { this.paused = true; this.updateSiren(); this.updateMusic(); }
+    resume(): void { this.paused = false; this.releaseStick(); this.updateSiren(); this.updateMusic(); }
     restart(): void {
         this.paused = false;
         this.newRound();
         this.beginPlaying();
     }
-    onAudioChanged(a: AudioState): void { this.sfxOn = a.sfx; this.updateSiren(); }
+    onAudioChanged(a: AudioState): void { this.sfxOn = a.sfx; this.musicOn = a.music; this.updateSiren(); this.updateMusic(); }
     onLanguageChanged(lang?: string): void {
         if (lang) this.lang = lang;
         if (this.phase === 'start') this.showStart();
@@ -677,6 +701,7 @@ export class RuotDuoi implements GameModule {
     destroy(): void {
         this.ticker.owner = null;
         this.sirenAudio.stop();
+        this.music.stop();
         input.off(Input.EventType.KEY_DOWN, this.onKeyDown, this);
         input.off(Input.EventType.KEY_UP, this.onKeyUp, this);
     }
@@ -792,6 +817,24 @@ export class RuotDuoi implements GameModule {
         if (want) { this.sirenAudio.clip = this.snd.siren!; this.sirenAudio.volume = 0; this.sirenAudio.play(); }
         else this.sirenAudio.stop();
     }
+    /** Background music (own loop, art-src/game-15/music.py). Loaded on the side so it never delays the start screen. */
+    private loadMusic(): void {
+        this.ctx.bundle?.load('sounds/music', AudioClip, (err: Error | null, c: AudioClip) => {
+            if (err || !c || !this.music.isValid || !this.ticker.owner) return;
+            this.music.clip = c;
+            this.updateMusic();
+        });
+    }
+    /** Plays on the start / how-to screens and during a round; holds while paused, stops when the round is lost. */
+    private updateMusic(): void {
+        const wanted = this.musicOn && (this.phase === 'start' || this.phase === 'tutorial' || this.phase === 'playing');
+        const want = wanted && !this.paused && !!this.music.clip;
+        if (want === this.musicPlaying) return;
+        this.musicPlaying = want;
+        if (want) this.music.play();
+        else if (wanted) this.music.pause();
+        else this.music.stop();
+    }
     private play(name: SoundName, vol = 1): void {
         const c = this.snd[name];
         if (c && this.sfxOn) this.audio.playOneShot(c, vol);
@@ -844,14 +887,14 @@ export class RuotDuoi implements GameModule {
 
     private toStart(): void {
         this.newRound();
-        this.phase = 'start';
+        this.phase = 'start'; this.updateMusic();
         this.showStart();
     }
     private beginPlaying(): void {
         this.overlay?.destroy(); this.overlay = null;
         this.hudOp.opacity = 255;
         if (this.playerOp) this.playerOp.opacity = 255;
-        this.phase = 'playing';
+        this.phase = 'playing'; this.updateMusic();
         this.ctx.roundStarted();
         // the first cars are already around when the round begins
         for (let i = 0; i < T.copsStart; i++) this.spawnCop(true);
@@ -1645,7 +1688,7 @@ export class RuotDuoi implements GameModule {
     // ---------------------------------------------------------------- crash / end
 
     private crash(): void {
-        this.phase = 'crash';
+        this.phase = 'crash'; this.updateMusic();
         this.crashT = T.crashTime;
         this.releaseStick();
         this.updateSiren();
@@ -1664,7 +1707,7 @@ export class RuotDuoi implements GameModule {
     }
     private score(): number { return Math.floor(this.playT) + this.kills * T.killPts; }
     private endRound(): void {
-        this.phase = 'result';
+        this.phase = 'result'; this.updateMusic();
         this.updateSiren();
         const outcome = this.ctx.roundEnded({
             score: this.score(),
@@ -1797,7 +1840,7 @@ export class RuotDuoi implements GameModule {
 
     /** How to play: shown before every round started from the start screen. */
     private showTutorial(): void {
-        this.phase = 'tutorial';
+        this.phase = 'tutorial'; this.updateMusic();
         this.overlay?.destroy();
         const { U, W, H } = this;
         this.hudOp.opacity = 0;

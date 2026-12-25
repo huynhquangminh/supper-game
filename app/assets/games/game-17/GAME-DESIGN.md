@@ -79,9 +79,11 @@
 | Ngư Thủ (đinh ba + lưới) | 1 | 1 | +1 | −15 máu | Nhanh | Xa | 0 |
 | Lính Gậy (gậy gỗ) | 1 | 1 | +1 | −15 máu | Vừa | Ngắn | 0 |
 | Lính Giáo (giáo ngắn) | 1 | 1 | +1 | −15 máu | Vừa | Xa | 10 |
+| **Lính Rìu** (áo xanh xám, áo da, râu, rìu) | 1 | 1 | +1 | −15 máu | Vừa | Vừa | 0 |
 | Lính Khiên (khiên đỏ + kiếm ngắn) | 2 | 2 | +2 | −25 máu | Chậm | Ngắn | theo số lượng (dưới) |
 | Mũ Ưng (khiên vuông + kiếm cong) | 2 | 2 | +2 | −25 máu | Nhanh | Vừa | theo số lượng (dưới) |
 | Gã Khổng Lồ (búa tạ, to hơn) | 3 | 3 | +3 | −40 máu | Rất chậm | Rộng | theo số lượng (dưới) |
+| **Thủ Lĩnh Chùy** (giáp thép, mào đỏ, áo choàng, chùy gai) | 3 | 3 | +3 | −40 máu | Vừa | Vừa | theo số lượng (dưới), thay phiên ngẫu nhiên với Gã Khổng Lồ |
 | **Cung Thủ** (mũ trùm xanh, cung + ống tên) | 1 | 1 | **+2** | −15 máu (mũi tên) | Vừa (đi dọc rìa sân) | Bắn xa | từ 40 điểm |
 
 Số nhát / cấp và sát thương người dùng chốt; tốc độ, tầm chém, điểm, mốc xuất hiện là [Đề xuất].
@@ -142,7 +144,7 @@ Tự tổng hợp bằng `art-src/game-17/sfx.py` (**đã làm 2026-12-19**: hit
 | cánh cửa gỗ kẽo kẹt [Đề xuất] | kẻ địch bước ra |
 | thua / kỷ lục mới | màn kết quả |
 
-Nhạc nền [Đề xuất]: trống trận nhịp vừa + kèn đồng đơn giản, lặp.
+**Nhạc nền** (người dùng 2026-12-24): `music.wav` tự tổng hợp (`art-src/game-17/music.py`), 34,3 s lặp liền mạch, Rê thứ, 112 nhịp/phút: trống trận, tiếng khiên, kèn đồng. Phát ở màn bắt đầu, cách chơi và trong ván; dừng khi tạm dừng, tắt khi thua.
 
 ## H. Màn hình & chữ
 
@@ -168,7 +170,7 @@ Nhạc nền [Đề xuất]: trống trận nhịp vừa + kèn đồng đơn gi
 
 ## Nhân vật mở bằng QC
 
-Hàng nhân vật ở màn bắt đầu (vòng viền = nhân vật ván này, bốc ngẫu nhiên trong các nhân vật đã mở; khóa = mờ + ổ khóa + "Xem QC"); lưu trong `ctx.storage`.
+Hàng nhân vật ở màn bắt đầu: **chạm nhân vật đã mở để chọn**, nhân vật đã chọn được giữ cho các ván sau (người dùng 2026-12-24, thay cho bốc ngẫu nhiên mỗi ván); vòng viền vàng = nhân vật đang chọn; khóa = mờ + ổ khóa + "Xem QC" (xem hết thì mở và chọn luôn). Lưu trong `ctx.storage` (khóa `heroes`, `heroSel`).
 
 | Nhân vật | Mô tả | Mở |
 |---|---|---|
@@ -181,7 +183,7 @@ Chỉ khác hình, không khác sức mạnh [Đề xuất]. **Đã code 2026-12
 
 ## I. Gắn với Core / GameHost
 
-38. Mốc mở khóa game 17 (điểm ở game 16): **150** [Đề xuất, ước lượng]. Mốc mở game 18 từ game này: chưa cần (chưa có game 18).
+38. Mốc mở khóa game 17 (điểm ở game 16): **55** (người dùng 2026-12-24, trước 150). Mốc mở game 18 từ game này: **50** [Đề xuất].
 40. Lưu trên máy: nhân vật đã mở, đã xem cách chơi.
 41. Không cần lệnh GameHost mới (`requestRewardedAd` đã có).
 

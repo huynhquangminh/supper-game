@@ -138,7 +138,7 @@
 
 ## I. Gắn với Core
 
-- **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **150 điểm Làm Toán**; đạt **40 điểm** ở game này → mở game 14 (Môtô).
+- **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **150 điểm Làm Toán**; đạt **25 điểm** ở game này → mở game 14 (Môtô) (người dùng 2026-12-24, trước 40).
 - Tôn trọng `ctx.info.devMode` (không thua).
 - Lệnh thử trên Preview: `?ddStart=N` (bắt đầu như đã đáp N mái), `?ddChar=boy|girl|news|cat`, `?ddBg=1..6`, `?ddGod=1`, `?ddGrow=` (U/s), `?ddWind=` (U/s², ép gió mọi mái).
 

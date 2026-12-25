@@ -22,7 +22,7 @@
 
 ## B. Phong cách
 
-7. Cỡ xe: hệ số vẽ **0,36** (ND 2026-12-01: nhỏ lại 20% từ 0,5 còn 0,4, rồi nhỏ thêm 10% còn 0,36). **4 xe người chơi** **[ND: "tạo 4 xe"]**, mỗi ván bốc ngẫu nhiên, chỉ khác hình (cùng tốc độ, cùng độ cua) **[Đề xuất]**: Tia Chớp (thể thao đỏ `#E63946`), Bán Tải (xanh ngọc `#2A9D8F`), Mui Trần (vàng `#FFC93C`), Mini Cổ (xanh cốm `#8AC926`).
+7. Cỡ xe: hệ số vẽ **0,36** (ND 2026-12-01: nhỏ lại 20% từ 0,5 còn 0,4, rồi nhỏ thêm 10% còn 0,36). **4 xe người chơi** **[ND: "tạo 4 xe"]**, mỗi ván bốc ngẫu nhiên, chỉ khác hình (cùng tốc độ, cùng độ cua) **[Đề xuất]**: ~~Tia Chớp, Mini Cổ~~ (bỏ 2026-12-24). **Từ 2026-12-24 (người dùng chọn, theo thứ tự): Bán Tải (xanh ngọc `#2A9D8F`), Mui Trần (vàng `#FFC93C`), Bọ Cát (xe địa hình khung hở xanh dương `#2F7DFF`), Đua Rừng (hatchback rally cam `#FF9F1C`)**; hình 2 xe mới: `art-src/game-15/cars_new.png` (`cars_new.py`).
 8. Vật cản **ít hơn 40%** (ND 2026-12-01, `T.obsDensity` = 0,6). **6 bối cảnh** **[ND: sa mạc, bãi biển, đường phố, ...]**, mỗi ván bốc ngẫu nhiên: Sa mạc (xương rồng, đá), Bãi biển (dừa, lâu đài cát, phao; vũng nước chỉ để trang trí), Đường phố (ô phố bàn cờ: nhà là vật cản, ngã tư, vạch đi bộ, công viên nhỏ có cây), Đồng tuyết (thông, người tuyết, đá; hồ băng chỉ trang trí), Công trường (thùng phuy, nón giao thông, rào chắn sọc), Bến cảng (container xếp hàng).
 10. Phẳng, viền đen đậm `#111318`, bóng đổ phẳng, nhìn từ trên xuống.
 11. Bảng màu: cam `#FF9F1C` (**màu chính**), vàng `#FFC93C`, mực `#111318`, kem `#FFF6E3`, nền tối `#20232B` / thẻ `#2C303B`, đỏ `#E63946`, xanh `#2F7DFF`, xanh lá `#51CF66`.
@@ -69,7 +69,7 @@
 
 ## E. Nhận diện
 
-- Màu chính `#FF9F1C`. Icon + ảnh bìa: `resources/catalog/game-15/`, nguồn `art-src/game-15/gen.py` (xe Tia Chớp bị 2–3 xe tuần tra đuổi, vụ nổ, nền sa mạc, chữ "RƯỢT ĐUỔI").
+- Màu chính `#FF9F1C`. Icon + ảnh bìa: `resources/catalog/game-15/`, nguồn `art-src/game-15/gen.py` (xe Bán Tải bị 2–3 xe tuần tra đuổi, vẽ lại 2026-12-24 thay Tia Chớp; vụ nổ, nền sa mạc, chữ "RƯỢT ĐUỔI").
 
 ## F. Trong game
 
@@ -89,7 +89,7 @@
 | `lose` | hết máu |
 | `button` | bấm nút |
 
-Chưa có nhạc nền.
+**Nhạc nền** (người dùng 2026-12-24): `music.wav` tự tổng hợp (`art-src/game-15/music.py`), 25,6 s lặp liền mạch, Mi thứ, 150 nhịp/phút: bass dồn, guitar chặt, kèn, trống phá nhịp. Phát ở màn bắt đầu, cách chơi và trong ván; dừng khi tạm dừng, tắt khi hết máu. Theo công tắc Nhạc nền.
 
 ## H. Chữ song ngữ
 
@@ -97,16 +97,16 @@ Xem bảng `STRINGS` trong `scripts/RuotDuoi.ts` (vi / en).
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **150 điểm Môtô**; đây là game cuối (game 16 đang hoãn), chưa có mốc mở game sau.
+38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **100 điểm Môtô** (người dùng 2026-12-24, trước 150); đạt **150 điểm** ở game này → mở game 16 (Tăng Mê Cung).
 39. Gửi kèm điểm: thời gian chơi, số lần chạm cần lái, `kills`, `hits`, `pickups`, `maxCops`. Điểm tối đa hợp lý ≈ 1/giây + 5 × số xe nổ.
 - `ctx.info.devMode` (và `?rdGod=1`): không thua — hết máu thì hồi lại 100 và hiện "Chế độ dev: không thua".
 
 ## J. Phạm vi
 
 42. Bước 1 (đã code): cả 6 loại xe CS, 4 xe, 6 bối cảnh, máu, bom, điểm, màn bắt đầu / cách chơi / kết quả, âm thanh.
-43. Để sau: nhạc nền; biển là tường ở bãi biển; hồ băng làm trượt; hiệu ứng khói bánh xe; huy hiệu.
+43. Để sau: biển là tường ở bãi biển; hồ băng làm trượt; hiệu ứng khói bánh xe; huy hiệu.
 
-Lệnh thử trên Preview: `?rdGod=1`, `?rdStart=60` (đồng hồ độ khó bắt đầu ở giây 60), `?rdBg=desert|beach|street|snow|site|port`, `?rdCar=chop|pickup|convert|mini`, `?rdOnly=patrol|moto|suv|van|interceptor|dozer`, `?rdSpeed=240`, `?rdMax=12`.
+Lệnh thử trên Preview: `?rdGod=1`, `?rdStart=60` (đồng hồ độ khó bắt đầu ở giây 60), `?rdBg=desert|beach|street|snow|site|port`, `?rdCar=pickup|convert|bocat|duarung`, `?rdOnly=patrol|moto|suv|van|interceptor|dozer`, `?rdSpeed=240`, `?rdMax=12`.
 
 ## Khu phố lưới (người dùng 2026-12-04: "bản đồ có đường phố/vật cản để né có chiến thuật", chọn kiểu "khu phố lưới")
 
@@ -123,3 +123,6 @@ Lệnh thử trên Preview: `?rdGod=1`, `?rdStart=60` (đồng hồ độ khó b
 ## Cập nhật 2026-12-06 (người dùng)
 - **Xe mình tông vào 1/4 phía sau của xe cảnh sát → xe cảnh sát nổ (+5), xe mình không mất máu, không bị nảy/chậm** (áp dụng cho mọi loại xe CS, kể cả Xe Ủi). Luật cũ giữ nguyên: xe CS chạm 1/4 đuôi xe mình thì mình không sao; chạm chỗ khác thì mình −50 máu, hai xe nảy ra.
 - 2026-12-05: vẽ lại Mui Trần + Mini Cổ (`art-src/game-15/cars_redesign.png`); hàng chọn xe ở màn bắt đầu (Tia Chớp, Bán Tải mở sẵn; Mui Trần, Mini Cổ mở bằng 1 QC có thưởng mỗi xe).
+
+## Cập nhật 2026-12-24 (người dùng)
+- Dàn xe người chơi theo thứ tự: **Bán Tải, Mui Trần, Bọ Cát, Đua Rừng** (bỏ Tia Chớp + Mini Cổ). Theo luật chung mở sẵn 2 xe đầu (Bán Tải, Mui Trần); Bọ Cát + Đua Rừng mở bằng 1 QC có thưởng mỗi xe (Claude áp luật cũ, chờ người dùng xác nhận). Người chơi đã mở Mini Cổ bằng QC thì mất xe đó (không còn trong game).

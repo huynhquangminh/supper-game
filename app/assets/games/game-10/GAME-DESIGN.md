@@ -114,7 +114,7 @@
 
 ## G. Âm thanh
 
-Tự tổng hợp bằng `art-src/game-10/sfx.py` (chỉ thư viện chuẩn Python) → `sounds/`: shoot, hit, boom, rock_hit, rock_break, iron_hit, bump, hurt, die, pickup, shield, heal, empty, levelup, warn, start, button. Chưa có nhạc nền.
+Tự tổng hợp bằng `art-src/game-10/sfx.py` (chỉ thư viện chuẩn Python) → `sounds/`: shoot, hit, boom, rock_hit, rock_break, iron_hit, bump, hurt, die, pickup, shield, heal, empty, levelup, warn, start, button. **Nhạc nền** (người dùng 2026-12-24): `music.wav` tự tổng hợp (`art-src/game-10/music.py`), 30,5 s lặp liền mạch, La thứ, 126 nhịp/phút, kiểu synthwave. Phát ở màn bắt đầu, cách chơi và trong ván; dừng khi tạm dừng, tắt khi hết máu.
 
 ## I. Gắn với Core
 
@@ -125,7 +125,7 @@ Tự tổng hợp bằng `art-src/game-10/sfx.py` (chỉ thư viện chuẩn Pyt
 
 ## J. Để sau
 
-- Trùm (boss) mỗi vài bậc; nhạc nền; rung máy khi trúng đạn; chỉnh số liệu sau khi chơi thử trên điện thoại.
+- Trùm (boss) mỗi vài bậc; rung máy khi trúng đạn; chỉnh số liệu sau khi chơi thử trên điện thoại.
 
 ## Chỉnh sau chơi thử (người dùng 2026-11-24, tối)
 

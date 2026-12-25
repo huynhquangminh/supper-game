@@ -638,7 +638,10 @@ export class TowerDrop implements GameModule {
         g.fillColor = new Color(35, 31, 46, 90); g.rect(-W / 2, -H / 2, W, H); g.fill();
         const titleY = this.sy(this.stakeY) - 120 * U;
         shadowText(ov, this.ctx.t('title'), Math.round(52 * U), C.cream, 4 * U).setPosition(0, titleY);
-        shadowText(ov, this.ctx.t('subtitle'), Math.round(15 * U), C.cream, 2 * U, 'bold').setPosition(0, titleY - 44 * U);
+        // subtitle on its own dark pill: the background scrolls behind it (clocks, gears), plain text got lost there
+        const subY = titleY - 56 * U;
+        this.panel(g, 0, subY, 136 * U, 26 * U, 13 * U, INK, 0, 0);
+        makeText(ov, this.ctx.t('subtitle'), Math.round(15 * U), C.cream, 0, 'bold').node.setPosition(0, subY);
         // best score pill
         const best = this.ctx.t('best', { score: this.ctx.info.bestScore });
         const pw = 170 * U, ph = 38 * U, py = -H / 2 + this.ctx.safeInsets.bottom + 210 * U;

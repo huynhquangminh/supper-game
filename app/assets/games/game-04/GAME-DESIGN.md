@@ -176,3 +176,7 @@
 ## Chỉnh 2026-12-15 (người dùng)
 
 - **Thanh di động từ 50 điểm**: khoảng 45% thanh mới sinh ra trượt qua lại nhẹ (biên độ 8–14 px ảnh, chu kỳ 3,2–4,6 s, không ra khỏi khung). Tí đứng trên thanh thì được chở theo. Áp cho cả thanh gai, thanh có kẻ địch / cây bẫy. Tham số `moveFrom`, `moveP`, `moveAmp`, `movePeriod` trong `T` (`TowerDrop.ts`).
+
+## Chỉnh 2026-12-24 (người dùng)
+
+- Màn bắt đầu: dòng tên phụ ("TÍ RƠI THÁP" / "TOWER DROP") đặt trên viên nền tối, thấp hơn 12 đơn vị, để không lẫn vào đồng hồ của nền (`showStart` trong `TowerDrop.ts`).

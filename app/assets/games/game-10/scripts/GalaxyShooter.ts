@@ -446,6 +446,7 @@ const FREE_SHIPS: ShipKind[] = ['swift', 'kite'];
 const PREMIUM_SHIPS: ShipKind[] = ['hornet', 'manta'];
 const KEY_SHIPS = 'ships';
 const KEY_LAST_BG = 'lastBg';
+const MUSIC_VOL = 0.16;   // the file is mastered louder than the other games' loops
 const SOUNDS = ['shoot', 'hit', 'boom', 'rock_hit', 'rock_break', 'iron_hit', 'bump', 'hurt', 'die', 'pickup', 'shield', 'heal',
     'empty', 'levelup', 'warn', 'start', 'button'] as const;
 type SoundName = typeof SOUNDS[number];
@@ -625,6 +626,8 @@ export class GalaxyShooter implements GameModule {
     private readonly H: number;
     private readonly ticker: Game10GalaxyShooterTicker;
     private readonly audio: AudioSource;
+    private readonly music: AudioSource;
+    private musicOn: boolean; private musicPlaying = false;
     private sfxOn: boolean;
     private snd: Partial<Record<SoundName, AudioClip>> = {};
     private readonly startTier: number;
@@ -719,6 +722,11 @@ export class GalaxyShooter implements GameModule {
         this.ticker = ctx.root.addComponent(Game10GalaxyShooterTicker);
         this.sfxOn = ctx.audio.sfx;
         this.audio = ctx.root.addComponent(AudioSource);
+        this.musicOn = ctx.audio.music;
+        const mn = new Node('musicAudio');
+        ctx.root.addChild(mn);
+        this.music = mn.addComponent(AudioSource);
+        this.music.loop = true; this.music.playOnAwake = false; this.music.volume = MUSIC_VOL;
         this.ticker.owner = this;
         input.on(Input.EventType.KEY_DOWN, this.onKeyDown, this);
         input.on(Input.EventType.KEY_UP, this.onKeyUp, this);
@@ -730,18 +738,20 @@ export class GalaxyShooter implements GameModule {
     // ---------------------------------------------------------------- GameModule
 
     start(): void {
+        this.loadMusic();
         Promise.all([this.loadSounds(), this.loadFonts()]).then(() => {
             for (const { l, k } of FONT_USERS.splice(0)) if (l.isValid) applyFont(l, k);
             if (this.phase === 'loading') this.showMenu();
         });
     }
-    pause(): void { this.paused = true; this.dragging = false; }
-    resume(): void { this.paused = false; }
+    pause(): void { this.paused = true; this.dragging = false; this.updateMusic(); }
+    resume(): void { this.paused = false; this.updateMusic(); }
     /** "Play again" (pause menu or result screen): a new round with a new random ship. */
     restart(): void { this.paused = false; this.pickShip(); this.setBackground(this.randomBg(true), true); this.startRound(); }
     onAudioChanged(a: AudioState): void {
         this.sfxOn = a.sfx;
         if (!a.sfx) this.audio.stop();
+        this.musicOn = a.music; this.updateMusic();
     }
     onLanguageChanged(): void {
         if (this.phase === 'menu') { if (this.overlay?.name === 'howto') this.showHowTo(); else this.showMenu(); }
@@ -751,6 +761,7 @@ export class GalaxyShooter implements GameModule {
     destroy(): void {
         this.ticker.owner = null;
         this.audio.stop();
+        this.music.stop();
         input.off(Input.EventType.KEY_DOWN, this.onKeyDown, this);
         input.off(Input.EventType.KEY_UP, this.onKeyUp, this);
         FONT_USERS.length = 0;
@@ -764,6 +775,24 @@ export class GalaxyShooter implements GameModule {
         return Promise.all(SOUNDS.map((n) => new Promise<void>((res) => {
             b.load(`sounds/${n}`, AudioClip, (err: Error | null, c: AudioClip) => { if (!err && c) this.snd[n] = c; res(); });
         }))).then(() => undefined);
+    }
+    /** Background music (own loop, art-src/game-10/music.py). Loaded on the side so it never delays the start screen. */
+    private loadMusic(): void {
+        this.ctx.bundle?.load('sounds/music', AudioClip, (err: Error | null, c: AudioClip) => {
+            if (err || !c || !this.music.isValid || !this.ticker.owner) return;
+            this.music.clip = c;
+            this.updateMusic();
+        });
+    }
+    /** Plays on the start / how-to screens and during a round; holds while paused, stops when the round is lost. */
+    private updateMusic(): void {
+        const wanted = this.musicOn && (this.phase === 'menu' || this.phase === 'playing');
+        const want = wanted && !this.paused && !!this.music.clip;
+        if (want === this.musicPlaying) return;
+        this.musicPlaying = want;
+        if (want) this.music.play();
+        else if (wanted) this.music.pause();
+        else this.music.stop();
     }
     private play(name: SoundName, volume = 1): void {
         const c = this.snd[name];
@@ -976,7 +1005,7 @@ export class GalaxyShooter implements GameModule {
 
     /** Start screen (design "1. Màn bắt đầu"). */
     private showMenu(): void {
-        this.phase = 'menu';
+        this.phase = 'menu'; this.updateMusic();
         this.hud.active = false;
         this.shipNode.active = false;
         this.edgeG.clear();
@@ -1105,7 +1134,7 @@ export class GalaxyShooter implements GameModule {
 
     /** How to play (design "2. Cách chơi"): four cards + GOT IT. */
     private showHowTo(): void {
-        this.phase = 'menu';
+        this.phase = 'menu'; this.updateMusic();
         const { U, W } = this;
         const { n, g } = this.newOverlay('howto', 0.45);
         bigText(n, this.ctx.t('howTo'), Math.round(36 * U), C.white, 0, this.top - 110 * U, Math.round(1.5 * U), 4 * U);
@@ -1180,7 +1209,7 @@ export class GalaxyShooter implements GameModule {
         this.shipNode.active = true;
         this.hud.active = true;
         this.updateHud(true);
-        this.phase = 'playing';
+        this.phase = 'playing'; this.updateMusic();
         this.ctx.roundStarted();
         this.play('start');
         if (this.bossNow) this.startBoss();
@@ -1859,7 +1888,7 @@ export class GalaxyShooter implements GameModule {
     }
 
     private die(): void {
-        this.phase = 'dying';
+        this.phase = 'dying'; this.updateMusic();
         this.phaseT = 0;
         this.play('die');
         this.burst(this.px, this.py, 28, SHIPS[this.ship].bullet, 1.6);
@@ -2090,7 +2119,7 @@ export class GalaxyShooter implements GameModule {
     // ---------------------------------------------------------------- end
 
     private endRound(): void {
-        this.phase = 'result';
+        this.phase = 'result'; this.updateMusic();
         this.edgeG.clear();
         const outcome = this.ctx.roundEnded({
             score: this.score,

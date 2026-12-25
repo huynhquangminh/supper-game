@@ -5,6 +5,28 @@
 
 ## Nhật ký
 
+### 2026-12-24 (mốc mở khóa, nhạc nền)
+- **Mốc mở khóa hạ xuống** (người dùng, theo đề xuất của Claude): Đu Dây → Môtô 40 → **25**, Môtô → Rượt Đuổi 150 → **100**, Tăng Mê Cung → Đấu Trường 150 → **55**.
+- **Nhạc nền game 10, 15, 17** (người dùng): tự tổng hợp, mỗi game một `art-src/game-XX/music.py` (cần numpy) → `sounds/music.wav`, theo công tắc Nhạc nền của Core. Kiểu nhạc Claude chọn, chờ người dùng nghe.
+- **Game 15**: icon + ảnh bìa vẽ lại với xe **Bán Tải** thay Tia Chớp (người dùng yêu cầu bỏ Tia Chớp; chọn Bán Tải vì là xe đầu tiên trong dàn xe: Claude).
+- **Game 4**: dòng tên phụ ở màn bắt đầu có viên nền tối, không còn lẫn vào đồng hồ của nền (người dùng báo).
+
+### 2026-12-24
+- **Game 17** (người dùng): hàng nhân vật cho **chạm để chọn**, nhân vật đã chọn giữ cho các ván sau (không bốc ngẫu nhiên mỗi ván như quy ước chung ở CLAUDE.md mục 6; riêng game này).
+- **Game 17** (người dùng): thêm **Lính Rìu** (cấp 1, rìu) và **Thủ Lĩnh Chùy** (cấp 3, chùy gai); khi tới lượt ra cấp 3 thì bốc ngẫu nhiên Gã Khổng Lồ hoặc Thủ Lĩnh Chùy. Tốc độ / tầm chém: Claude đề xuất.
+
+### 2026-12-24 (game 18)
+- **Game 18 mới: Đẩy Thùng / Crate Push** (ý tưởng + tên VI của người dùng; tên EN Claude đề xuất). Người dùng chốt: màn dọc, tối đen, map dài gen động thẳng rồi cong; cột đá + thùng + bom chắn lối tới cửa, phải suy luận đẩy để mở lối trước khi bom cháy hết dây; **bỏ ý tưởng "hốc" để bom**; **điểm = số thùng trong khu + số giây còn lại**; 1–3 bom mỗi khu; có thùng TNT đỏ cho sinh động (Claude hiểu: chỉ khác hình); 4 nhân vật gồm thợ điện, thợ mỏ + 2 người Claude chọn (Lính Cứu Hỏa, Chuyên Gia Gỡ Bom); độ khó = khu rộng hơn, nhiều thùng và cột đá hơn; map mới mỗi ván.
+- Claude đề xuất (người dùng "ok bắt đầu viết game", chờ chơi thử): Lùi lại 3 lần mỗi ván, khu đang đứng hiện mờ 30%, cửa đóng sau lưng, số giây mỗi khu ~21–24, mốc mở khóa 50 điểm Đấu Trường, màu `#4A5A8C`.
+- **Bước 1 đã code** (`game-18/scripts/`), icon + ảnh bìa + âm thanh, thêm vào `GameCatalog.ts`. Đã chạy trên Preview; chưa thử trên iPhone.
+- **Sửa di chuyển giật** (người dùng báo): nhân vật và thùng đi tốc độ đều (trước mỗi ô nhanh rồi chậm dần), thùng dính sát người khi đẩy; vẽ khu mới chia nhỏ theo khung hình. Đo trên Preview: khung hình nặng nhất 13 → 6 ms.
+- **Thêm 2 bối cảnh hợp với nhân vật** (người dùng): Trạm Điện (Thợ Điện), Nhà Kho Cháy (Lính Cứu Hỏa + Gỡ Bom); Hầm Mỏ giữ cho Thợ Mỏ. Claude đề xuất chọn 2 bối cảnh này và cho bối cảnh đi theo nhân vật. Đã code (`THEMES` trong `Art.ts`).
+- **Mỗi cấp thêm 4 giây** (người dùng; Claude hiểu cấp = mỗi lần khu rộng ra): khu 1–2 22 s, 3–4 26 s, 5–6 30 s, 7–9 34 s, 10+ 38 s (trước 21–24 s, khu khó lại ít giờ hơn). **Thêm nhạc nền** tự tổng hợp. 
+- **Khi bị kẹt** (người dùng): hết lượt lùi có nút "Bỏ cuộc"; hiện chữ bị kẹt + icon khóc, đếm ngược 3 giây rồi nổ. Claude thêm: máy tự nhận ra hết đường thì cũng chạy cảnh này. **TNT không cần vai trò / điểm riêng** (người dùng). **Sau khu 10: phải đẩy thùng để lấy chìa khóa mở cổng** (người dùng), 42 giây (Claude: +4 theo luật mỗi cấp). Đã code.
+
+### 2026-12-24
+- **Game 15 Rượt Đuổi** (người dùng): dàn xe mới theo thứ tự **Bán Tải, Mui Trần, Bọ Cát, Đua Rừng** (Bọ Cát + Đua Rừng từ bản nháp `art-src/game-15/cars_new.png`); bỏ Tia Chớp + Mini Cổ. Mở sẵn 2 xe đầu, 2 xe sau mở bằng QC có thưởng (Claude áp luật chung). Đã code. Icon + ảnh bìa vẫn vẽ Tia Chớp, chưa vẽ lại.
+
 ### 2026-12-20
 - **Game 15 Rượt Đuổi** (người dùng): bỏ yêu cầu 2026-12-04 "bản đồ có đường phố/vật cản để né có chiến thuật" (khu phố lưới cả 6 bối cảnh). Khu phố lưới chỉ giữ ở **Đường phố** (thiết kế gốc); sa mạc, bãi biển, đồng tuyết, công trường, bến cảng về **bãi rộng** với 1–3 vật cản nhỏ mỗi ô 420 (bến cảng thêm chồng 2 container) — số lượng là Claude đề xuất. Đã code.
 - **Game 15** (Claude, sửa giật lag): ô nền ngoài màn hình tạo tối đa 1 ô mỗi khung hình, xóa ô cách màn hình quá 1,3 ô, khóa ô dạng số. Đã code.

@@ -25,18 +25,18 @@ def render(name, content, w, h):
 
 
 def player():
-    """Tia Chớp, 80x150 box, nose up."""
+    """Bán Tải (first car of the line-up since 2026-12-24), 80x150 box, nose up. Same shapes as CARS.pickup in RuotDuoi.ts."""
     return (f'<g stroke="{INK}" stroke-width="3" stroke-linejoin="round">'
-            '<rect x="4" y="26" width="9" height="24" rx="3" fill="#1A1A1A"/><rect x="67" y="26" width="9" height="24" rx="3" fill="#1A1A1A"/>'
-            '<rect x="4" y="100" width="9" height="26" rx="3" fill="#1A1A1A"/><rect x="67" y="100" width="9" height="26" rx="3" fill="#1A1A1A"/>'
-            '<path d="M22 8 Q40 0 58 8 L67 40 L69 122 Q69 142 40 144 Q11 142 11 122 L13 40 Z" fill="#E63946"/>'
-            '<path d="M18 50 Q40 42 62 50 L57 68 L23 68 Z" fill="#2B3A4A"/>'
-            '<rect x="23" y="68" width="34" height="32" rx="6" fill="#C42F3B"/>'
-            '<path d="M23 100 L57 100 L61 113 L19 113 Z" fill="#2B3A4A"/>'
-            '<rect x="8" y="134" width="64" height="8" rx="3" fill="#111318"/></g>'
-            '<rect x="34" y="4" width="4" height="40" fill="#FFF6E3"/><rect x="42" y="4" width="4" height="40" fill="#FFF6E3"/>'
-            '<rect x="34" y="114" width="4" height="20" fill="#FFF6E3"/><rect x="42" y="114" width="4" height="20" fill="#FFF6E3"/>'
-            '<ellipse cx="24" cy="13" rx="5" ry="3" fill="#FFE27A"/><ellipse cx="56" cy="13" rx="5" ry="3" fill="#FFE27A"/>')
+            '<rect x="3" y="22" width="10" height="26" rx="3" fill="#1A1A1A"/><rect x="67" y="22" width="10" height="26" rx="3" fill="#1A1A1A"/>'
+            '<rect x="3" y="104" width="10" height="26" rx="3" fill="#1A1A1A"/><rect x="67" y="104" width="10" height="26" rx="3" fill="#1A1A1A"/>'
+            '<rect x="11" y="6" width="58" height="140" rx="12" fill="#2A9D8F"/>'
+            '<path d="M17 30 L63 30 L59 44 L21 44 Z" fill="#2B3A4A"/>'
+            '<rect x="19" y="44" width="42" height="28" rx="5" fill="#23877B"/>'
+            '<rect x="17" y="80" width="46" height="60" rx="4" fill="#1C6F65"/>'
+            '<rect x="21" y="86" width="18" height="18" rx="2" fill="#C98B4E"/><rect x="41" y="96" width="18" height="18" rx="2" fill="#C98B4E"/>'
+            '<rect x="23" y="116" width="18" height="18" rx="2" fill="#B57A40"/></g>'
+            '<rect x="17" y="8" width="46" height="5" rx="2" fill="#D9DDE3"/>'
+            '<ellipse cx="21" cy="16" rx="5" ry="3" fill="#FFE27A"/><ellipse cx="59" cy="16" rx="5" ry="3" fill="#FFE27A"/>')
 
 
 def police():
@@ -64,7 +64,7 @@ def burst(x, y, s):
 
 
 # ---------------------------------------------------------------- icon: car fleeing, police behind, burst
-icon = (car_at(police(), 92, 178, 0.62, 18) + car_at(police(), 176, 196, 0.56, -22) + burst(70, 92, 0.55)
+icon = (car_at(police(), 78, 188, 0.6, 18) + car_at(police(), 176, 196, 0.56, -22) + burst(70, 92, 0.55)
         + car_at(player(), 150, 98, 0.78, 28))
 render('icon', svg(256, 256, icon), 256, 256)
 

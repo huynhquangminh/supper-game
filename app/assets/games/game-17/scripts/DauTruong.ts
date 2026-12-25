@@ -130,7 +130,7 @@ const T = {
     playerScale: 0.4, enemyScale: 0.35,
 };
 
-type EnemyKind = 'ngu' | 'gay' | 'giao' | 'khien' | 'muung' | 'khonglo' | 'cung';
+type EnemyKind = 'ngu' | 'gay' | 'giao' | 'rieu' | 'khien' | 'muung' | 'khonglo' | 'chuy' | 'cung';
 /** dmg (user 2026-12-19): level 1 = 15, level 2 = 25, level 3 = 40 HP. */
 interface EnemySpec { lv: number; hits: number; speed: number; reach: number; dmg: number; from: number; top: number; nameKey: string }   // top = SVG y of the head top (HP bar above it)
 /** GAME-DESIGN "Kẻ địch" (levels / hits / damage: user; speed, reach, first score: [Đề xuất]). */
@@ -141,6 +141,9 @@ const ENEMIES: Record<EnemyKind, EnemySpec> = {
     khien:   { lv: 2, hits: 2, speed: 40, reach: 44, dmg: 25, from: 0, top: 92, nameKey: 'eKhien' },
     muung:   { lv: 2, hits: 2, speed: 60, reach: 50, dmg: 25, from: 0, top: 86, nameKey: 'eMuUng' },
     khonglo: { lv: 3, hits: 3, speed: 30, reach: 56, dmg: 40, from: 0, top: 70, nameKey: 'eKhongLo' },
+    // user 2026-12-24: Lính Rìu (level 1, axe) and Thủ Lĩnh Chùy (level 3, spiked mace); speed / reach [Đề xuất]
+    rieu:    { lv: 1, hits: 1, speed: 54, reach: 48, dmg: 15, from: 0, top: 88, nameKey: 'eRieu' },
+    chuy:    { lv: 3, hits: 3, speed: 44, reach: 52, dmg: 40, from: 0, top: 64, nameKey: 'eChuy' },
     // Cung Thủ (user 2026-12-20): from 40 points, shoots from the edge. [Đề xuất] 1 hit, arrow -15, +2 points
     cung:    { lv: 1, hits: 1, speed: 70, reach: 0,  dmg: 15, from: 40, top: 84, nameKey: 'eCung' },
 };
@@ -149,7 +152,8 @@ const ENEMIES: Record<EnemyKind, EnemySpec> = {
 const LATE = { from: 90, l2Every: 5, l3Every: 10 };
 const ARCHER = { from: 40, chance: 0.22, max: 2, edge: 0.86, pause: 0.5, aim: 0.75, after: 0.5, arrowSpeed: 330, points: 2 };
 /** Level 1 kinds drawn at random; level 2 / 3 come by count (user 2026-12-19): every 10 level-1 -> 2 level-2, every 20 level-1 -> 1 level-3. */
-const ENEMY_IDS: EnemyKind[] = ['ngu', 'gay', 'giao'];
+const ENEMY_IDS: EnemyKind[] = ['ngu', 'gay', 'giao', 'rieu'];
+const LEVEL3: EnemyKind[] = ['khonglo', 'chuy'];
 const LEVEL2: EnemyKind[] = ['khien', 'muung'];
 
 
@@ -170,7 +174,7 @@ const CROWD = ['#E5484D', '#F6C64F', '#6CC0B3', '#EFE6D2', '#8F5CF0', '#C46B3C']
 
 const STRINGS = {
     vi: {
-        heroesTitle: 'ĐẤU SĨ CỦA BẠN · MỖI VÁN BỐC NGẪU NHIÊN', watchAd: 'Xem QC', hTan: 'Tân Binh', hSung: 'Sừng Trâu', hBach: 'Bách Phu Trưởng', hVoDich: 'Nhà Vô Địch',
+        heroesTitle: 'ĐẤU SĨ CỦA BẠN · CHẠM ĐỂ CHỌN', watchAd: 'Xem QC', hTan: 'Tân Binh', hSung: 'Sừng Trâu', hBach: 'Bách Phu Trưởng', hVoDich: 'Nhà Vô Địch',
         title: 'ĐẤU TRƯỜNG', play: 'Chơi', howTo: 'Cách chơi', best: 'KỶ LỤC', hp: 'MÁU', bestSmall: 'Kỷ lục {n}',
         drag1: 'KÉO TAY Ở ĐÂY', drag2: 'Kéo để đi · Chạm để chém',
         how1: 'Kéo tay ở đâu cũng được: đấu sĩ đi theo và tự quay mặt theo hướng kéo',
@@ -181,7 +185,7 @@ const STRINGS = {
         chipShield: 'VÙNG KHIÊN {n}s',
         tapToStart: 'CHẠM ĐỂ BẮT ĐẦU', fight: 'ĐẤU!', plus: '+{n}',
         out: 'GỤC NGÃ!', byEnemy: 'Bị {name} hạ', trialOver: 'HẾT VÁN CHƠI THỬ',
-        eNgu: 'Ngư Thủ', eGay: 'Lính Gậy', eGiao: 'Lính Giáo', eKhien: 'Lính Khiên', eMuUng: 'Mũ Ưng', eKhongLo: 'Gã Khổng Lồ', eCung: 'Cung Thủ',
+        eNgu: 'Ngư Thủ', eGay: 'Lính Gậy', eGiao: 'Lính Giáo', eKhien: 'Lính Khiên', eMuUng: 'Mũ Ưng', eKhongLo: 'Gã Khổng Lồ', eCung: 'Cung Thủ', eRieu: 'Lính Rìu', eChuy: 'Thủ Lĩnh Chùy',
         hit1: 'TRÚNG RỒI!', hit2: 'THÊM NHÁT NỮA!', kill2a: 'TUYỆT!', kill2b: 'ĐẸP LẮM!', kill3a: 'QUÁ ĐỈNH!', kill3b: 'VÔ ĐỊCH!',
         rowKills: 'Hạ {n} kẻ địch', rowTime: 'Trụ được {n} giây',
         newBest: 'Kỷ lục mới!', bestLine: 'Kỷ lục',
@@ -189,7 +193,7 @@ const STRINGS = {
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', rank: 'Hạng tạm thời (3 ngày)',
     },
     en: {
-        heroesTitle: 'YOUR GLADIATOR · RANDOM EACH ROUND', watchAd: 'Watch ad', hTan: 'Recruit', hSung: 'Bull Horn', hBach: 'Centurion', hVoDich: 'Champion',
+        heroesTitle: 'YOUR GLADIATOR · TAP TO PICK', watchAd: 'Watch ad', hTan: 'Recruit', hSung: 'Bull Horn', hBach: 'Centurion', hVoDich: 'Champion',
         title: 'ARENA BRAWL', play: 'Play', howTo: 'How to play', best: 'BEST', hp: 'HP', bestSmall: 'Best {n}',
         drag1: 'DRAG HERE', drag2: 'Drag to move · Tap to slash',
         how1: 'Drag anywhere: your gladiator follows and turns the way you drag',
@@ -200,7 +204,7 @@ const STRINGS = {
         chipShield: 'BACK GUARD {n}s',
         tapToStart: 'TAP TO START', fight: 'FIGHT!', plus: '+{n}',
         out: 'DEFEATED!', byEnemy: 'Taken down by a {name}', trialOver: 'TRIAL OVER',
-        eNgu: 'Net Fighter', eGay: 'Club Brute', eGiao: 'Spear Rookie', eKhien: 'Shield Guard', eMuUng: 'Hawk Helm', eKhongLo: 'Iron Giant', eCung: 'Archer',
+        eNgu: 'Net Fighter', eGay: 'Club Brute', eGiao: 'Spear Rookie', eKhien: 'Shield Guard', eMuUng: 'Hawk Helm', eKhongLo: 'Iron Giant', eCung: 'Archer', eRieu: 'Axe Raider', eChuy: 'Mace Captain',
         hit1: 'HIT!', hit2: 'ONE MORE!', kill2a: 'GREAT!', kill2b: 'NICE ONE!', kill3a: 'AWESOME!', kill3b: 'CHAMPION!',
         rowKills: '{n} foes down', rowTime: 'Survived {n} s',
         newBest: 'New best!', bestLine: 'Best',
@@ -215,6 +219,7 @@ type ItemKind = 'potion' | 'shield';
 interface Item { kind: ItemKind; x: number; y: number; t: number; node: Node; op: UIOpacity }
 const HP_FULL = '#6CC58A', HP_MID = '#F6C64F';
 /** art-src/game-17/sfx.py. hit = "bịch bịch" (user 2026-12-19). */
+const MUSIC_VOL = 0.16;   // the file is mastered louder than the other games' loops
 const SOUNDS = ['hit', 'swing', 'smoke', 'hurt', 'fight', 'button', 'lose', 'pickup', 'block'] as const;
 type SoundName = typeof SOUNDS[number];
 
@@ -430,6 +435,48 @@ const HERO_ENEMY: Record<EnemyKind, HeroSpec> = {
             C('weapon', 134, 150, 6, '#6E9152', 3),
         ],
     },
+    rieu: {
+        pivot: [137, 160],
+        shapes: [
+            R('legL', 86, 186, 12, 36, 0, '#3F3A4A'),
+            R('legR', 104, 186, 12, 36, 0, '#3F3A4A'),
+            R('body', 78, 138, 46, 50, 4, '#5E7A99'),
+            R('body', 78, 138, 14, 50, 3, '#7A4A2B'),
+            R('body', 110, 138, 14, 50, 3, '#7A4A2B'),
+            R('body', 78, 170, 46, 7, 0, '#3A2A22'),
+            P('body', 'M90 101 Q100 86 110 101 Z', '#6B3E22'),
+            R('body', 83, 100, 34, 38, 5, '#E8C39E'),
+            P('body', 'M83 121 L117 121 L117 128 Q100 146 83 128 Z', '#6B3E22'),
+            R('body', 100, 112, 12, 4, 1, '#FF4D4D'),
+            R('weapon', 134, 88, 6, 94, 2, '#8B5A35'),
+            P('weapon', 'M139 90 Q164 84 166 108 Q152 101 139 110 Z', '#C9D3DD'),
+            P('weapon', 'M134 96 L125 100 L134 104 Z', '#C9D3DD'),
+            C('weapon', 137, 160, 6, '#5E7A99', 3),
+        ],
+    },
+    chuy: {
+        pivot: [143.5, 166],
+        shapes: [
+            P('back', 'M76 136 L126 136 L140 222 L62 222 Z', '#5C1F2A'),
+            R('legL', 84, 186, 14, 36, 0, '#2B2F3A'),
+            R('legR', 104, 186, 14, 36, 0, '#2B2F3A'),
+            R('legL', 82, 196, 18, 20, 3, '#6E7684'),
+            R('legR', 102, 196, 18, 20, 3, '#6E7684'),
+            R('body', 74, 132, 54, 58, 5, '#3A3F4C'),
+            P('body', 'M80 138 L122 138 L118 166 Q101 174 84 166 Z', '#6E7684'),
+            R('body', 74, 170, 54, 8, 0, '#1F2330'),
+            R('body', 96, 168, 10, 12, 2, '#E0A93B'),
+            C('body', 76, 138, 10, '#6E7684', 3),
+            C('body', 126, 138, 10, '#6E7684', 3),
+            P('body', 'M92 90 Q100 62 122 66 Q110 74 110 90 Z', '#C0392B'),
+            R('body', 81, 90, 40, 44, 6, '#6E7684'),
+            R('body', 92, 108, 22, 5, 1, '#FF4D4D'),
+            R('weapon', 140, 96, 7, 76, 2, '#5A3A22'),
+            P('weapon', 'M143.5 70 L148 79 L139 79 Z M163 90 L154 95 L154 85 Z M124 90 L133 85 L133 95 Z M143.5 110 L139 101 L148 101 Z', '#C9D3DD'),
+            C('weapon', 143.5, 90, 13, '#8A93A0', 3),
+            C('weapon', 143.5, 166, 7, '#3A3F4C', 3),
+        ],
+    },
 };
 
 /** Sừng Trâu (Bull Horn), open from the start. */
@@ -509,7 +556,7 @@ const HERO_VO_DICH: HeroSpec = {
     ],
 };
 
-/** Player characters (canvas "4 nhân vật"): 2 open, 2 unlocked with a rewarded ad (CLAUDE.md rule 6). Look only; each round draws one of the open ones. */
+/** Player characters (canvas "4 nhân vật"): 2 open, 2 unlocked with a rewarded ad (CLAUDE.md rule 6). Look only. The player picks one on the start screen and keeps it for the next rounds (user 2026-12-24, instead of a random draw). */
 type HeroId = 'tan' | 'sung' | 'bach' | 'vodich';
 const HERO_IDS: HeroId[] = ['tan', 'sung', 'bach', 'vodich'];
 const FREE_HEROES: HeroId[] = ['tan', 'sung'];
@@ -520,6 +567,7 @@ const HEROES: Record<HeroId, { spec: HeroSpec; nameKey: string }> = {
     vodich: { spec: HERO_VO_DICH, nameKey: 'hVoDich' },
 };
 const KEY_HEROES = 'heroes';
+const KEY_HERO_SEL = 'heroSel';   // the picked character (user 2026-12-24)
 
 /** Draws an SVG path (M, L, Q, Z only) mapped through (x, y) -> ((x - ox)·s, (oy - y)·s). */
 function tracePath(g: Graphics, d: string, s: number, ox: number, oy: number): void {
@@ -685,7 +733,8 @@ export class DauTruong implements GameModule {
     private readonly audio: AudioSource;
     private snd: Partial<Record<SoundName, AudioClip>> = {};
     private sfxOn: boolean;
-    private musicOn: boolean;   // music = step 3
+    private readonly music: AudioSource;
+    private musicOn: boolean; private musicPlaying = false;
     private readonly cfg = {
         god: devNum('daGod', 0, 0, 1) > 0,
         score: devNum('daScore', 0, 0, 999),
@@ -759,8 +808,12 @@ export class DauTruong implements GameModule {
         const avail = this.H - ctx.safeInsets.top - ctx.safeInsets.bottom;
         this.S = this.U * clamp(avail / (844 * this.U), 0.78, 1);
         this.sfxOn = ctx.audio.sfx;
-        this.musicOn = ctx.audio.music;
         this.audio = ctx.root.addComponent(AudioSource);
+        this.musicOn = ctx.audio.music;
+        const mn = new Node('musicAudio');
+        ctx.root.addChild(mn);
+        this.music = mn.addComponent(AudioSource);
+        this.music.loop = true; this.music.playOnAwake = false; this.music.volume = MUSIC_VOL;
         this.ticker = ctx.root.addComponent(Game17DauTruongTicker);
         this.ticker.owner = this;
         this.buildScene();
@@ -771,16 +824,17 @@ export class DauTruong implements GameModule {
     // ---------------------------------------------------------------- GameModule
 
     start(): void {
+        this.loadMusic();
         Promise.all([this.loadFonts(), this.loadSounds()]).then(() => { if (this.phase === 'loading') this.toStart(); });
     }
-    pause(): void { this.paused = true; this.releaseDrag(); }
-    resume(): void { this.paused = false; this.releaseDrag(); }
+    pause(): void { this.paused = true; this.releaseDrag(); this.updateMusic(); }
+    resume(): void { this.paused = false; this.releaseDrag(); this.updateMusic(); }
     restart(): void {
         this.paused = false;
         this.newRound();
         this.beginPlaying();
     }
-    onAudioChanged(a: AudioState): void { this.sfxOn = a.sfx; this.musicOn = a.music; }   // sounds + music = step 2 / 3
+    onAudioChanged(a: AudioState): void { this.sfxOn = a.sfx; this.musicOn = a.music; this.updateMusic(); }
     onLanguageChanged(_lang?: string): void {
         if (this.phase === 'start') this.showStart();
         else if (this.phase === 'tutorial') this.showTutorial();
@@ -789,6 +843,7 @@ export class DauTruong implements GameModule {
     }
     destroy(): void {
         this.ticker.owner = null;
+        this.music.stop();
         input.off(Input.EventType.KEY_DOWN, this.onKeyDown, this);
         input.off(Input.EventType.KEY_UP, this.onKeyUp, this);
     }
@@ -801,6 +856,24 @@ export class DauTruong implements GameModule {
         return Promise.all(SOUNDS.map((n) => new Promise<void>((res) => {
             b.load(`sounds/${n}`, AudioClip, (err: Error | null, c: AudioClip) => { if (!err && c) this.snd[n] = c; res(); });
         }))).then(() => undefined);
+    }
+    /** Background music (own loop, art-src/game-17/music.py). Loaded on the side so it never delays the start screen. */
+    private loadMusic(): void {
+        this.ctx.bundle?.load('sounds/music', AudioClip, (err: Error | null, c: AudioClip) => {
+            if (err || !c || !this.music.isValid || !this.ticker.owner) return;
+            this.music.clip = c;
+            this.updateMusic();
+        });
+    }
+    /** Plays on the start / how-to screens and during a round; holds while paused, stops when the round is lost. */
+    private updateMusic(): void {
+        const wanted = this.musicOn && (this.phase === 'start' || this.phase === 'tutorial' || this.phase === 'playing');
+        const want = wanted && !this.paused && !!this.music.clip;
+        if (want === this.musicPlaying) return;
+        this.musicPlaying = want;
+        if (want) this.music.play();
+        else if (wanted) this.music.pause();
+        else this.music.stop();
     }
     private play(name: SoundName, vol = 1): void {
         const c = this.snd[name];
@@ -1102,9 +1175,9 @@ export class DauTruong implements GameModule {
         this.enemies = []; this.dying = [];
         this.fxLayer.children.forEach((n) => { Tween.stopAllByTarget(n); const op = n.getComponent(UIOpacity); if (op) Tween.stopAllByTarget(op); });
         this.fxLayer.destroyAllChildren();
-        // each round draws one of the open characters (CLAUDE.md: character row)
-        const open = HERO_IDS.filter((k) => this.isHeroOpen(k));
-        const pick = open[Math.floor(Math.random() * open.length)];
+        // the character picked on the start screen, kept between rounds (user 2026-12-24)
+        let pick = this.ctx.storage.get<string>(KEY_HERO_SEL, 'tan') as HeroId;
+        if (HERO_IDS.indexOf(pick) < 0 || !this.isHeroOpen(pick)) pick = 'tan';
         if (pick !== this.heroId) this.setHero(pick);
         const p = this.player;
         Tween.stopAllByTarget(p.root); Tween.stopAllByTarget(p.weapon);
@@ -1137,13 +1210,13 @@ export class DauTruong implements GameModule {
     }
     private toStart(): void {
         this.newRound();
-        this.phase = 'start';
+        this.phase = 'start'; this.updateMusic();
         this.showStart();
     }
     private beginPlaying(): void {
         this.overlay?.destroy(); this.overlay = null;
         this.hudOp.opacity = 255;
-        this.phase = 'playing';
+        this.phase = 'playing'; this.updateMusic();
         this.hintOp.opacity = 255;
         this.banner(this.ctx.t('fight'), GOLD);
         this.play('fight', 0.8);
@@ -1319,7 +1392,7 @@ export class DauTruong implements GameModule {
         if (spec.lv === 1 && kind !== 'cung') {
             this.l1Count++;
             if (this.l1Count % 10 === 0) for (let i = 0; i < 2; i++) this.queue.push(LEVEL2[Math.floor(Math.random() * LEVEL2.length)]);
-            if (this.l1Count % 20 === 0) this.queue.push('khonglo');
+            if (this.l1Count % 20 === 0) this.queue.push(LEVEL3[Math.floor(Math.random() * LEVEL3.length)]);
         }
         const f = makeFighter(this.actors, HERO_ENEMY[kind], T.enemyScale * S) as Enemy;
         const gate = gateNo >= 0 ? gateNo : Math.floor(Math.random() * 4);
@@ -1500,7 +1573,7 @@ export class DauTruong implements GameModule {
         }
         while (this.bonus10 < Math.floor(this.points / LATE.l3Every)) {
             this.bonus10++;
-            if (this.bonus10 * LATE.l3Every >= LATE.from && this.enemies.length < T.maxEnemies) this.spawnEnemy(-1, 'khonglo');
+            if (this.bonus10 * LATE.l3Every >= LATE.from && this.enemies.length < T.maxEnemies) this.spawnEnemy(-1, LEVEL3[Math.floor(Math.random() * LEVEL3.length)]);
         }
     }
 
@@ -1613,7 +1686,7 @@ export class DauTruong implements GameModule {
         }
     }
     private crash(): void {
-        this.phase = 'crash';
+        this.phase = 'crash'; this.updateMusic();
         this.crashT = 1.1;
         this.play('lose');
         this.releaseDrag();
@@ -1623,7 +1696,7 @@ export class DauTruong implements GameModule {
         tween(p.root).to(0.35, { angle: -80 * p.face }, { easing: 'quadIn' }).start();
     }
     private endRound(): void {
-        this.phase = 'result';
+        this.phase = 'result'; this.updateMusic();
         const outcome = this.ctx.roundEnded({
             score: this.points,
             durationMs: Math.round(this.playT * 1000),
@@ -1785,8 +1858,22 @@ export class DauTruong implements GameModule {
             } else {
                 const l = makeText(n, this.ctx.t(HEROES[k].nameKey), Math.round(11 * U), k === this.heroId ? GOLD : MUTED, 80 * U, 'semi');
                 l.node.setPosition(0, -r - 18 * U);
+                // tap an open character = pick it (user 2026-12-24)
+                n.on(Node.EventType.TOUCH_START, () => n.setScale(0.92, 0.92, 1));
+                n.on(Node.EventType.TOUCH_CANCEL, () => n.setScale(1, 1, 1));
+                n.on(Node.EventType.TOUCH_END, () => { n.setScale(1, 1, 1); this.play('button'); this.pickHero(k); });
             }
         });
+    }
+
+    /** Open character tapped on the start screen: it becomes the player's character, saved for later rounds. */
+    private pickHero(k: HeroId): void {
+        if (this.phase !== 'start' || k === this.heroId) return;
+        this.ctx.storage.set(KEY_HERO_SEL, k);
+        this.setHero(k);
+        const p = this.player;
+        p.x = 0; p.y = -30 * this.S; p.root.setPosition(p.x, p.y);
+        this.showStart();
     }
 
     /** Locked character tapped: rewarded ad through Core; watched to the end = open for good and used this round. */
@@ -1797,6 +1884,7 @@ export class DauTruong implements GameModule {
             const list = this.ctx.storage.get<string[]>(KEY_HEROES, []);
             if (list.indexOf(k) < 0) { list.push(k); this.ctx.storage.set(KEY_HEROES, list); }
             if (this.phase !== 'start') return;
+            this.ctx.storage.set(KEY_HERO_SEL, k);
             this.setHero(k);
             const p = this.player;
             p.x = 0; p.y = -30 * this.S; p.root.setPosition(p.x, p.y);
@@ -1812,7 +1900,7 @@ export class DauTruong implements GameModule {
 
     /** How to play: 4 lines; tap to start. */
     private showTutorial(): void {
-        this.phase = 'tutorial';
+        this.phase = 'tutorial'; this.updateMusic();
         this.overlay?.destroy();
         const { U, W, H } = this;
         this.hudOp.opacity = 0;
