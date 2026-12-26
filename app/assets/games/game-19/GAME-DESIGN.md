@@ -9,7 +9,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-19` |
-| Vị trí | game thứ 19 (sau Đẩy Thùng) |
+| Vị trí | **Thứ 5 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-19`) |
 | Tên VI / EN | **Xạ Thủ** / **Sharpshooter** |
 | Trạng thái | **Bước 1 đã code 2026-12-26**, chờ chơi thử |
 | Code | `scripts/XaThu.ts` (game) · `scripts/Rules.ts` (luật: cầu thang, kẻ địch, đường đạn; không dùng `cc`, chạy thử được bằng Node) · `scripts/Art.ts` (hình vẽ) |
@@ -75,7 +75,7 @@ Hạ trùm xong thì **đổi màu** bối cảnh (3 bộ màu mỗi thể loạ
 | **Trùm** | **sau 5–8 địch thường** | trúng 3 phát, trùm sau 4, từ trùm thứ ba 5 [số phát Đề xuất]; trúng đâu cũng mất 1 máu, trúng đầu được nhiều điểm hơn |
 
 - **Trùm trúng đạn mà chưa gục thì chạy lên tầng trên, người chơi leo đuổi theo** (người dùng 2026-12-26: đứng yên bắn thì nhàm); mỗi phát trúng là một tầng.
-- **Kích thước** (người dùng 2026-12-26: đang to nên dễ): người chơi và địch **nhỏ hơn 15%** so với canvas; trùm cỡ trung bình, 1,0 (trước 1,4). `SIZE`, `SIZE_SMALL`, `SIZE_BOSS` trong `Rules.ts`. Canvas chưa vẽ lại theo cỡ mới.
+- **Kích thước** (người dùng 2026-12-26: đang to nên dễ): người chơi và địch **nhỏ hơn 15%** so với canvas; trùm cỡ trung bình, 1,0 (trước 1,4), **trúng phát đầu tiên thì tự nhỏ đi 20%** (một lần, còn 0,8). `SIZE`, `SIZE_SMALL`, `SIZE_BOSS` trong `Rules.ts`. Canvas chưa vẽ lại theo cỡ mới.
 - Mũ Sắt văng mũ mà chưa gục thì được bắn tiếp, không bị bắn lại.
 - **Ngã ba**: sau 4–8 địch thường. Người chơi đứng giữa, hai bên hai kẻ địch; hạ một bên thì tự xoay qua, tia quét lại từ đầu; hạ cả hai thì leo tiếp. Tính là 2 địch khi đếm tới trùm.
 
@@ -130,7 +130,7 @@ Nhân vật và thể loại **chọn riêng nhau**. Chạm = chọn, dùng ngay
 
 ## I. Gắn với Core / GameHost
 
-38. Mốc mở game 19: **50 điểm** ở Đẩy Thùng [Đề xuất, ước lượng].
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **30 điểm Soi Màu**; đạt **50 điểm** ở game này → mở Ghép Tranh.
 39. Gửi kèm: số phát bắn, tầng, số phát trúng đầu, số trùm đã hạ.
 40. Lưu trên máy: thể loại / nhân vật đã mở và đang chọn, đã xem cách chơi.
 41. Không cần lệnh GameHost mới.

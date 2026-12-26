@@ -9,7 +9,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-16` |
-| Vị trí | game thứ 16 (sau Rượt Đuổi) |
+| Vị trí | **Thứ 16 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-16`) |
 | Tên VI / EN | **Tăng Mê Cung** / **Maze Tanks** [Đề xuất, tên tạm] |
 | Trạng thái | **Bước 1 đã code 2026-12-17** (`scripts/TangMeCung.ts`), chờ chơi thử |
 
@@ -192,7 +192,7 @@ bắn "pụp" · đạn dội tường "tinh" (cao độ ngẫu nhiên nhẹ) ·
 
 ## I. Gắn với Core
 
-38. Mốc mở game 16: **150 điểm Rượt Đuổi** (Claude đặt tạm trong `GameCatalog.ts`, chỉnh sau khi chơi thử).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **100 điểm Lái Xee**; đạt **50 điểm** ở game này → mở Né Gai.
 40. Lưu trên máy: đã xem hướng dẫn, nhân vật đã mở.
 41. Không cần lệnh GameHost mới (dùng `requestRewardedAd` sẵn có).
 

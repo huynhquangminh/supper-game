@@ -12,7 +12,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-10` |
-| Vị trí trên bản đồ | Game 10 (sau Né Gai) **[Đề xuất]** |
+| Vị trí trên bản đồ | **Thứ 7 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-10`) |
 | Tên game (VI / EN) | **Bắn Thiên Hà** / **Galaxy Shooter** — tên tạm (EN chưa kiểm tra trùng) |
 | Trạng thái | **Bước 1 đã code 2026-11-24** (`scripts/GalaxyShooter.ts`, bundle `game-10`): toàn bộ luật bên dưới, 4 nền, 6 loại địch, 3 loại thiên thạch, 3 vật phẩm, âm thanh, icon/ảnh bìa. Chưa chơi thử trên điện thoại |
 
@@ -118,7 +118,7 @@ Tự tổng hợp bằng `art-src/game-10/sfx.py` (chỉ thư viện chuẩn Pyt
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **80 điểm Né Gai**; đạt **300 điểm** ở game này → mở game 11 (Lái Xee).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **60 điểm Ghép Tranh**; đạt **150 điểm** ở game này → mở Xe Đôi.
 39. Gửi kèm điểm: thời gian chơi, số lần chạm/phím, `extra`: bậc, số địch hạ, thiên thạch phá, số viên đã bắn, số lần trúng, số vật phẩm, mẫu phi thuyền. Điểm hợp lý tối đa ~3 điểm/giây.
 40. Lưu trên máy: đã xem Cách chơi (`tutorialSeen`), mẫu phi thuyền ván trước (`lastShip`), nền đầu ván trước (`lastBg`).
 - Lệnh thử trên Preview: `?gsTier=N` (bắt đầu ở bậc N), `?gsAmmo=N` (số đạn đầu ván), `?gsGod=1` (không mất máu), `?gsBg=1..7` (nền đầu ván: 5 = Mưa Sao Băng, 6 = Dải Ngân Hà, 7 = Hành Tinh Đỏ).

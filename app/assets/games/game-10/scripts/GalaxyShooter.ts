@@ -418,7 +418,7 @@ const STRINGS = {
         tier: 'BẬC {n}', levelUp: 'LÊN TRÌNH!', noDamage: 'Không mất máu +{n}',
         noAmmo: 'HẾT ĐẠN — NÉ THÔI!', shower: 'MƯA THIÊN THẠCH!', shield: 'KHIÊN {n}s',
         over: 'HẾT VÁN!', newBest: 'KỶ LỤC MỚI!', yourBest: 'Kỷ lục', statTier: 'bậc', statEnemies: 'máy bay địch', statRocks: 'thiên thạch',
-        shipUsed: 'Phi thuyền ván này:', rank: 'Hạng tạm thời (3 ngày)', again: 'CHƠI LẠI', toMap: 'VỀ BẢN ĐỒ',
+        shipUsed: 'Phi thuyền ván này:', rank: 'Hạng tạm thời (3 ngày)', changePick: 'ĐỔI TÀU', again: 'CHƠI LẠI', toMap: 'VỀ BẢN ĐỒ',
         trialAgain: 'XEM QC CHƠI THỬ THÊM', trialNote: 'Ván chơi thử – không tính hạng', unlocked: 'Đã mở khóa {game}!', watchAd: 'Xem QC',
         bossWarn: 'TRÙM XUẤT HIỆN!', boss: 'TRÙM {n}', bossDown: 'HẠ TRÙM!', statBoss: 'trùm',
     },
@@ -433,7 +433,7 @@ const STRINGS = {
         tier: 'TIER {n}', levelUp: 'LEVEL UP!', noDamage: 'No damage +{n}',
         noAmmo: 'OUT OF AMMO — DODGE!', shower: 'METEOR SHOWER!', shield: 'SHIELD {n}s',
         over: 'GAME OVER!', newBest: 'NEW BEST!', yourBest: 'Best', statTier: 'tier', statEnemies: 'enemy ships', statRocks: 'meteors',
-        shipUsed: 'Ship this round:', rank: 'Temporary rank (3 days)', again: 'PLAY AGAIN', toMap: 'BACK TO MAP',
+        shipUsed: 'Ship this round:', rank: 'Temporary rank (3 days)', changePick: 'CHANGE SHIP', again: 'PLAY AGAIN', toMap: 'BACK TO MAP',
         trialAgain: 'WATCH AD, TRY AGAIN', trialNote: 'Trial round – not ranked', unlocked: '{game} unlocked!', watchAd: 'Watch ad',
         bossWarn: 'BOSS INCOMING!', boss: 'BOSS {n}', bossDown: 'BOSS DOWN!', statBoss: 'bosses',
     },
@@ -452,7 +452,7 @@ const SOUNDS = ['shoot', 'hit', 'boom', 'rock_hit', 'rock_break', 'iron_hit', 'b
 type SoundName = typeof SOUNDS[number];
 
 // ---------------------------------------------------------------- button icons (own copy in this game)
-type BtnIcon = 'play' | 'retry' | 'map' | 'ad' | 'help';
+type BtnIcon = 'play' | 'retry' | 'map' | 'ad' | 'help' | 'swap';
 function drawBtnIcon(g: Graphics, kind: BtnIcon, cx: number, cy: number, s: number, c: Color): void {
     const h = s / 2;
     g.lineWidth = Math.max(2, s * 0.13);
@@ -476,6 +476,12 @@ function drawBtnIcon(g: Graphics, kind: BtnIcon, cx: number, cy: number, s: numb
         g.lineTo(ex - tx * L * 0.4 + nx * L * 0.65, ey - ty * L * 0.4 + ny * L * 0.65);
         g.lineTo(ex - tx * L * 0.4 - nx * L * 0.65, ey - ty * L * 0.4 - ny * L * 0.65);
         g.close(); g.fill();
+    } else if (kind === 'swap') {       // two arrows, opposite ways: change character
+        for (const d of [1, -1]) {
+            const y = cy + d * h * 0.45;
+            g.moveTo(cx - d * h * 0.9, y); g.lineTo(cx + d * h * 0.8, y); g.stroke();
+            g.moveTo(cx + d * h * 0.4, y + h * 0.4); g.lineTo(cx + d * h * 0.85, y); g.lineTo(cx + d * h * 0.4, y - h * 0.4); g.stroke();
+        }
     } else if (kind === 'map') {
         const x0 = cx - h, x1 = cx - h / 3, x2 = cx + h / 3, x3 = cx + h;
         g.moveTo(x0, cy - h * 0.72); g.lineTo(x0, cy + h * 0.72); g.lineTo(x1, cy + h); g.lineTo(x2, cy + h * 0.72); g.lineTo(x3, cy + h);
@@ -746,8 +752,15 @@ export class GalaxyShooter implements GameModule {
     }
     pause(): void { this.paused = true; this.dragging = false; this.updateMusic(); }
     resume(): void { this.paused = false; this.updateMusic(); }
+    /** "Change character" on the result screen: goes through requestRestart (so Core counts ads the same), but restart() then opens the start screen. */
+    private wantPick = false;
+    private changePick(): void { this.wantPick = true; this.ctx.requestRestart(); }
     /** "Play again" (pause menu or result screen): a new round with the picked ship. */
-    restart(): void { this.paused = false; this.loadShip(); this.setBackground(this.randomBg(true), true); this.startRound(); }
+    restart(): void {
+        this.paused = false;
+        if (this.wantPick) { this.wantPick = false; this.clearWorld(); this.loadShip(); this.setBackground(this.randomBg(true), true); this.showMenu(); return; }
+        this.loadShip(); this.setBackground(this.randomBg(true), true); this.startRound();
+    }
     onAudioChanged(a: AudioState): void {
         this.sfxOn = a.sfx;
         if (!a.sfx) this.audio.stop();
@@ -2220,8 +2233,13 @@ export class GalaxyShooter implements GameModule {
         // buttons
         const b1 = this.bottom + 150 * U;
         if (o.trial) this.button(n, this.ctx.t('trialAgain'), 0, b1, 310 * U, 58 * U, 'primary', () => this.ctx.requestTrialAgain(), 'ad', 19);
-        else this.button(n, this.ctx.t('again'), 0, b1, 280 * U, 58 * U, 'primary', () => this.ctx.requestRestart(), 'retry');
-        this.button(n, this.ctx.t('toMap'), 0, b1 - 74 * U, 280 * U, 58 * U, 'white', () => this.ctx.requestExit(), 'map');
+        else this.button(n, this.ctx.t('again'), 0, b1, 310 * U, 58 * U, 'primary', () => this.ctx.requestRestart(), 'retry');
+        if (o.trial) this.button(n, this.ctx.t('toMap'), 0, b1 - 74 * U, 280 * U, 58 * U, 'white', () => this.ctx.requestExit(), 'map');
+        else {          // two half-width buttons: change character / back to map
+            const hw = 150 * U;
+            this.button(n, this.ctx.t('changePick'), -(hw / 2 + 5 * U), b1 - 74 * U, hw, 58 * U, 'white', () => this.changePick(), 'swap', 14);
+            this.button(n, this.ctx.t('toMap'), hw / 2 + 5 * U, b1 - 74 * U, hw, 58 * U, 'white', () => this.ctx.requestExit(), 'map', 14);
+        }
     }
 
     /** Design button: 16 U radius, 3 U dark outline, 6 U dark bottom edge. primary = yellow, white, ghost = see-through. */

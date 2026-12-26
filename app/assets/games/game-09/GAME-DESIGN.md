@@ -10,7 +10,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-09` |
-| Vị trí trên bản đồ | Game 9 (sau Lăn Bi) **[Đề xuất]** |
+| Vị trí trên bản đồ | **Thứ 17 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-09`) |
 | Tên game (VI / EN) | **Né Gai** / **Spike Dodge** — tên tạm **[Đề xuất, ND đồng ý 2026-11-24]** |
 | Trạng thái | **Bước 1 đã code 2026-11-24** (`scripts/NeGai.ts`, bundle `game-09`) |
 
@@ -99,7 +99,7 @@ Bóng cũ nảy mãi, không tự biến mất **[Đề xuất]**. (Mốc mở k
 - Kết quả (bố cục chung): nhân vật choáng + bóng gai, HẾT VÁN, điểm, Kỷ lục mới!, "Sống N giây · M sao (+2M)", kỷ lục, tiến độ mở khóa, hạng tạm thời, **Chơi lại** (mũi tên vòng) + **Về bản đồ** (bản đồ gấp); ván chơi thử: **Xem QC chơi thử thêm 1 ván** (màn hình + nút play).
 
 ## I. Gắn với Core
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **100 điểm Lăn Bi**; đạt **80 điểm** ở game này → mở game 10 (Bắn Thiên Hà).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **50 điểm Tăng Mê Cung**; đạt **40 điểm** ở game này → mở Đẩy Thùng.
 
 39. Gửi kèm điểm: thời gian chơi, số lần chạm (`actions`), `extra`: số giây sống, số sao, số lần nhảy, số vật nhiều nhất cùng lúc. Điểm hợp lý: ≤ 1 điểm/giây + 2 × số sao (sao ~ 1 mỗi 3 giây).
 40. Lưu trên máy: `tutorialSeen`.

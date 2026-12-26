@@ -12,7 +12,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-14` |
-| Vị trí | game thứ 14 (sau Đu Dây) |
+| Vị trí | **Thứ 20 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-14`) |
 | Tên VI | **Môtô** (người dùng đổi 2026-11-29; trước là Leo Núi) |
 | Tên EN | **Moto** (Claude đặt theo tên VI) |
 | Trạng thái | Bước 1 đã code 2026-11-28 — chờ chơi thử |
@@ -97,14 +97,14 @@ Bắt đầu (LEO / NÚI, PEAK RIDER, Kỷ lục, Chơi, Cách chơi) → Cách 
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **25 điểm Đu Dây**; đạt **100 điểm** ở game này → mở game 15 (Rượt Đuổi) (người dùng 2026-12-24, trước 40 và 150).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **40 điểm Bóng Màu**; game cuối phố, không có game kế.
 39. Gửi kèm: thời gian chơi, số lần chạm, `meters`, `perfects`, `jumps`, `flips`, `cleared`, `startMeters`. Điểm hợp lý ≲ 0,5 + 2 × số lần bay mỗi giây.
 40. Lưu: `tutorialSeen`, `rounds`.
 - **Chế độ nhà phát triển** (`ctx.info.devMode`) và `?lnGod=1`: ngã thì xe dựng lại chạy tiếp.
 
 ## Lệnh thử (Preview)
 
-`?play=14` · `?lnStart=M` (bắt đầu ở M mét) · `?lnBike=cao|phuot|codien|tho|dien` · `?lnBg=deo|lua|che|thong` · `?lnWeather=sun|rain|snow` · `?lnGod=1` · `?lnSpeed=x` · `?lnK=` · `?lnD=`.
+`?play=20` · `?lnStart=M` (bắt đầu ở M mét) · `?lnBike=cao|phuot|codien|tho|dien` · `?lnBg=deo|lua|che|thong` · `?lnWeather=sun|rain|snow` · `?lnGod=1` · `?lnSpeed=x` · `?lnK=` · `?lnD=`.
 
 ## J. Để sau
 

@@ -9,6 +9,8 @@ export const W = 390;
 export const BODY = 34, HEAD = 14, NECK = 12;            // body width, head radius, head centre above the body
 /** Size of everybody on the stairs: 15 % smaller than on the canvas (user 2026-12-26: too easy to hit). */
 export const SIZE = 0.85, SIZE_SMALL = 0.72 * SIZE, SIZE_BOSS = 1;
+/** A boss shrinks once, after the first hit: 20 % smaller (user 2026-12-26). */
+export const BOSS_SHRINK = 0.8;
 export const MIN = -20 * Math.PI / 180, MAX = 65 * Math.PI / 180;   // sweep of the aiming ray
 /** Seconds of "drift": the ray is moving up, so the shot leaves a little higher than the ray points (user 2026-12-26). */
 export const DRIFT = 0.055;

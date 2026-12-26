@@ -11,7 +11,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-08` |
-| Vị trí trên bản đồ | Game 8 **[ND 2026-11-24]** (game 7 là Trượt Tranh) |
+| Vị trí trên bản đồ | **Thứ 12 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-08`) |
 | Tên game (VI / EN) | **Lăn Bi** / **Tilt Maze** — tên tạm **[ND 2026-11-24]** |
 | Trạng thái | Thiết kế, bảng độ khó, luật 2 bi **đã duyệt 2026-11-24**. **Bước 1 đã code 2026-11-24** (`scripts/TiltMaze.ts`, bundle `game-08`): cấp độ 1 (1 bi, bậc 1–8), sao + sao thưởng, lỗ đích rơi xuống màn sau, đồng hồ để bàn, màn bắt đầu / cách chơi / lấy mốc phẳng / kết quả. Âm thanh thêm cùng ngày. **Bước 2 đã code 2026-12-04: cấp độ 2 (2 bi, 2 lỗ đích, từ màn 17)**, xem mục cuối |
 
@@ -114,7 +114,7 @@ Màn bắt đầu → (Cách chơi lần đầu) → Lấy mốc phẳng 3-2-1 �
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **60 điểm Trượt Tranh**; đạt **100 điểm** ở game này → mở game 9 (Né Gai).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **45 điểm Dò Mìn**; đạt **60 điểm** ở game này → mở Đấu Trường.
 39. Gửi kèm điểm: thời gian chơi, số màn qua, số sao bạc/vàng, cấp độ cao nhất, số lần chạm tường.
 40. Lưu trên máy: `tutorialSeen`.
 41. Có thể cần: đọc gia tốc kế (Cocos `input.setAccelerometerEnabled` — game tự làm được), rung máy (lệnh GameHost mới — hỏi trước).
@@ -132,7 +132,7 @@ Màn bắt đầu → (Cách chơi lần đầu) → Lấy mốc phẳng 3-2-1 �
 - **Dự phòng** (Preview trên Mac / không có cảm biến): phím mũi tên hoặc WASD; kéo trên màn hình = cần điều khiển ảo (kéo càng xa càng nghiêng mạnh).
 - ~~Sau màn 16: tạm lặp bậc 8 (1 bi)~~ → cấp độ 2 đã code ở bước 2 (2026-12-04), xem bên dưới.
 - Gửi kèm điểm: thời gian chơi, số lần chạm/phím, số màn qua, màn cuối, số sao bạc/vàng/thưởng, số lần đụng tường mạnh, có dùng cảm biến không.
-- **Lệnh thử trên Preview**: `?lbLevel=N` (bắt đầu từ màn N), `?lbTime=S` (mỗi màn S giây), `?lbSens=1.5` (độ nhạy nghiêng), `?lbFlip=1` (đảo chiều nếu bi lăn ngược trên máy nào đó). Thử trên điện thoại: `bash tools/https-preview.sh` rồi mở `https://….trycloudflare.com/?play=8`.
+- **Lệnh thử trên Preview**: `?lbLevel=N` (bắt đầu từ màn N), `?lbTime=S` (mỗi màn S giây), `?lbSens=1.5` (độ nhạy nghiêng), `?lbFlip=1` (đảo chiều nếu bi lăn ngược trên máy nào đó). Thử trên điện thoại: `bash tools/https-preview.sh` rồi mở `https://….trycloudflare.com/?play=12`.
 - Icon / ảnh bìa: `resources/catalog/game-08/`, nguồn `art-src/game-08/gen.py`.
 
 ## Bước tiếp theo (đề xuất)

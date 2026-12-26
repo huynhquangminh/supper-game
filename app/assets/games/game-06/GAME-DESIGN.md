@@ -10,7 +10,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-06` |
-| Vị trí trên bản đồ | Game 6 **[ND]** |
+| Vị trí trên bản đồ | **Thứ 19 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-06`) |
 | Tên game (VI / EN) | **Ball Color** / **Ball Color** **[ND 2026-11-23]** (tên tạm trước đó: "Vòng Màu") |
 | Trạng thái | **Bước 1 đã code 2026-11-23** (`scripts/BallColor.ts`, bundle `game-06`); **bảng độ khó đã code 2026-11-24** (mục D). Icon / ảnh bìa là **bản tạm** (người dùng thảo luận sau) |
 
@@ -102,7 +102,7 @@ Màn bắt đầu → (Cách chơi lần đầu) → Chơi → bóng nổ (~0,8 
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **75 điểm Xe Đôi**; đạt **40 điểm** ở game này → mở game 7 (Trượt Tranh).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **50 điểm Đẩy Thùng**; đạt **40 điểm** ở game này → mở Môtô.
 39. Gửi kèm điểm: thời gian chơi, số lần chạm tay (`actions`), số chướng ngại, tốc độ.
 40. Lưu trên máy: `tutorialSeen`.
 

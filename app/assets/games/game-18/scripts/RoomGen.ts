@@ -29,14 +29,14 @@ export interface RoomSpec {
 
 export type Rng = () => number;
 
-/** Level = the rooms get wider (user 2026-12-24). Size and seconds per level; +4 s each level (user 2026-12-24: harder rooms must not get less time). */
+/** Level = the rooms get wider (user 2026-12-24). Size and seconds per level; +4 s each level (user 2026-12-24: harder rooms must not get less time); then rooms 1-4 -4 s, the others -3 s (user 2026-12-26). */
 const LEVELS: { from: number; W: number; H: number; sec: number }[] = [
-    { from: 0, W: 5, H: 7, sec: 22 },
-    { from: 2, W: 6, H: 7, sec: 26 },
-    { from: 4, W: 6, H: 8, sec: 30 },
-    { from: 6, W: 7, H: 8, sec: 34 },
-    { from: 9, W: 7, H: 9, sec: 38 },
-    { from: 10, W: 7, H: 9, sec: 42 },     // + key
+    { from: 0, W: 5, H: 7, sec: 18 },
+    { from: 2, W: 6, H: 7, sec: 22 },
+    { from: 4, W: 6, H: 8, sec: 27 },
+    { from: 6, W: 7, H: 8, sec: 31 },
+    { from: 9, W: 7, H: 9, sec: 35 },
+    { from: 10, W: 7, H: 9, sec: 39 },     // + key
 ];
 function level(k: number): { W: number; H: number; sec: number } {
     let l = LEVELS[0];

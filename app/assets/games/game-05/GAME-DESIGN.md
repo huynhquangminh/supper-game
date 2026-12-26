@@ -11,7 +11,7 @@
 | Mục | Trả lời |
 |---|---|
 | ⭐ Mã game | `game-05` |
-| ⭐ Vị trí trên bản đồ | Game 5 (sau Tí Rơi Tháp) **[ND]** |
+| ⭐ Vị trí trên bản đồ | **Thứ 8 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-05`) |
 | ⭐ Tên game — Tiếng Việt | **Xe Đôi** (người dùng chốt 2026-12-04, thay tên tạm 2Car) **[ND]** · ~~2Car (tạm)~~ · gợi ý tên riêng: "Song Xa", "Hai Làn Đêm" **[Đề xuất]** |
 | ⭐ Tên game — English | **Xe Đôi** (giữ tiếng Việt như Lái Xee, đổi được sau) · ~~2Car (tạm)~~ · gợi ý: "Twin Lanes", "Split Drive" **[Đề xuất]** |
 | Trạng thái | **Bước 1 đã code 2026-11-22** (`scripts/TwoCar.ts`, bundle `game-05`): đủ lối chơi cấp độ 1 + 2, mọi vật cản, xi nhan, đoạn xe ngược chiều, vạch qua đường, ngôi sao, màn bắt đầu / cách chơi / đâm xe / kết quả, âm thanh (`art-src/game-05/sfx.py`). Chờ người dùng chơi thử trên Preview |
@@ -187,7 +187,7 @@ Từ dưới lên:
 
 ## I. Gắn với MixMapG
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **90 điểm Tí Rơi Tháp**; đạt **75 điểm** ở game này → mở game 6 (Ball Color).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **150 điểm Phi Thuyền**; đạt **60 điểm** ở game này → mở Tí Rơi Tháp.
 39. **Chống gian lận** → `durationMs`, số lần chạm trái/phải, số vật đã vượt. Điểm tối đa hợp lý ~2,5 điểm/giây ở tốc độ trần.
 40. **Lưu trên máy** → đã xem hướng dẫn.
 41. **Lệnh GameHost mới** → Không cần.
@@ -205,7 +205,7 @@ Từ dưới lên:
 
 ## Ghi chú khi code (bước 1, 2026-11-22)
 
-- Lệnh thử trên Preview: `?play=5` (vào thẳng game), `?ccSpeed=2` (cố định giây/màn hình), `?ccStart=150` (bắt đầu ở 150 điểm = cấp độ 2). Trên máy tính: phím **A / ←** = xe trái, **D / →** = xe phải.
+- Lệnh thử trên Preview: `?play=8` (vào thẳng game), `?ccSpeed=2` (cố định giây/màn hình), `?ccStart=150` (bắt đầu ở 150 điểm = cấp độ 2). Trên máy tính: phím **A / ←** = xe trái, **D / →** = xe phải.
 - Màn kết quả: Core chỉ đưa câu tiến độ mở khóa (`progressText`), không đưa số mốc, nên **chưa vẽ thanh tiến độ** như canvas (chỉ hiện chữ). Muốn có thanh thì cần thêm số liệu vào `RoundOutcome` (phải hỏi trước khi đổi GameHost).
 - Xe cùng chiều chạy chậm hơn đường (xe con/taxi 0,8; xe tải 0,75; xe khách 0,72; xe máy 0,88); xe ngược chiều 1,5. Vật đến sau mà đuổi kịp vật trước cùng làn thì chạy chậm lại theo vật trước (không chồng lên nhau).
 

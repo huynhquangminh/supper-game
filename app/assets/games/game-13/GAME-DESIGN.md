@@ -10,7 +10,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-13` (bundle `game-13`, namespace dịch `game-13`) |
-| Vị trí | Game 13 |
+| Vị trí | **Thứ 2 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-13`) |
 | Tên VI | **Đu Dây** **[ND 2026-11-28]** |
 | Tên EN | Rope Swing **[Đề xuất, tạm]** |
 | Trạng thái | Bước 1 đã code 2026-11-28 |
@@ -138,7 +138,7 @@
 
 ## I. Gắn với Core
 
-- **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **150 điểm Làm Toán**; đạt **25 điểm** ở game này → mở game 14 (Môtô) (người dùng 2026-12-24, trước 40).
+- **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **25 điểm Chim Đập Tường**; đạt **12 điểm** ở game này → mở Rượt Đuổi.
 - Tôn trọng `ctx.info.devMode` (không thua).
 - Lệnh thử trên Preview: `?ddStart=N` (bắt đầu như đã đáp N mái), `?ddChar=boy|girl|news|cat`, `?ddBg=1..6`, `?ddGod=1`, `?ddGrow=` (U/s), `?ddWind=` (U/s², ép gió mọi mái).
 

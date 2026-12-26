@@ -1,11 +1,11 @@
-import { Node, Graphics } from 'cc';
+import { Node, Graphics, sys } from 'cc';
 import { CoreColors } from '../theme/CoreTheme';
 import { MOCK, uiNode, panel, label, button, modalLayer, modalCard, closeButton, toggleSwitch, pressable, toast, iconGraphics, col } from '../ui/UiKit';
 import { drawMusic, drawVolume, drawShield, drawTrash, drawGift, drawUser, drawVideo, drawGear, drawClock } from '../ui/Icons';
 import { i18n, Lang } from '../services/I18nService';
 import { settings } from '../services/SettingsService';
 import { player } from '../services/PlayerService';
-import { APP_VERSION, APP_BUILD, DEV_TOOLS_ENABLED } from '../config/AppConfig';
+import { APP_VERSION, APP_BUILD, DEV_TOOLS_ENABLED, PRIVACY_POLICY_URL } from '../config/AppConfig';
 import { showDeleteAccountModal } from './AccountModals';
 import { ads, NO_ADS_ENABLED } from '../services/AdsService';
 
@@ -23,7 +23,7 @@ const NO_ADS_SHIFT = 140 - NO_ADS_H;
  * No server (user 2026-12-05): no "save progress" (account linking) row; "Delete data" wipes this device.
  * Ad-free card: watch 1 rewarded ad -> 20 minutes without interstitials (AdsService); shows the minutes left.
  * Hidden for now (NO_ADS_ENABLED = false, user 2026-12-15): the rows below move up by NO_ADS_H.
- * Still "coming later": privacy policy link.
+ * Privacy policy row (2026-12-26): opens the landing page's /privacy/ in the browser, in the app's language.
  * "Ad privacy options" row (2026-12-06): only for players Google marks as EEA/UK (UMP privacyOptionsRequirementStatus = required);
  * reopens Google's consent form. Preview: ?ads=privacy shows the row.
  * Test builds only (DEV_TOOLS_ENABLED): "Developer mode" switch row at the bottom (every game open; games still lose, 2026-12-15).
@@ -35,7 +35,6 @@ export function showSettingsModal(parent: Node, screenBottomY: number, openProfi
     const h = (560 - NO_ADS_SHIFT + devRow + privRow) * M;
     const face = modalCard(layer, CARD_W, h);
     closeButton(face, CARD_W, h, () => layer.destroy());
-    const soon = () => toast(parent, i18n.t('common.soon'), screenBottomY);
 
     label(face, i18n.t('settings.title'), { size: 26 * M, align: 'left', width: INNER_W - 60 * M }).node.setPosition(-30 * M, at(h, 40));
 
@@ -132,7 +131,7 @@ export function showSettingsModal(parent: Node, screenBottomY: number, openProfi
     };
     row(376, CoreColors.pink, drawUser, i18n.t('settings.profile'), CoreColors.ink,
         i18n.t('settings.profileSub', { name: player.displayName() }), () => { layer.destroy(); openProfile(); });
-    row(432, CoreColors.white, drawShield, i18n.t('settings.privacy'), CoreColors.ink, null, soon);
+    row(432, CoreColors.white, drawShield, i18n.t('settings.privacy'), CoreColors.ink, null, () => sys.openURL(`${PRIVACY_POLICY_URL}?lang=${i18n.lang}`));
     if (privRow) {
         row(488, CoreColors.blue, drawShield, i18n.t('settings.adPrivacy'), CoreColors.ink, i18n.t('settings.adPrivacySub'), () => {
             ads.showPrivacyOptions((ok) => { if (!ok) toast(parent, i18n.t('toast.privacyFail'), screenBottomY); });

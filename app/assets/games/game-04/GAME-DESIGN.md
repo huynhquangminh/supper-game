@@ -11,7 +11,7 @@
 | Mục | Trả lời |
 |---|---|
 | ⭐ Mã game | `game-04` |
-| ⭐ Vị trí trên bản đồ | Game 4 (sau Ball Jump) **[ND 2026-11-22]** |
+| ⭐ Vị trí trên bản đồ | **Thứ 9 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-04`) |
 | ⭐ Tên game — Tiếng Việt | Tí Rơi Tháp **[ND]** |
 | ⭐ Tên game — English | Tower Drop **[ND]** |
 | Tên tạm hay chính thức? | ? |
@@ -153,7 +153,7 @@
 
 ## I. Gắn với MixMapG
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **40 điểm Ball Jump**; đạt **90 điểm** ở game này → mở game 5 (Xe Đôi).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **60 điểm Xe Đôi**; đạt **70 điểm** ở game này → mở Bóng Đổi Màu.
 39. **Chống gian lận** → `durationMs`, số thanh đã vượt, số xu/ngọc nhặt, số mạng mất. Điểm tối đa hợp lý ~1,5 điểm/giây ở tốc độ trần. **[Đề xuất]**
 40. **Lưu trên máy** → đã xem hướng dẫn chưa.
 41. **Lệnh GameHost mới** → Không cần cho MVP.

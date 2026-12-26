@@ -10,7 +10,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-02` |
-| Vị trí trên bản đồ | **Game 2** [Chốt] |
+| Vị trí trên bản đồ | **Thứ 4 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-02`) |
 | Tên — Tiếng Việt | **ColorFind** [Chốt] |
 | Tên — English | **ColorFind** [Chốt] |
 | Tên tạm hay chính thức? | Chính thức (theo người dùng) |
@@ -157,7 +157,7 @@ Nhạc cụ Nhật: koto, shamisen, chuông gió fūrin, mõ gỗ, trống taiko
 
 ## I. Gắn với MixMapG
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **30 điểm Bird Jump**; đạt **40 điểm** ở game này → mở game 3 (Ball Jump).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **70 điểm Rượt Đuổi**; đạt **30 điểm** ở game này → mở Xạ Thủ.
 39. **Dữ liệu chống gian lận**: `durationMs`, số vòng qua, cấp cao nhất, thời gian từng vòng. Server kiểm: tổng điểm ≤ Σ(cấp + thời gian vòng) theo số vòng đã qua; mỗi vòng ≥ ~0,25s.
 40. **Lưu trên máy** (`ctx.storage`): đã xem hướng dẫn chế độ 1, chế độ 2.
 41. **Lệnh GameHost mới**: rung máy (để sau, cần duyệt).

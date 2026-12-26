@@ -41,7 +41,7 @@ const { ccclass } = _decorator;
 const NS = 'game-09';
 
 // ---------------------------------------------------------------- button icons (own copy in this game)
-type BtnIcon = 'play' | 'retry' | 'map' | 'ad' | 'help';
+type BtnIcon = 'play' | 'retry' | 'map' | 'ad' | 'help' | 'swap';
 function drawBtnIcon(g: Graphics, kind: BtnIcon, cx: number, cy: number, s: number, c: Color): void {
     const h = s / 2;
     g.lineWidth = Math.max(2, s * 0.13);
@@ -65,6 +65,12 @@ function drawBtnIcon(g: Graphics, kind: BtnIcon, cx: number, cy: number, s: numb
         g.lineTo(ex - tx * L * 0.4 + nx * L * 0.65, ey - ty * L * 0.4 + ny * L * 0.65);
         g.lineTo(ex - tx * L * 0.4 - nx * L * 0.65, ey - ty * L * 0.4 - ny * L * 0.65);
         g.close(); g.fill();
+    } else if (kind === 'swap') {       // two arrows, opposite ways: change character
+        for (const d of [1, -1]) {
+            const y = cy + d * h * 0.45;
+            g.moveTo(cx - d * h * 0.9, y); g.lineTo(cx + d * h * 0.8, y); g.stroke();
+            g.moveTo(cx + d * h * 0.4, y + h * 0.4); g.lineTo(cx + d * h * 0.85, y); g.lineTo(cx + d * h * 0.4, y - h * 0.4); g.stroke();
+        }
     } else if (kind === 'map') {
         const x0 = cx - h, x1 = cx - h / 3, x2 = cx + h / 3, x3 = cx + h;
         g.moveTo(x0, cy - h * 0.72); g.lineTo(x0, cy + h * 0.72); g.lineTo(x1, cy + h); g.lineTo(x2, cy + h * 0.72); g.lineTo(x3, cy + h);
@@ -160,7 +166,7 @@ const STRINGS = {
         tut6: 'Chạm bóng hoặc bóng gai là thua',
         skip: 'Chạm ra ngoài để bỏ qua', scoreCap: 'ĐIỂM',
         gameOver: 'HẾT VÁN', newBest: 'KỶ LỤC MỚI!', stats: 'Sống {sec} giây · {stars} sao (+{bonus})',
-        again: 'CHƠI LẠI', toMap: 'Về bản đồ', trialAgain: 'Xem QC chơi thử thêm 1 ván', trialNote: 'Ván chơi thử – không tính hạng',
+        changePick: 'Đổi nhân vật', again: 'CHƠI LẠI', toMap: 'Về bản đồ', trialAgain: 'Xem QC chơi thử thêm 1 ván', trialNote: 'Ván chơi thử – không tính hạng',
         unlocked: 'Đã mở khóa {game}!', rank: 'Hạng tạm thời: #{rank}', watchAd: 'Xem QC',
     },
     en: {
@@ -173,7 +179,7 @@ const STRINGS = {
         tut6: 'Touch a ball or a spike ball and you are out',
         skip: 'Tap outside to skip', scoreCap: 'SCORE',
         gameOver: 'GAME OVER', newBest: 'NEW BEST!', stats: 'Survived {sec} s · {stars} stars (+{bonus})',
-        again: 'PLAY AGAIN', toMap: 'Back to map', trialAgain: 'Watch an ad to try again', trialNote: 'Trial round – not ranked',
+        changePick: 'Change hero', again: 'PLAY AGAIN', toMap: 'Back to map', trialAgain: 'Watch an ad to try again', trialNote: 'Trial round – not ranked',
         unlocked: '{game} unlocked!', rank: 'Temporary rank: #{rank}', watchAd: 'Watch ad',
     },
 };
@@ -573,7 +579,14 @@ export class NeGai implements GameModule {
     }
     pause(): void { this.paused = true; this.releaseInput(); }
     resume(): void { this.paused = false; }
-    restart(): void { this.paused = false; this.startRound(); }
+    /** "Change character" on the result screen: goes through requestRestart (so Core counts ads the same), but restart() then opens the start screen. */
+    private wantPick = false;
+    private changePick(): void { this.wantPick = true; this.ctx.requestRestart(); }
+    restart(): void {
+        this.paused = false;
+        if (this.wantPick) { this.wantPick = false; this.showMenu(); return; }
+        this.startRound();
+    }
     onAudioChanged(a: AudioState): void { this.sfxOn = a.sfx; }
     onLanguageChanged(): void {
         this.scoreCap.string = this.ctx.t('scoreCap');
@@ -1464,7 +1477,12 @@ export class NeGai implements GameModule {
         if (o.trial) this.button(n, this.ctx.t('trialAgain'), 0, y - 28 * U, iw, 56 * U, true, () => this.ctx.requestTrialAgain(), 'ad', 15);
         else this.button(n, this.ctx.t('again'), 0, y - 28 * U, iw, 56 * U, true, () => this.ctx.requestRestart(), 'retry', 20);
         y -= 56 * U + 10 * U;
-        this.button(n, this.ctx.t('toMap'), 0, y - 25 * U, iw, 50 * U, false, () => this.ctx.requestExit(), 'map', 16);
+        if (o.trial) this.button(n, this.ctx.t('toMap'), 0, y - 25 * U, iw, 50 * U, false, () => this.ctx.requestExit(), 'map', 16);
+        else {          // two half-width buttons: change character / back to map
+            const hw = (iw - 10 * U) / 2;
+            this.button(n, this.ctx.t('changePick'), -(hw / 2 + 5 * U), y - 25 * U, hw, 50 * U, false, () => this.changePick(), 'swap', 14);
+            this.button(n, this.ctx.t('toMap'), hw / 2 + 5 * U, y - 25 * U, hw, 50 * U, false, () => this.ctx.requestExit(), 'map', 14);
+        }
         y -= 50 * U + 22 * U;
 
         cardG.node.setSiblingIndex(0);

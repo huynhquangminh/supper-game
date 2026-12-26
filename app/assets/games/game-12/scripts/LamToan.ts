@@ -717,11 +717,16 @@ export class LamToan implements GameModule {
         const avail = W / 2 - 12 * U - this.CL;
         let numW = 54, opW = 40, gap = 8, font = 36;
         const resW = 66, eqW = 30;
-        const widthAt = (k: number) => (left.reduce((a, s) => a + (s.kind === 'num' ? numW : opW), 0) + resW + eqW + gap * (left.length + 1)) * k * U;
-        const k = Math.min(1, avail / widthAt(1));
+        // the result never gets narrower than 85% and its red circle sticks out by ringW, so both are counted apart (2026-12-26:
+        // before, a 2-operator question ran past the right edge and the result was cut off)
+        const RES_MIN = 0.85, ringW = 12;
+        const restW = left.reduce((a, s) => a + (s.kind === 'num' ? numW : opW), 0) + eqW + gap * (left.length + 1);
+        const room = avail / U - ringW;
+        let k = Math.min(1, room / (restW + resW));
+        if (k < RES_MIN) k = (room - resW * RES_MIN) / restW;
         numW *= k; opW *= k; gap *= k; font = Math.round(font * Math.max(0.78, k));
-        const totalW = widthAt(k);
-        let x = (this.CL + W / 2 - 12 * U) / 2 - totalW / 2;
+        const totalW = (restW * k + resW * Math.max(k, RES_MIN)) * U;
+        let x = Math.min((this.CL + W / 2 - 12 * U) / 2 - totalW / 2, W / 2 - (12 + ringW) * U - totalW);
         const ey = this.top - 190 * U;
         const line = makeNode('eq', st, W, 70 * U);
         line.setPosition(0, ey);
@@ -749,7 +754,7 @@ export class LamToan implements GameModule {
         left.forEach((s, i) => addSlot(s, s.kind === 'num' ? numW : opW, i));
         makeText(line, '=', Math.round(font * U), C.text, 's').node.setPosition(x + eqW * k * U / 2, 4 * U);
         x += eqW * k * U + gap * U;
-        addSlot(res, resW * Math.max(k, 0.85), left.length);
+        addSlot(res, resW * Math.max(k, RES_MIN), left.length);
         makeText(st, this.ctx.t(q.mode === 'A' ? 'hintA' : 'hintB'), Math.round(18 * U), C.muted, 'h', avail)
             .node.setPosition((this.CL + W / 2 - 12 * U) / 2, ey - 66 * U);
 
@@ -902,9 +907,10 @@ export class LamToan implements GameModule {
         const line = this.slots[0].node.parent!;
         const lg = makeNode('ok', line, 10, 10).addComponent(Graphics);
         const last = this.slots[this.slots.length - 1];
-        const cx = last.node.position.x + last.w / 2 + 22 * U;
+        let cx = last.node.position.x + last.w / 2 + 22 * U, cy = 0;
+        if (cx + 14 * U > this.W / 2) { cx = this.W / 2 - 20 * U; cy = 40 * U; }    // long equation: tick above the result, not off screen
         lg.strokeColor = C.green; lg.lineWidth = 4 * U; lg.lineCap = Graphics.LineCap.ROUND; lg.lineJoin = Graphics.LineJoin.ROUND;
-        lg.moveTo(cx - 12 * U, 0); lg.lineTo(cx - 4 * U, -9 * U); lg.lineTo(cx + 12 * U, 12 * U); lg.stroke();
+        lg.moveTo(cx - 12 * U, cy); lg.lineTo(cx - 4 * U, cy - 9 * U); lg.lineTo(cx + 12 * U, cy + 12 * U); lg.stroke();
         this.floatText(`+${1 + secs}`, line.position.x + this.W / 2 - 60 * U, line.position.y + 40 * U, C.green);
         if (great) {
             this.stamp(`+${BONUS}`, this.ctx.t('great'), 0, line.position.y - 60 * U, -9);

@@ -26,9 +26,11 @@ python3 store-assets/tools/make_icons.py
 ## Ảnh chụp màn hình (App Store)
 - 1–10 ảnh mỗi ngôn ngữ, PNG/JPG, **không có nền trong suốt**, dọc.
 - Ô **6.9"** nhận 1320×2868 hoặc 1290×2796. App Store tự thu nhỏ cho máy nhỏ hơn.
-- Nếu app khai báo chạy trên iPad (Cocos mặc định là iPhone + iPad) thì App Store bắt buộc thêm ảnh iPad 13" (2064×2752 hoặc 2048×2732). Muốn chỉ iPhone thì đặt Targeted Device Family = iPhone trong Xcode.
+- App chỉ chạy trên iPhone (2026-12-26) nên không cần ảnh iPad.
 
-Cách làm:
+**Chụp tự động từ Preview** (đang dùng, 2026-12-26): ảnh nằm sẵn trong `screenshots/ios-6.9/vi/` và `screenshots/ios-6.9/en/`, đánh số theo thứ tự hiện trên store. Muốn chụp lại: mở project trong Cocos rồi xem `tools/capture/README.md`.
+
+Cách làm bằng tay (chụp trên iPhone):
 1. Trên iPhone, mở từng game, chụp màn hình (nút nguồn + tăng âm lượng) lúc đang chơi đẹp mắt.
    Gợi ý thứ tự: con phố XómGem → Chim Đập Tường → Soi Màu → Bóng Đổi Màu → … → Rượt Đuổi.
 2. Chép ảnh vào `screenshots/raw/`, đặt tên theo thứ tự hiện trên store: `01-con-pho.png`, `02-bird-jump.png`…

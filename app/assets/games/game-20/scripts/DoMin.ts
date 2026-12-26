@@ -11,7 +11,7 @@ import {
 const { ccclass } = _decorator;
 
 /**
- * game-20 – Dò Mìn / Virus Sweep (see GAME-DESIGN.md next to this folder).
+ * game-20 – Dò Mìn / Bomb Sweep (see GAME-DESIGN.md next to this folder).
  *
  * Number puzzle in an old internet café (user 2026-12-26): the board is a worn keyboard, some keys hide a virus. An opened
  * key shows how many viruses are around it; clear every safe key and move on to the next machine, whose keyboard is bigger and
@@ -26,6 +26,8 @@ const { ccclass } = _decorator;
  * Drawing: one Graphics for the case and the pits, one per row for the keys (only the rows that change are redrawn), one Label
  * per key (glyph atlas) for its letter / number. `st` = the rules, `vis` = what is on screen: a big area opens as a wave.
  *
+ * On screen they are called "bom" / "bombs" (user 2026-12-26); "virus" lives on in the code only.
+ *
  * Dev (browser Preview): ?dmGod=1 (a virus only gets a flag, the clock stands still), ?dmBoard=N (start at machine N),
  * ?dmShow=1 (viruses visible), ?dmTime=N (seconds at the start), ?dmGift=1 (start with ESC and 3 F5),
  * ?dmSkin=ivory|sticker|clear|rgb, ?dmBug=virus|eye|red.
@@ -35,7 +37,7 @@ const { ccclass } = _decorator;
 const NS = 'game-20';
 
 // ---------------------------------------------------------------- button icons (own copy in this game)
-type BtnIcon = 'play' | 'retry' | 'map' | 'ad' | 'help' | 'key' | 'flag';
+type BtnIcon = 'play' | 'retry' | 'map' | 'ad' | 'help' | 'key' | 'flag' | 'swap';
 function drawBtnIcon(g: Graphics, kind: BtnIcon, cx: number, cy: number, s: number, c: Color): void {
     const h = s / 2;
     g.lineWidth = Math.max(2, s * 0.13);
@@ -59,6 +61,12 @@ function drawBtnIcon(g: Graphics, kind: BtnIcon, cx: number, cy: number, s: numb
         g.lineTo(ex - tx * L * 0.4 + nx * L * 0.65, ey - ty * L * 0.4 + ny * L * 0.65);
         g.lineTo(ex - tx * L * 0.4 - nx * L * 0.65, ey - ty * L * 0.4 - ny * L * 0.65);
         g.close(); g.fill();
+    } else if (kind === 'swap') {       // two arrows, opposite ways: change character
+        for (const d of [1, -1]) {
+            const y = cy + d * h * 0.45;
+            g.moveTo(cx - d * h * 0.9, y); g.lineTo(cx + d * h * 0.8, y); g.stroke();
+            g.moveTo(cx + d * h * 0.4, y + h * 0.4); g.lineTo(cx + d * h * 0.85, y); g.lineTo(cx + d * h * 0.4, y - h * 0.4); g.stroke();
+        }
     } else if (kind === 'map') {
         const x0 = cx - h, x1 = cx - h / 3, x2 = cx + h / 3, x3 = cx + h;
         g.moveTo(x0, cy - h * 0.72); g.lineTo(x0, cy + h * 0.72); g.lineTo(x1, cy + h); g.lineTo(x2, cy + h * 0.72); g.lineTo(x3, cy + h);
@@ -149,43 +157,45 @@ const RED = '#FF6B4A', MUTED = '#A9BDB2';
 
 const STRINGS = {
     vi: {
-        title: 'DÒ MÌN', sub: 'Quán net đầu xóm · Máy nào cũng có virus', play: 'Chơi', howTo: 'Cách chơi', best: 'Kỷ lục: {n}',
+        title: 'DÒ MÌN', play: 'Chơi', howTo: 'Cách chơi', best: 'Kỷ lục: {n}',
         skinsTitle: 'BÀN PHÍM · CHẠM ĐỂ CHỌN', watchAd: 'Xem QC',
         sIvory: 'Nhựa ngà', sSticker: 'Dán sticker', sClear: 'Trong suốt', sRgb: 'Đèn bảy màu',
-        machine: 'Máy số {n}', points: 'Điểm {n}', viruses: '{n} virus', open: 'Gõ phím', flag: 'Cắm cờ',
-        how1: 'Số trên phím = có mấy con virus ở 8 phím xung quanh. Suy luận là ra, không cần đoán mò.',
-        how2: 'Nghi phím nào có virus thì giữ tay để cắm cờ. Gõ trúng virus là thua.',
+        machine: 'Máy số {n}', points: 'Điểm {n}', viruses: '{n} bom', open: 'Gõ phím', flag: 'Cắm cờ',
+        how1: 'Số chính là số bom ở 8 phím sát bên cạnh nó.',
+        howTip: 'Quanh số 1 chỉ còn 1 phím chưa mở? Phím đó là bom. Cứ suy luận là ra, không cần đoán mò.',      // approved by the user 2026-12-26, word for word
+        how2: 'Nghi phím nào có bom thì giữ tay để cắm cờ. Gõ trúng bom là thua.',
         how3: 'Đã cắm đủ cờ quanh một số? Chạm số đó để mở hết phím còn lại. Mở liên tục có thưởng combo.',
         how4: 'Tiền giờ chạy lùi, hết giờ là tắt máy. Sạch máy hoặc mở vùng rộng được cộng giờ.',
-        how5: 'ESC đỡ 1 lần trúng virus. F5 soi an toàn vùng 3×3. Trà đá, xúc xích, nước ngọt, mì tôm cộng thêm giờ.',
+        how5: 'ESC đỡ 1 lần trúng bom. F5 soi an toàn vùng 3×3. Trà đá, xúc xích, nước ngọt, mì tôm cộng thêm giờ.',
         tapToStart: 'CHẠM ĐỂ BẮT ĐẦU',
         mStart: 'Chủ quán: Máy {n} nha con!', mFirst: 'Chủ quán: Giữ tay để cắm cờ nha!', mChord: 'Chủ quán: Đủ cờ rồi, chạm vào số đi!', mLow: 'Chủ quán: Sắp hết giờ rồi con!',
         mBig: 'Mở vùng rộng: +{n} giây', mTea: 'Trà đá mát lạnh: +{n} giây', mSausage: 'Xúc xích nóng hổi: +{n} giây', mSoda: 'Nước ngọt xì tin: +{n} giây', mNoodle: 'Bát mì tôm: +{n} giây', mEsc: 'Nhặt được ESC: đỡ 1 lần trúng', mF5: 'Nhặt được F5: soi vùng 3×3',
         mSaved: 'ESC đỡ rồi! Hú hồn.', mScan: 'Chạm vào chỗ muốn soi 3×3', mClear: 'MÁY SẠCH! +{p} điểm, +{s} giây', mNight: 'Chủ quán: Khuya rồi, chơi nốt nha!', mPause: 'Tạm dừng: che bàn phím lại',
         combo: 'COMBO ×{n}', sec: '+{n} giây',
-        lostVirus: 'DÍNH VIRUS RỒI!', lostTime: 'HẾT GIỜ, TẮT MÁY!', trialOver: 'HẾT VÁN CHƠI THỬ', rowClean: 'Số máy đã sạch', rowCombo: 'Combo dài nhất',
+        lostVirus: 'TRÚNG BOM RỒI!', lostTime: 'HẾT GIỜ, TẮT MÁY!', trialOver: 'HẾT VÁN CHƠI THỬ', rowClean: 'Số máy đã sạch', rowCombo: 'Combo dài nhất',
         newBest: 'Kỷ lục mới!', bestLine: 'Kỷ lục',
-        again: 'Chơi lại', toMap: 'Về bản đồ', trialAgain: 'Xem QC chơi thử thêm 1 ván',
+        changePick: 'Đổi bàn phím', again: 'Chơi lại', toMap: 'Về bản đồ', trialAgain: 'Xem QC chơi thử thêm 1 ván',
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', rank: 'Hạng tạm thời (3 ngày)',
     },
     en: {
-        title: 'VIRUS SWEEP', sub: 'Corner internet café · Every PC has a virus', play: 'Play', howTo: 'How to play', best: 'Best: {n}',
+        title: 'BOMB SWEEP', play: 'Play', howTo: 'How to play', best: 'Best: {n}',
         skinsTitle: 'KEYBOARDS · TAP TO PICK', watchAd: 'Watch ad',
         sIvory: 'Old ivory', sSticker: 'Stickers', sClear: 'See-through', sRgb: 'Rainbow',
-        machine: 'PC no. {n}', points: 'Score {n}', viruses: '{n} viruses', open: 'Open', flag: 'Flag',
-        how1: 'A number tells how many viruses hide in the 8 keys around it. Think it through: you never have to guess.',
-        how2: 'Think a key hides a virus? Hold it to plant a flag. Open a virus and you lose.',
+        machine: 'PC no. {n}', points: 'Score {n}', viruses: '{n} bombs', open: 'Open', flag: 'Flag',
+        how1: 'A number tells how many bombs hide in the 8 keys around it.',
+        howTip: 'Only 1 closed key left around a 1? That key is the bomb. Think it through, no guessing.',
+        how2: 'Think a key hides a bomb? Hold it to plant a flag. Open a bomb and you lose.',
         how3: 'All flags around a number are set? Tap the number to open the other keys. Keep going for a combo.',
         how4: 'Your paid time runs down and the PC shuts off at zero. A clean PC or a wide area gives time back.',
-        how5: 'ESC saves you from one virus. F5 safely scans 3×3 keys. Tea, sausage, soda and noodles give time.',
+        how5: 'ESC saves you from one bomb. F5 safely scans 3×3 keys. Tea, sausage, soda and noodles give time.',
         tapToStart: 'TAP TO START',
         mStart: 'Owner: PC {n} is yours!', mFirst: 'Owner: Hold a key to flag it!', mChord: 'Owner: Flags set? Tap the number!', mLow: 'Owner: Your time is almost up!',
         mBig: 'Wide area: +{n} seconds', mTea: 'Iced tea: +{n} seconds', mSausage: 'Hot sausage: +{n} seconds', mSoda: 'Cool soda: +{n} seconds', mNoodle: 'Instant noodles: +{n} seconds', mEsc: 'Got ESC: saves you once', mF5: 'Got F5: scans 3×3 keys',
         mSaved: 'ESC saved you! Phew.', mScan: 'Tap the 3×3 spot to scan', mClear: 'PC CLEAN! +{p} points, +{s} s', mNight: 'Owner: It is late, last games!', mPause: 'Paused: keyboard covered',
         combo: 'COMBO ×{n}', sec: '+{n} s',
-        lostVirus: 'YOU GOT A VIRUS!', lostTime: 'TIME UP, PC OFF!', trialOver: 'TRIAL OVER', rowClean: 'PCs cleaned', rowCombo: 'Longest combo',
+        lostVirus: 'YOU HIT A BOMB!', lostTime: 'TIME UP, PC OFF!', trialOver: 'TRIAL OVER', rowClean: 'PCs cleaned', rowCombo: 'Longest combo',
         newBest: 'New best!', bestLine: 'Best',
-        again: 'Play again', toMap: 'Back to map', trialAgain: 'Watch an ad to try again',
+        changePick: 'New keyboard', again: 'Play again', toMap: 'Back to map', trialAgain: 'Watch an ad to try again',
         trialNote: "Trial rounds don't count for\nranking or unlocking.", unlocked: '{game} unlocked!', rank: 'Temporary rank (3 days)',
     },
 };
@@ -333,7 +343,14 @@ export class DoMin implements GameModule {
     /** The keyboard is covered while paused: no thinking for free. */
     pause(): void { this.paused = true; this.letGo(); this.cover(true); this.updateMusic(); }
     resume(): void { this.paused = false; this.letGo(); this.cover(false); this.updateMusic(); }
-    restart(): void { this.paused = false; this.beginPlaying(); }
+    /** "Change character" on the result screen: goes through requestRestart (so Core counts ads the same), but restart() then opens the start screen. */
+    private wantPick = false;
+    private changePick(): void { this.wantPick = true; this.ctx.requestRestart(); }
+    restart(): void {
+        this.paused = false;
+        if (this.wantPick) { this.wantPick = false; this.fx.children.slice().forEach((n) => this.kill(n)); this.letGo(); this.cover(false); this.phase = 'start'; this.updateMusic(); this.showStart(); return; }
+        this.beginPlaying();
+    }
     onAudioChanged(a: AudioState): void { this.sfxOn = a.sfx; this.musicOn = a.music; this.updateMusic(); }
     onLanguageChanged(): void {
         if (this.phase === 'start') this.showStart();
@@ -1060,31 +1077,36 @@ export class DoMin implements GameModule {
     }
     private onPlay(): void { if (this.ctx.storage.get<boolean>(KEY_TUT, false)) this.beginPlaying(); else this.showTutorial(); }
 
-    /** How to play: 5 lines with a picture each; tap to start. */
+    /** How to play: 6 lines with a picture each; tap to start. */
     private showTutorial(): void {
         this.phase = 'tutorial';
         this.overlay?.destroy();
         const { U, W, H } = this, sc = Math.min(1, this.fitScale()), q = U * sc, y = (t: number) => this.top - t * q;
         const ov = makeNode('tutorial', this.ctx.root, W, H), g = ov.addComponent(Graphics);
         box(g, WALL_DAY, 0, 0, W, H, 0);
-        makeText(ov, this.ctx.t('howTo'), 46 * q, AMBER).node.setPosition(0, y(72));
-        const w = W - 24 * U, h = 540 * q, cy = y(376);
+        makeText(ov, this.ctx.t('howTo'), 44 * q, AMBER).node.setPosition(0, y(54));
+        const w = W - 24 * U, h = 606 * q, cy = y(391);
         drawCrt(g, 0, cy, w, h, U);
         const k = SKINS.ivory, c = 46 * q, x = -w / 2 + 48 * U;
-        ['how1', 'how2', 'how3', 'how4', 'how5'].forEach((key, i) => {
-            const ly = cy + h / 2 - 66 * q - i * 100 * q;
-            if (i) box(g, '#24453A', 0, ly + 50 * q, w - 56 * U, 2 * U, 0);
-            if (i === 0) { box(g, k.pit, x, ly, c, c, 6 * q); makeText(ov, '2', c * 0.92, NUM_COL[2]).node.setPosition(x, ly + 2 * q); }
-            else if (i === 1) { drawKey(g, k, x, ly, c, 1, 1, true); drawFlag(g, x, ly + 1.5 * q, c); }
-            else if (i === 2) {
+        ['how1', 'howTip', 'how2', 'how3', 'how4', 'how5'].forEach((key, i) => {
+            const ly = cy + h / 2 - 60 * q - i * 95 * q;
+            if (i) box(g, '#24453A', 0, ly + 47.5 * q, w - 56 * U, 2 * U, 0);
+            if (key === 'how1') { box(g, k.pit, x, ly, c, c, 6 * q); makeText(ov, '2', c * 0.92, NUM_COL[2]).node.setPosition(x, ly + 2 * q); }
+            else if (key === 'howTip') {      // a 1 with a single closed key next to it: the bomb
+                const m = c * 0.52;
+                for (let a = 0; a < 4; a++) box(g, a === 1 ? '#A92A1C' : k.pit, x + (a % 2 - 0.5) * m, ly + (0.5 - Math.floor(a / 2)) * m, m * 0.94, m * 0.94, 3 * q);
+                makeText(ov, '1', m, NUM_COL[1]).node.setPosition(x - m / 2, ly - m / 2 + q);
+                drawBug(g, x + m / 2, ly + m / 2, m * 1.05, 'virus');
+            } else if (key === 'how2') { drawKey(g, k, x, ly, c, 1, 1, true); drawFlag(g, x, ly + 1.5 * q, c); }
+            else if (key === 'how3') {
                 const m = c * 0.48;
                 for (let a = 0; a < 4; a++) { const kx = x + (a % 2 - 0.5) * m, ky = ly + (0.5 - Math.floor(a / 2)) * m; if (a === 0) { box(g, k.pit, kx, ky, m * 0.94, m * 0.94, 3 * q); makeText(ov, '1', m, NUM_COL[1]).node.setPosition(kx, ky + q); } else { drawKey(g, k, kx, ky, m * 0.94, 4, 1, a === 1); if (a === 1) drawFlag(g, kx, ky, m); } }
-            } else if (i === 3) makeText(ov, '0:09', 28 * q, RED).node.setPosition(x, ly);
+            } else if (key === 'how4') makeText(ov, '0:09', 28 * q, RED).node.setPosition(x, ly);
             else { drawKey(g, k, x - 9 * q, ly + 8 * q, c * 0.8, 1, 1, true); makeText(ov, 'F5', 19 * q, INK).node.setPosition(x - 9 * q, ly + 10 * q); drawFood(g, 'noodle', x + 14 * q, ly - 14 * q, 36 * q); }
             const l = makeText(ov, this.ctx.t(key), 20.5 * q, CREAM, w - 118 * U, -1);
             l.node.setPosition(36 * U, ly);
         });
-        makeText(ov, this.ctx.t('tapToStart'), 28 * q, GREEN).node.setPosition(0, y(690));
+        makeText(ov, this.ctx.t('tapToStart'), 28 * q, GREEN).node.setPosition(0, y(724));
         ov.on(Node.EventType.TOUCH_END, () => { this.ctx.storage.set(KEY_TUT, true); this.play('button'); this.beginPlaying(); });
         this.overlay = ov;
     }
@@ -1127,12 +1149,17 @@ export class DoMin implements GameModule {
         }
         if (o.trial) makeText(ov, this.ctx.t('trialNote'), 21 * U, MUTED, rw).node.setPosition(0, yy - 14 * U);
         for (const s of lines) { makeText(ov, s, 21 * U, GREEN, rw).node.setPosition(0, yy - 8 * U); yy -= 46 * U; }
-        const by = cy - ph / 2 - 58 * U, bw = 276 * U;
+        const by = cy - ph / 2 - 58 * U, bw = 310 * U;
         const first = o.trial
             ? this.button(ov, this.ctx.t('trialAgain'), W - 48 * U, 60 * U, ORANGE, () => this.ctx.requestTrialAgain(), 26, 'ad')
             : this.button(ov, this.ctx.t('again'), bw, 60 * U, ORANGE, () => this.ctx.requestRestart(), 36, 'retry');
         first.setPosition(0, by);
-        this.button(ov, this.ctx.t('toMap'), bw, 50 * U, CREAM, () => this.ctx.requestExit(), 27, 'map').setPosition(0, by - 76 * U);
+        if (o.trial) this.button(ov, this.ctx.t('toMap'), bw, 50 * U, CREAM, () => this.ctx.requestExit(), 27, 'map').setPosition(0, by - 76 * U);
+        else {          // two half-width buttons: change character / back to map
+            const hw = (bw - 10 * U) / 2;
+            this.button(ov, this.ctx.t('changePick'), hw, 50 * U, CREAM, () => this.changePick(), 21, 'swap').setPosition(-(hw / 2 + 5 * U), by - 76 * U);
+            this.button(ov, this.ctx.t('toMap'), hw, 50 * U, CREAM, () => this.ctx.requestExit(), 21, 'map').setPosition(hw / 2 + 5 * U, by - 76 * U);
+        }
         ov.setScale(0.93, 0.93, 1);
         tween(ov).to(0.16, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
         this.overlay = ov;

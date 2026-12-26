@@ -10,7 +10,7 @@
 | Mục | Trả lời |
 |---|---|
 | ⭐ Mã game | `game-03` |
-| ⭐ Vị trí trên bản đồ | Game 3 (mở khi đạt 40 điểm ColorFind) |
+| ⭐ Vị trí trên bản đồ | **Thứ 10 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-03`) |
 | ⭐ Tên game — Tiếng Việt | Ball Jump **[ND]** |
 | ⭐ Tên game — English | Ball Jump **[ND]** |
 | Tên tạm hay chính thức? | ? |
@@ -120,7 +120,7 @@
 
 ## I. Gắn với MixMapG
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **40 điểm ColorFind**; đạt **40 điểm** ở game này → mở game 4 (Tí Rơi Tháp).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **70 điểm Tí Rơi Tháp**; đạt **40 điểm** ở game này → mở Dò Mìn.
 
 ## Còn mở
 
@@ -139,7 +139,7 @@
 - Chỉnh sau lần chơi thử đầu (ND 2026-11-22): mép 2 đoạn chia 7:3; nảy mép dưới +20%; hiệu ứng vỡ mạnh hơn (18 mảnh + 14 tia trắng + vòng sóng, màn kết quả hiện sau 1,0 s); màn bắt đầu có mũi tên nhấp nháy chỉ hướng bay đầu tiên.
 - Lên bậc ở cấp độ 1 (5, 12, 19, 30, 45, 65, 90 điểm): chữ đơn giản **"Lên trình" / "Level up"** bay lên nhẹ, mờ dần rồi biến mất trong 0,5 s (ND 2026-11-22). Đạt 120 vẫn là "Cấp độ cao!".
 - Sửa sau chơi thử (ND 2026-11-22): thêm **vệt chấm trắng** phía sau bóng như bản thiết kế (10 chấm, mờ và nhỏ dần); **khung game full màn hình** (thanh màu sát mép màn hình, chỉ chừa tai thỏ / thanh home; nút tạm dừng của Core nằm đè lên góc trên trái, giống Bird Jump (ND: vị trí nút tùy từng game)); **bỏ chữ "Sai màu!"** khi thua (chỉ còn hiệu ứng vỡ + chớp đỏ + rung).
-- Lệnh thử (chỉ Preview trình duyệt): `?ballStart=N` cho mỗi ván bắt đầu từ N điểm (giữ lại trên thanh địa chỉ nên tải lại trang vẫn còn). Kết hợp với lệnh Core `?play=3` (mở khóa tới game 3 và vào thẳng game sau splash): **`http://localhost:7456/?play=3&ballStart=119`** = vào thẳng Ball Jump, chạm đúng 1 lần là sang cấp độ 2. Bản build điện thoại bỏ qua. Điểm các ván này vẫn được lưu.
+- Lệnh thử (chỉ Preview trình duyệt): `?ballStart=N` cho mỗi ván bắt đầu từ N điểm (giữ lại trên thanh địa chỉ nên tải lại trang vẫn còn). Kết hợp với lệnh Core `?play=10` (mở khóa tới game 3 và vào thẳng game sau splash): **`http://localhost:7456/?play=10&ballStart=119`** = vào thẳng Ball Jump, chạm đúng 1 lần là sang cấp độ 2. Bản build điện thoại bỏ qua. Điểm các ván này vẫn được lưu.
 - **Cấp độ 2 chia bậc (ND 2026-11-22)** — thay cho "2–3 đoạn ngẫu nhiên" và "1,6 → 1,0 s":
   | Điểm | Tường trái/phải | Tốc độ co | Thời gian co tới 60px |
   |---|---|---|---|

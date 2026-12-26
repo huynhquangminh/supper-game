@@ -4,7 +4,7 @@
 > Chi tiết từng game: `app/assets/games/game-XX/GAME-DESIGN.md` (nếu thiếu chi tiết mới, tra mục của game đó trong phần lưu trữ của `DECISIONS-LOG.md`).
 > Có quyết định mới thì ghi vào "Nhật ký" của `DECISIONS-LOG.md` rồi sửa file này cho khớp.
 
-Tài liệu khác: `CORE-FLOWS.md` (kịch bản thao tác Core) · `CORE-SCREENS.md` (màn hình Core, ⚠️ một phần đã cũ) · `GAMEHOST.md` · `GAME-DESIGN-TEMPLATE.md` · `BUILD-IOS.md` · `SETUP.md` · `RELEASE-CHECKLIST.md` · `store-assets/README.md`. `SupperGame-tong-quan.md` là ý tưởng ban đầu (Ionic, top 5 tuần), **đã lỗi thời**, chỉ để tham khảo.
+Tài liệu khác: `CORE-FLOWS.md` (kịch bản thao tác Core) · `CORE-SCREENS.md` (màn hình Core, ⚠️ một phần đã cũ) · `GAMEHOST.md` · `GAME-DESIGN-TEMPLATE.md` · `BUILD-IOS.md` · `SETUP.md` · `RELEASE-CHECKLIST.md` · `store-assets/README.md` · `store-assets/STORE-LISTING.md` (nội dung trang App Store). `SupperGame-tong-quan.md` là ý tưởng ban đầu (Ionic, top 5 tuần), **đã lỗi thời**, chỉ để tham khảo.
 
 ## 1. Quy ước làm việc (bắt buộc)
 
@@ -16,7 +16,7 @@ Tài liệu khác: `CORE-FLOWS.md` (kịch bản thao tác Core) · `CORE-SCREEN
    - Trước khi code một màn hình: mở lại canvas thiết kế, ghi ra font + độ đậm + cỡ chữ từng loại chữ, màu, bố cục.
    - Dùng đúng font đó: file font gốc (Google Fonts / google/fonts, SIL OFL) để trong `games/<id>/fonts/` + file giấy phép, nạp bằng `bundle.load(..., TTFFont)`, đủ các độ đậm. **Cấm thay bằng font hệ thống** (chỉ là dự phòng lúc chưa nạp xong).
    - Font thiết kế **không có dấu tiếng Việt**: báo người dùng và **sửa bản thiết kế trước**, không tự đổi font trong code.
-   - **Mọi nút hành động có icon**: Chơi = tam giác, Chơi lại = mũi tên vòng, Về bản đồ = bản đồ gấp, Xem QC chơi thử = màn hình + nút play, Cách chơi = dấu hỏi. Mỗi game có bản sao `drawBtnIcon` / `addBtnIcon` riêng.
+   - **Mọi nút hành động có icon**: Chơi = tam giác, Chơi lại = mũi tên vòng, Về bản đồ = bản đồ gấp, Đổi nhân vật = hai mũi tên ngược chiều (`swap`), Xem QC chơi thử = màn hình + nút play, Cách chơi = dấu hỏi. Mỗi game có bản sao `drawBtnIcon` / `addBtnIcon` riêng.
    - Ghi font đã chốt vào `GAME-DESIGN.md` (câu 12) và comment đầu file code; trước khi báo xong, so ảnh chụp Preview với canvas.
 6. **Game mới bắt buộc**: `icon.png` + `cover.png` (nguồn + `art-src/<game-id>/gen.py`), khai báo `icon`, `cover`, `color` thật trong `GameCatalog.ts`, không `placeholder`; (Core luôn đưa `ctx.info.devMode = false`: chế độ nhà phát triển không làm game "không thua"); có hàng nhân vật mở bằng QC có thưởng (mục 6).
 7. **Không dùng nhân vật / hình / âm thanh / tên có bản quyền**: không Mario/Nintendo (game 4), không Flappy Bird (game 1), không hình/âm thanh game "2 Cars" (game 5), không Pikachu, Doraemon, Naruto, Tom & Jerry, Sonic, không bìa sách giáo khoa thật, không nhãn hiệu Cô Gái Hà Lan (game 7). Chỉ giữ lối chơi, hình tự vẽ.
@@ -30,7 +30,8 @@ Tài liệu khác: `CORE-FLOWS.md` (kịch bản thao tác Core) · `CORE-SCREEN
 - **Màn hình dọc** cho Core và cả 15 game hiện có (catalog vẫn cho phép game chọn ngang).
 - **Chỉ chạy trên máy, không server / backend** (định hướng 2026-12-05): không tài khoản, không đồng bộ, không bảng xếp hạng chung. Mọi dữ liệu lưu trên máy; game đã mở chơi được offline.
 - Người chơi: lần đầu hỏi **tên hiển thị** + **giới tính (không bắt buộc)**, lọc từ xấu, gắn mã 4 số (vd `Minh#4821`, tạo trên máy). Nhân vật trên con phố bốc ngẫu nhiên kiểu A (Bé Tròn) hoặc C (Phố Teen) một lần (`player.figure`); nữ → bản nữ, còn lại → bản nam.
-- Cài đặt có **"Xóa dữ liệu"** (xóa sạch dữ liệu trên máy); không có "Lưu tiến trình". Trang cúp trên header = **"Kỷ lục của bạn"** (kỷ lục từng game + "Đã mở n/15 game").
+- **Landing page** (2026-12-26): `https://xom-game.minhhuynh.workers.dev/` (+ `/privacy/`, `/support/`, `/app-ads.txt`), trang tĩnh VI/EN trên Cloudflare Workers, repo `huynhquangminh/xom-game` (nhánh `main`, push là tự deploy). Dùng cho App Store Connect: Privacy Policy URL, Support URL, Marketing URL (AdMob đọc app-ads.txt từ Marketing URL). Thêm game mới vào app thì thêm vào trang (ảnh bìa webp + thẻ trong `index.html`). Email liên hệ `huynhtony08@gmail.com`. URL trong code: `config/AppConfig.ts`.
+- Cài đặt có **"Xóa dữ liệu"** (xóa sạch dữ liệu trên máy); không có "Lưu tiến trình". Trang cúp trên header = **"Kỷ lục của bạn"** (kỷ lục từng game + "Đã mở n/15 game"). Dòng **"Chính sách quyền riêng tư"** mở trang `/privacy/` theo ngôn ngữ app.
 - **Kiếm tiền chỉ bằng quảng cáo**, không In-App Purchase.
 - **Cập nhật chỉ qua store**, không hot update. `StoreVersionService` hỏi `itunes.apple.com/lookup?bundleId=com.minhhuynh.xomgem` lúc splash (chỉ bản iPhone, không chặn app): cùng số đầu mà store mới hơn = cập nhật tùy chọn (mỗi phiên bản hỏi 1 lần), số đầu lớn hơn = bắt buộc; nút mở App Store.
 
@@ -75,20 +76,42 @@ XómGem — 1 project Cocos Creator 3.8.8 (TypeScript), thư mục app/
 
 **Mở khóa**: `UNLOCK_PHASE = 'launch'` trong `GameCatalog.ts` — **chỉ mốc điểm** (kỷ lục ở game trước), `LEADERBOARD_ENABLED = false`. Game 1 luôn mở. Mốc hiện tại (sẽ chỉnh sau khi chơi thử):
 
-| Mở game | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Điểm ở game trước | 30 | 40 | 40 | 90 | 75 | 40 | 60 | 100 | 80 | 300 | 150 | 150 | 25 | 100 | 150 | 55 | 50 | 50 | 50 |
+| Vị trí | Game (mã) | Điểm cần đạt ở game này để mở game kế |
+|---|---|---|
+| 1 | Chim Đập Tường (`game-01`) | 25 |
+| 2 | Đu Dây (`game-13`) | 12 |
+| 3 | Rượt Đuổi (`game-15`) | 70 |
+| 4 | Soi Màu (`game-02`) | 30 |
+| 5 | Xạ Thủ (`game-19`) | 50 |
+| 6 | Ghép Tranh (`game-07`) | 60 |
+| 7 | Phi Thuyền (`game-10`) | 150 |
+| 8 | Xe Đôi (`game-05`) | 60 |
+| 9 | Tí Rơi Tháp (`game-04`) | 70 |
+| 10 | Bóng Đổi Màu (`game-03`) | 40 |
+| 11 | Dò Mìn (`game-20`) | 45 |
+| 12 | Lăn Bi (`game-08`) | 60 |
+| 13 | Đấu Trường (`game-17`) | 45 |
+| 14 | Làm Toán (`game-12`) | 90 |
+| 15 | Lái Xee (`game-11`) | 100 |
+| 16 | Tăng Mê Cung (`game-16`) | 50 |
+| 17 | Né Gai (`game-09`) | 40 |
+| 18 | Đẩy Thùng (`game-18`) | 50 |
+| 19 | Bóng Màu (`game-06`) | 40 |
+| 20 | Môtô (`game-14`) | — (game cuối) |
 
-Pha `'dev'` (10 điểm mỗi game, `DEV_UNLOCK_SCORE`) và `'top'` (luật top %, cần backend) vẫn có trong code nhưng không dùng. Trong catalog còn ghi `scoreOrTopPercent`, pha `'launch'` chỉ đọc `minScore`.
+⚠️ **Vị trí trên phố khác mã game** (người dùng xếp lại 2026-12-26): thứ tự nằm ở `order` trong `GameCatalog.ts`; id, bundle, thư mục, khóa lưu trữ giữ số cũ, không đổi. "Game N" trong tài liệu = mã `game-N`. Đổi thứ tự thì sửa cả `order`, `fromGameId`, `minScore` của game đứng sau.
+
+Pha `'dev'` (10 điểm mỗi game, `DEV_UNLOCK_SCORE`) và `'top'` (luật top %, cần backend) vẫn có trong code nhưng không dùng. Pha `'launch'` chỉ đọc `minScore`.
 
 **Quảng cáo** (`core/scripts/services/AdsService.ts`, luồng chi tiết `CORE-FLOWS.md` mục 6–9):
 - **QC xen giữa** (2026-12-15): đếm ván chơi xong (mọi game, không tính ván chơi thử), đủ **ngẫu nhiên 3–5 ván** (`ROUNDS_PER_AD_MIN/MAX`) thì hiện 1 QC khi rời màn kết quả (Chơi lại / Về bản đồ), rồi bốc số mới. Không hiện lúc vào game từ con phố, không giữa ván, không từ bảng tạm dừng; không tải được thì chơi tiếp và thử lại sau ván kế. Code: `AdsService.countRound/afterRound`, `GameFrame.leaveResult`.
 - **QC có thưởng**: chơi thử 1 ván ở 3 game khóa kế tiếp (tối đa **5 lần/game/ngày**, đếm trên máy; ván chơi thử không tính điểm, không tính mở khóa) · "chơi thử thêm 1 ván" · ~~Cài đặt: xem 1 QC → 20 phút không QC xen giữa~~ (**tạm ẩn** 2026-12-15, `NO_ADS_ENABLED = false`, code còn giữ) · mở nhân vật trong game (lệnh `requestRewardedAd`, dùng chung đơn vị "choi-thu").
-- **Nhân vật mở bằng QC**: màn bắt đầu có hàng nhân vật (vòng viền = nhân vật đang chọn, khóa = mờ + ổ khóa + "Xem QC"); **chạm nhân vật đã mở = chọn, áp dụng ngay cho ván này và giữ cho các ván sau** (người dùng 2026-12-25, không bốc ngẫu nhiên nữa); mở bằng QC xong thì chọn luôn; chưa chọn lần nào = nhân vật đầu hàng; mở sẵn 2 cái đầu; lưu trong storage của game (khóa `selected`, game 17, 18 và 19 là `heroSel`). **Đã có** ở game 1, 5, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20; **8 game còn lại chờ người dùng duyệt ảnh màn chờ**.
+- **Nhân vật mở bằng QC**: màn bắt đầu có hàng nhân vật (vòng viền = nhân vật đang chọn, khóa = mờ + ổ khóa + "Xem QC"); **chạm nhân vật đã mở = chọn, áp dụng ngay cho ván này và giữ cho các ván sau** (người dùng 2026-12-25, không bốc ngẫu nhiên nữa); mở bằng QC xong thì chọn luôn; chưa chọn lần nào = nhân vật đầu hàng; mở sẵn 2 cái đầu; lưu trong storage của game (khóa `selected`, game 17, 18 và 19 là `heroSel`). Màn kết quả có nút **"Đổi nhân vật"** cạnh "Về bản đồ" (2026-12-26; game 5, 14, 15, 16 "Đổi xe", game 10 "Đổi tàu", game 20 "Đổi bàn phím"): về màn bắt đầu của game, đi qua `requestRestart` + cờ `wantPick`, không hiện ở ván chơi thử; game 1 không cần. Game mới có hàng nhân vật phải có nút này. **Đã có** ở game 1, 5, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20; **8 game còn lại chờ người dùng duyệt ảnh màn chờ**.
 - **AdMob** (cầu nối Objective-C tự viết, không plugin): `app/native/engine/ios/admob/` (`AdMobBridge.m`: cấu hình → (khi JS gọi) UMP → ATT → khởi động AdMob → tải sẵn QC; `AdAudio.mm` tắt tiếng Cocos khi QC chạy), gọi từ `AppDelegate.mm`, khai báo trong `CMakeLists.txt`. SDK **13.13.0 framework tĩnh** đặt tay ở `app/native/engine/ios/libs/` (chỉ link, không nhúng; `-force_load`; thiếu SDK vẫn build, chỉ không có QC). JS: `services/AdMobProvider.ts` qua `jsbBridgeWrapper` (sự kiện `admob.*`).
 - Mã: `config/AdConfig.ts` — `ADS_USE_TEST_IDS = true` (mã thử Google), `REAL_UNITS` đã điền (vao-game, choi-thu, kh-qc-20p). `Info.plist`: `GADApplicationIdentifier` mã thật `ca-app-pub-7529693328536425~6013587347`, `NSUserTrackingUsageDescription`, 50 `SKAdNetworkItems`.
 - **Hỏi đồng ý quảng cáo / ATT** (chốt 2026-12-12): lần đầu, ngay sau M1 nhập tên, trước game đầu tiên: form UMP (chỉ EEA/Anh) → màn giải thích `AdConsentModal` (1 nút "Tiếp tục") → hộp ATT của iPhone → khởi động AdMob. Chỉ hỏi khi có mạng (`sys.getNetworkType()` + lỗi mạng của UMP); **không có mạng thì để dành** (khóa `ads.consentDone` chưa có) và hỏi lại khi mở app, từ game về con phố, hoặc app quay lại từ nền (`MapScreen.askAdConsent`, `AdsService.ensureConsent`). Trước khi hỏi xong không xin QC nào (QC vào game bỏ qua). Các lần mở sau: `admob.start` khởi động lặng lẽ. Sự kiện native mới: `admob.gatherConsent`, `admob.askAtt`, `admob.start`, `admob.consent`.
 - Cài đặt có **"Quyền riêng tư quảng cáo"** (chỉ hiện khi Google báo ở EEA/Anh, mở lại form UMP).
+- **Khai báo quyền riêng tư iOS** (2026-12-26): `app/native/engine/ios/PrivacyInfo.xcprivacy` (gộp 2 SDK Google + engine Cocos; nâng SDK thì gộp lại), câu ATT trong `vi.lproj` / `en.lproj/InfoPlist.strings`. App **chỉ iPhone** (`CMakeLists.txt`).
 - Trên Preview dùng QC giả lập `MockAdModal` ("QUẢNG CÁO THỬ").
 
 ## 7. Công nghệ
@@ -152,11 +175,13 @@ export class Player extends Component {
 - **Build iOS**: `bash tools/build-ios.sh` (cấu hình `tools/ios-build.json`: Personal Team `472DH7APG8`, Bundle ID tạm `com.minhhuynh.xomgem.dev`; ID chính thức `com.minhhuynh.xomgem` cho tài khoản trả phí). Icon app: `art-src/core/app_icon.py` (cổng xóm "ngày hội", không kim cương). Log trên iPhone: `xcrun devicectl device process launch --console --terminate-existing com.minhhuynh.xomgem.dev --device <id>`. iPhone thử: "Ngưng sài chùa" (iPhone 15, iOS 26.4.2). Personal Team: app hết hạn sau 7 ngày, chưa dùng TestFlight (người dùng đang kiểm tra Membership). Chi tiết: `BUILD-IOS.md`.
 - **Android hoãn**, đừng tự cài.
 - **Thử trên điện thoại qua HTTPS**: `bash tools/https-preview.sh [cổng]` (Cloudflare Quick Tunnel, mặc định 7456; cần cho cảm biến nghiêng game 8).
-- **Lệnh thử Core trên Preview**: `?reset`, `?devGame=N`, `?play=N` (mở tới N và vào thẳng game N), `?newPlayer`, `?update=optional|forced`, `?ads=fail|off|reset|privacy|consent`, `?figure=A|C|random`. Core giữ lại tham số riêng của game.
+- **Lệnh thử Core trên Preview**: `?reset`, `?devGame=N`, `?play=N` (mở tới vị trí N và vào thẳng game ở **vị trí** N trên phố, không phải mã game; `?devGame=N` cũng vậy), `?newPlayer`, `?update=optional|forced`, `?ads=fail|off|reset|privacy|consent`, `?figure=A|C|random`. Core giữ lại tham số riêng của game.
 - **Chế độ nhà phát triển**: công tắc trong Cài đặt (`settings.devMode`), bật thì mọi game mở "ảo" (game vẫn thua như thường, 2026-12-15) (`progress.isUnlocked` vs `isUnlockedReal`). Công tắc tổng `DEV_TOOLS_ENABLED` (`config/AppConfig.ts`, hiện `true`).
 - ⏰ **Mỗi lần build app**: đọc `RELEASE-CHECKLIST.md` và nhắc các mục. **Khi release ra người dùng thật**: `DEV_TOOLS_ENABLED = false`, `ADS_USE_TEST_IDS = false`, tăng `APP_VERSION` / `APP_BUILD` (hiện `0.1.0` / `1`). (`UNLOCK_PHASE` đã là `'launch'`.)
 
 ## 11. Danh sách game
+
+Cột # là **mã game**, không phải vị trí trên phố (thứ tự phố: mục 6).
 
 Tất cả: dọc, đã code, danh mục trỏ bundle thật, có icon + ảnh bìa. Tên chốt 2026-12-15 (ảnh bìa có chữ tên VI: game 1, 2, 3, 6, 7, 8, 9, 10, 12, 14). Chi tiết, độ khó, lệnh thử: GAME-DESIGN của từng game.
 
@@ -185,22 +210,22 @@ Canvas: `https://claude.ai/artifact/<mã>`. Canvas Core: trang chủ con phố `
 
 **Game 17 Đấu Trường / Arena Brawl (tên tạm): ĐANG THIẾT KẾ** (người dùng 2026-12-19): đấu trường La Mã tròn, dọc; 4 cửa luôn mở, cứ 1,5–2,5 s một kẻ địch ra cửa ngẫu nhiên, không giới hạn số địch (giới hạn ẩn ~30); kéo tay để đi + tự quay mặt, chạm để chém (trúng phía trước); 8 kẻ địch cấp 1–3 (1/2/3 nhát), chém mỗi 2–4 s không báo trước, + Cung Thủ từ 40 điểm (bắn từ rìa, có dấu "!"); vào ván có 3 địch; 100 máu 1 thanh xanh → đỏ, bị chém −15/−25/−40 theo cấp; không đồng hồ, điểm +1/+2/+3; vật phẩm: Bình Máu (khi dưới 50 máu), Vùng Khiên (sau lưng, từ 5 điểm); chữ cổ vũ; địch hóa đen tan khói. Thiết kế `app/assets/games/game-17/GAME-DESIGN.md`, canvas `8pzJRwvMRGLZKqEGPJpQ5K`. **Bước 1 đã code 2026-12-19** (`DauTruong.ts`: sân + nền La Mã, Tân Binh, kéo/quay mặt/chém, 3 địch cấp 1, máu, điểm, vật phẩm, âm thanh, hàng 4 nhân vật (2 mở bằng QC), màn bắt đầu / cách chơi / kết quả; font Be Vietnam Pro 800/600/500), đã thêm vào `GameCatalog.ts`, có icon + ảnh bìa (`art-src/game-17/gen.py`). Lệnh thử `?daGod=1`, `?daScore=N`.
 
-**Game 18 Đẩy Thùng / Crate Push (EN tạm): BƯỚC 1 ĐÃ CODE 2026-12-24** (người dùng 2026-12-24): đi lên đường hầm tối, mỗi khu là câu đố cột đá + thùng gỗ + thùng TNT (chỉ khác hình) + 1–3 bom chắn lối tới cửa; vuốt để đi, đi vào thùng / bom là đẩy 1 ô (không kéo); vào khu là dây bom cháy, hết giây mà còn trong khu là thua; **điểm mỗi khu = số thùng + số giây còn lại**; map mới mỗi ván, luôn có lối ra, khu rộng dần (5×7 → 7×9) và nhiều thùng, cột đá hơn; giây 22 → 42 (+4 mỗi cấp); từ khu 11 phải lấy chìa khóa mới mở cổng; Lùi lại 3 lần mỗi ván, hết lượt thì có "Bỏ cuộc" / tự báo "BỊ KẸT RỒI!" + đếm 3-2-1 rồi nổ; 4 nhân vật (Thợ Mỏ, Thợ Điện mở sẵn; Lính Cứu Hỏa, Gỡ Bom mở bằng QC); 3 bối cảnh đi theo nhân vật (Hầm Mỏ, Trạm Điện, Nhà Kho Cháy). `DayThung.ts` + `RoomGen.ts` (sinh khu, chạy thử được bằng Node) + `Art.ts`, font Rowdies 700 + Signika 600/500, màu `#4A5A8C`, icon + ảnh bìa + âm thanh + nhạc nền trong `art-src/game-18/`. Thiết kế `app/assets/games/game-18/GAME-DESIGN.md`, canvas `NNLGTRqiEHPJte3KQx5LRv`. Lệnh thử `?dtGod=1`, `?dtRoom=N`, `?dtLight=1`, `?dtHero=…`, `?dtBg=mine|power|depot`.
+**Game 18 Đẩy Thùng / Crate Push (EN tạm): BƯỚC 1 ĐÃ CODE 2026-12-24** (người dùng 2026-12-24): đi lên đường hầm tối, mỗi khu là câu đố cột đá + thùng gỗ + thùng TNT (chỉ khác hình) + 1–3 bom chắn lối tới cửa; vuốt để đi, đi vào thùng / bom là đẩy 1 ô (không kéo); vào khu là dây bom cháy, hết giây mà còn trong khu là thua; **điểm mỗi khu = số thùng + số giây còn lại**; map mới mỗi ván, luôn có lối ra, khu rộng dần (5×7 → 7×9) và nhiều thùng, cột đá hơn; giây 18 → 39 theo cấp; từ khu 11 phải lấy chìa khóa mới mở cổng; Lùi lại 3 lần mỗi ván, hết lượt thì có "Bỏ cuộc" / tự báo "BỊ KẸT RỒI!" + đếm 3-2-1 rồi nổ; 4 nhân vật (Thợ Mỏ, Thợ Điện mở sẵn; Lính Cứu Hỏa, Gỡ Bom mở bằng QC); 3 bối cảnh đi theo nhân vật (Hầm Mỏ, Trạm Điện, Nhà Kho Cháy). `DayThung.ts` + `RoomGen.ts` (sinh khu, chạy thử được bằng Node) + `Art.ts`, font Rowdies 700 + Signika 600/500, màu `#4A5A8C`, icon + ảnh bìa + âm thanh + nhạc nền trong `art-src/game-18/`. Thiết kế `app/assets/games/game-18/GAME-DESIGN.md`, canvas `NNLGTRqiEHPJte3KQx5LRv`. Lệnh thử `?dtGod=1`, `?dtRoom=N`, `?dtLight=1`, `?dtHero=…`, `?dtBg=mine|power|depot`.
 
-**Game 19 Xạ Thủ / Sharpshooter: BƯỚC 1 ĐÃ CODE 2026-12-26** (người dùng 2026-12-26): leo cầu thang trái phải luân phiên, mỗi tầng một kẻ địch; tia ngắm (cung chia độ + một tia mỏng ngắn, không dấu +) tự quét từ dưới lên, **chạm = bắn, hết tầm thì tự bắn**; đạn có **quán tính**, bay cao hơn tia một chút; tia nhanh thêm 5% mỗi 10 điểm, tối đa 20%; trúng thân +1, trúng đầu +2 (liên tiếp tới +5) + chữ khen; **1 mạng, trượt là bị bắn lại, hết ván**. **3 thể loại người chơi tự chọn**: Hiện đại (súng), Cổ trang (cung, nỏ), Nhật Bản (phi tiêu, kunai), mỗi thể loại có vũ khí ngẫu nhiên (người chơi giữ một món cả ván), kẻ địch, 3 trùm, bối cảnh, bộ âm thanh + nhạc nền riêng; Cổ trang và Nhật Bản mở bằng QC. Trùm sau 5–8 địch, trúng đạn thì chạy lên tầng trên cho người chơi đuổi theo; ngã ba (hai địch hai bên) sau 4–8 địch; địch có chiều cao và màu ngẫu nhiên (bộ 12 màu). 6 nhân vật (Lưỡi Trai, Nón Cối mở sẵn; Nón Lá, Thợ Săn, Ninja, Băng Đô mở bằng QC). `XaThu.ts` + `Rules.ts` (luật, chạy thử được bằng Node) + `Art.ts`, font Unbounded 800 + Plus Jakarta Sans 700/600, màu `#8A3FA0`, icon + ảnh bìa + âm thanh trong `art-src/game-19/`. Thiết kế `app/assets/games/game-19/GAME-DESIGN.md`, canvas `GgdAWsVoMsweK4bveJygLV`. Lệnh thử `?xtGod=1`, `?xtFloor=N`, `?xtScore=N`, `?xtAt=boss|duo`, `?xtGen=gun|bow|nin`, `?xtHero=…`.
+**Game 19 Xạ Thủ / Sharpshooter: BƯỚC 1 ĐÃ CODE 2026-12-26** (người dùng 2026-12-26): leo cầu thang trái phải luân phiên, mỗi tầng một kẻ địch; tia ngắm (cung chia độ + một tia mỏng ngắn, không dấu +) tự quét từ dưới lên, **chạm = bắn, hết tầm thì tự bắn**; đạn có **quán tính**, bay cao hơn tia một chút; tia nhanh thêm 5% mỗi 10 điểm, tối đa 20%; trúng thân +1, trúng đầu +2 (liên tiếp tới +5) + chữ khen; **1 mạng, trượt là bị bắn lại, hết ván**. **3 thể loại người chơi tự chọn**: Hiện đại (súng), Cổ trang (cung, nỏ), Nhật Bản (phi tiêu, kunai), mỗi thể loại có vũ khí ngẫu nhiên (người chơi giữ một món cả ván), kẻ địch, 3 trùm, bối cảnh, bộ âm thanh + nhạc nền riêng; Cổ trang và Nhật Bản mở bằng QC. Trùm sau 5–8 địch, trúng đạn thì chạy lên tầng trên cho người chơi đuổi theo (phát đầu làm trùm nhỏ đi 20%); ngã ba (hai địch hai bên) sau 4–8 địch; địch có chiều cao và màu ngẫu nhiên (bộ 12 màu). 6 nhân vật (Lưỡi Trai, Nón Cối mở sẵn; Nón Lá, Thợ Săn, Ninja, Băng Đô mở bằng QC). `XaThu.ts` + `Rules.ts` (luật, chạy thử được bằng Node) + `Art.ts`, font Unbounded 800 + Plus Jakarta Sans 700/600, màu `#8A3FA0`, icon + ảnh bìa + âm thanh trong `art-src/game-19/`. Thiết kế `app/assets/games/game-19/GAME-DESIGN.md`, canvas `GgdAWsVoMsweK4bveJygLV`. Lệnh thử `?xtGod=1`, `?xtFloor=N`, `?xtScore=N`, `?xtAt=boss|duo`, `?xtGen=gun|bow|nin`, `?xtHero=…`.
 
-**Game 20 Dò Mìn / Virus Sweep (EN tạm): BƯỚC 1 ĐÃ CODE 2026-12-26** (người dùng 2026-12-26): luật dò mìn trong quán net, bàn chơi là bàn phím cũ, "mìn" có 3 hình bom, mỗi ván bốc ngẫu nhiên một hình (hình gốc `art-src/game-20/virus.py`), điểm hiện trên màn hình CRT; sạch máy này sang máy kế có bàn phím lớn hơn và hình khác (tối đa 9 cột), chơi vô tận. Bàn nào cũng giải được bằng suy luận. Chạm = gõ, giữ 0,3 s = cắm cờ, đủ cờ thì chạm số để quét + combo; tiền giờ chạy lùi (75 s, sạch máy được cộng); phím đặc biệt ESC / F5; đồ ăn cộng giờ (trà đá 5 s, xúc xích 7 s, nước ngọt 10 s, mì tôm 15 s), mỗi màn (máy) tối đa 2 món và tổng 20 s; tạm dừng thì che bàn phím. Hàng mở bằng QC là 4 bộ bàn phím (2 mở sẵn). `DoMin.ts` + `BoardGen.ts` (sinh bàn, chạy thử được bằng Node) + `Art.ts`, font VT323, màu `#4FC47A`, icon + ảnh bìa + âm thanh + nhạc nền trong `art-src/game-20/`. Thiết kế `app/assets/games/game-20/GAME-DESIGN.md`, canvas `LuQGQrp95ecbgSN78A2RuS` (hướng B). Lệnh thử `?dmGod=1`, `?dmBoard=N`, `?dmShow=1`, `?dmTime=N`, `?dmGift=1`, `?dmSkin=…`, `?dmBug=virus|eye|red`. Không dùng tên "Minesweeper", không chép hình / âm thanh / bộ màu số của bản Windows.
+**Game 20 Dò Mìn / Bomb Sweep: BƯỚC 1 ĐÃ CODE 2026-12-26** (người dùng 2026-12-26): luật dò mìn trong quán net, bàn chơi là bàn phím cũ, "mìn" có 3 hình bom, mỗi ván bốc ngẫu nhiên một hình (hình gốc `art-src/game-20/virus.py`), điểm hiện trên màn hình CRT; sạch máy này sang máy kế có bàn phím lớn hơn và hình khác (tối đa 9 cột), chơi vô tận. Bàn nào cũng giải được bằng suy luận. Chạm = gõ, giữ 0,3 s = cắm cờ, đủ cờ thì chạm số để quét + combo; tiền giờ chạy lùi (75 s, sạch máy được cộng); phím đặc biệt ESC / F5; đồ ăn cộng giờ (trà đá 5 s, xúc xích 7 s, nước ngọt 10 s, mì tôm 15 s), mỗi màn (máy) tối đa 2 món và tổng 20 s; tạm dừng thì che bàn phím. Hàng mở bằng QC là 4 bộ bàn phím (2 mở sẵn). `DoMin.ts` + `BoardGen.ts` (sinh bàn, chạy thử được bằng Node) + `Art.ts`, font VT323, màu `#4FC47A`, icon + ảnh bìa + âm thanh + nhạc nền trong `art-src/game-20/`. Thiết kế `app/assets/games/game-20/GAME-DESIGN.md`, canvas `LuQGQrp95ecbgSN78A2RuS` (hướng B). Lệnh thử `?dmGod=1`, `?dmBoard=N`, `?dmShow=1`, `?dmTime=N`, `?dmGift=1`, `?dmSkin=…`, `?dmBug=virus|eye|red`. Không dùng tên "Minesweeper", không chép hình / âm thanh / bộ màu số của bản Windows.
 
 ## 12. Chờ người dùng quyết
 
-- Game 19 Xạ Thủ: chơi thử bước 1 rồi duyệt các dòng [Đề xuất] trong GAME-DESIGN (độ trôi của đạn, điểm, số máu trùm, màu, mốc mở khóa từ Đẩy Thùng tạm 50).
-- Game 20 Dò Mìn: chơi thử bước 1 rồi duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên EN, màu, số giây, cách tính điểm, tỉ lệ phím đặc biệt, bảng độ khó, mốc mở khóa tạm 50).
-- Game 18 Đẩy Thùng: chơi thử bước 1 rồi duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên EN, màu, số giây, độ tối, số lần lùi, mốc mở khóa từ Đấu Trường tạm 50).
+- Game 19 Xạ Thủ: chơi thử bước 1 rồi duyệt các dòng [Đề xuất] trong GAME-DESIGN (độ trôi của đạn, điểm, số máu trùm, màu).
+- Game 20 Dò Mìn: chơi thử bước 1 rồi duyệt các dòng [Đề xuất] trong GAME-DESIGN (màu, số giây, cách tính điểm, tỉ lệ phím đặc biệt, bảng độ khó).
+- Game 18 Đẩy Thùng: chơi thử bước 1 rồi duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên EN, màu, số giây, độ tối, số lần lùi).
 - Game 17 Đấu Trường: duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên, màu, font, số liệu bảng độ khó, tầm chém, Gã Khổng Lồ mất 2 ô).
-- Game 16 Tăng Mê Cung: duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên, đạn sơn, sát thương, luật bắn của địch, bảng độ khó) + mốc mở khóa từ Rượt Đuổi (đang tạm 150); chơi thử bước 1.
+- Game 16 Tăng Mê Cung: duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên, đạn sơn, sát thương, luật bắn của địch, bảng độ khó); chơi thử bước 1.
 - Nhân vật mở bằng QC cho game 2, 3, 4, 6, 7, 8, 11, 12 (duyệt ảnh màn chờ).
 - Font tiêu đề VI game 3 "BÓNG ĐỔI MÀU" (Fredoka thiếu Đ, Ổ; màn bắt đầu bản VI vẫn ghi "BALL JUMP").
-- Mốc mở khóa thật của từng game sau khi chơi thử (13→14, 14→15, 16→17 người dùng chốt lại 2026-12-24; 15→16 là ước lượng của Claude).
+- Mốc mở khóa: người dùng chốt cả bảng 2026-12-26, chỉnh lại sau khi chơi thử (để ý Lăn Bi 60).
 - Duyệt chính thức bản GameHost hiện tại.
 - Tài liệu còn cũ chưa sửa: `RELEASE-CHECKLIST.md` mục 2 (vẫn ghi đổi `UNLOCK_PHASE` khỏi `'dev'`), `GAMEHOST.md` mục 6 + ghi chú QC khi Chơi lại, `CORE-SCREENS.md` (bản đồ, Lưu tiến trình, Supabase).
 
@@ -214,6 +239,6 @@ Người dùng yêu cầu 2026-12-12: giữ lại, nhắc khi quay lại phần 
   2. Chưa có báo lỗi / số liệu chơi để biết app crash và game nào quá khó (Firebase Crashlytics/Analytics = thêm SDK, cần người dùng quyết; tối thiểu xem crash log TestFlight).
   3. Tự kiểm tra trước build: lệnh tìm API cấm trên native (`\p{`, `normalize`, `Intl`, `toLocaleString`, `localeCompare`) trong `build-ios.sh`; rà 25 chỗ `.active =` trong code game xem có node Graphics không.
   4. Thời gian vào game dài (QC xen giữa + màn tải 3 s + splash 3 s, không miễn người mới): theo dõi tỉ lệ bỏ app, cân nhắc rút màn tải sau QC.
-  5. Bổ sung `RELEASE-CHECKLIST.md`: trang chính sách quyền riêng tư (Cài đặt vẫn "sẽ có sau"), `PrivacyInfo.xcprivacy` của app, ảnh chụp + nội dung trang store VI/EN, chỉ iPhone hay cả iPad, tách câu ATT sang `vi.lproj`/`en.lproj` và bỏ `zh-Hans.lproj`, Bundle ID chính thức, nhãn tuổi 13+.
+  5. Còn lại cho bản phát hành: Bundle ID chính thức + team trả phí, nhãn tuổi 13+, tạo app trên App Store Connect (người dùng tự làm). Đã xong 2026-12-26: `PrivacyInfo.xcprivacy`, chỉ iPhone, câu ATT Việt / Anh, ảnh chụp, nội dung trang store.
 - **Android** (sau iOS).
 - **Backend / bảng xếp hạng / top % / đồng bộ** (Supabase): để sau, không làm khi chưa được yêu cầu.

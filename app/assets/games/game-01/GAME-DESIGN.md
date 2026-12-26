@@ -9,7 +9,7 @@
 | Mục | Trả lời |
 |---|---|
 | ⭐ Mã game | `game-01` |
-| ⭐ Vị trí trên bản đồ | Game 1 (luôn mở) |
+| ⭐ Vị trí trên bản đồ | **Thứ 1 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-01`) |
 | ⭐ Tên game — Tiếng Việt | Bird Jump **[ND]** |
 | ⭐ Tên game — English | Bird Jump **[ND]** |
 | Tên tạm hay chính thức? | ? |
@@ -156,7 +156,7 @@ Không dùng âm thanh của Flappy Bird (bản quyền game khác). **Tự tạ
 Nhạc nền: chưa có. ?
 
 ## H–K
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): đạt **30 điểm** ở game này → mở game 2 (ColorFind).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): luôn mở; đạt **25 điểm** ở game này → mở Đu Dây.
 
 
 Làm ở các bước sau (màn hình, bảng chữ song ngữ, mốc mở khóa = 30 điểm (xem câu 38), kiểm thử).

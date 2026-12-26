@@ -11,7 +11,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-07` |
-| Vị trí trên bản đồ | Game 7 **[Đề xuất]** |
+| Vị trí trên bản đồ | **Thứ 6 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-07`) |
 | Tên game (VI / EN) | **Trượt Tranh** / **Tile Slide** — tên tạm **[Đề xuất]** |
 | Trạng thái | **Bước 1 đã code 2026-11-24** (`scripts/TileSlide.ts`, bundle `game-07`): đủ màn bắt đầu, cách chơi, giới thiệu cấp (3-2-1), chơi (khung A/B, trộn ngẫu nhiên, giờ, giữ xem tranh), ghép xong, hết giờ, kết quả; 10 tranh vòng 1; âm thanh; icon + ảnh bìa. Chờ chơi thử trên Preview |
 
@@ -125,7 +125,7 @@ Màn bắt đầu → (Cách chơi lần đầu) → [Giới thiệu cấp → C
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **40 điểm Ball Color**; đạt **60 điểm** ở game này → mở game 8 (Lăn Bi).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **50 điểm Xạ Thủ**; đạt **60 điểm** ở game này → mở Phi Thuyền.
 39. Gửi kèm điểm: thời gian chơi, số lần chạm (`actions`), cấp cao nhất, tổng số bước, số giây giữ xem tranh, seed trộn của từng cấp.
 40. Lưu trên máy: `tutorialSeen`.
 
@@ -137,7 +137,7 @@ Màn bắt đầu → (Cách chơi lần đầu) → [Giới thiệu cấp → C
 
 ## Lệnh thử trên Preview
 
-`?play=7` (vào thẳng game 7), `?tsLevel=7` (bắt đầu từ cấp 7), `?tsTime=0.3` (nhân thời gian mọi cấp, để thử hết giờ).
+`?play=6` (vào thẳng game này), `?tsLevel=7` (bắt đầu từ cấp 7), `?tsTime=0.3` (nhân thời gian mọi cấp, để thử hết giờ).
 
 **Tranh thêm 2026-11-25 [ND yêu cầu, nhóm Tuổi thơ VN]** (SVG ở `art-src/game-07/pics/round3/`, tự vẽ, không dùng nhãn hiệu thật):
 | Ảnh | Tranh | Kho |

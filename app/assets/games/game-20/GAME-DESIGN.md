@@ -1,4 +1,4 @@
-# Game 20 — Dò Mìn (Virus Sweep)
+# Game 20 — Dò Mìn (Bomb Sweep)
 
 > Theo khung `GAME-DESIGN-TEMPLATE.md`. Ý tưởng người dùng 2026-12-26: game dò mìn gợi ký ức máy tính ngày xưa, đi từ bàn nhỏ tới bàn lớn.
 > Dòng **[Đề xuất]** = Claude tự chọn, chờ người dùng duyệt / chỉnh sau khi chơi thử. Không có dấu là người dùng đã chốt.
@@ -9,15 +9,15 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-20` |
-| Vị trí | game thứ 20 (game 19 đang làm song song) |
-| Tên VI / EN | **Dò Mìn** (người dùng 2026-12-26) / **Virus Sweep** [Đề xuất] |
+| Vị trí | **Thứ 11 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-20`) |
+| Tên VI / EN | **Dò Mìn** (người dùng 2026-12-26) / **Bomb Sweep** (người dùng 2026-12-26) |
 | Trạng thái | **Bước 1 đã code 2026-12-26**, chờ chơi thử |
 | Code | `scripts/DoMin.ts` (game) · `scripts/BoardGen.ts` (sinh bàn, không dùng `cc`, chạy thử được bằng Node) · `scripts/Art.ts` (hình vẽ) |
-| Lệnh thử | `?dmGod=1` (trúng virus chỉ cắm cờ, đồng hồ đứng) · `?dmBoard=N` (bắt đầu từ máy N) · `?dmShow=1` (phím có virus in dấu `*`) · `?dmTime=N` (số giây lúc đầu) · `?dmGift=1` (có sẵn ESC + 3 F5) · `?dmSkin=ivory\|sticker\|clear\|rgb` · `?dmBug=virus\|eye\|red` |
+| Lệnh thử | `?dmGod=1` (trúng bom chỉ cắm cờ, đồng hồ đứng) · `?dmBoard=N` (bắt đầu từ máy N) · `?dmShow=1` (phím có bom in dấu `*`) · `?dmTime=N` (số giây lúc đầu) · `?dmGift=1` (có sẵn ESC + 3 F5) · `?dmSkin=ivory\|sticker\|clear\|rgb` · `?dmBug=bom\|eye\|red` |
 
 ## A. Ý tưởng & thể loại
 
-1. Bàn chơi là bàn phím cũ ở quán net, dưới vài phím có virus. Số hiện ra cho biết quanh phím đó có mấy con virus. Mở hết phím sạch thì sang máy kế tiếp có bàn phím lớn hơn.
+1. Bàn chơi là bàn phím cũ ở quán net, dưới vài phím có bom. Số hiện ra cho biết quanh phím đó có mấy quả bom. Mở hết phím sạch thì sang máy kế tiếp có bàn phím lớn hơn.
 2. Puzzle suy luận có đồng hồ, chơi vô tận.
 3. Cảm xúc: hồi tưởng, suy luận dưới áp lực; thua là do mình gõ nhầm chứ không phải xui.
 4. Chỉ dùng luật dò mìn nói chung. **Không dùng tên "Minesweeper", không chép hình, âm thanh, mặt cười, số LED đỏ, bộ màu số của bản Windows.**
@@ -39,7 +39,7 @@
 14. **Điều khiển**: chạm = gõ phím; **giữ 0,3 giây = cắm / gỡ cờ**; có nút đổi "Gõ phím / Cắm cờ". Trượt tay ra khỏi phím thì không tính. Phím đã cắm cờ không gõ trúng được.
 15. Dọc.
 16. Chơi → máy số 1. **Vùng đầu tiên được mở sẵn**, nên không có lần chạm đầu may rủi.
-17. **Thua khi gõ trúng virus** (không có ESC) **hoặc hết giờ**. Không có thắng.
+17. **Thua khi gõ trúng bom** (không có ESC) **hoặc hết giờ**. Không có thắng.
 18. [Đề xuất] Người mới 1–2 phút, người giỏi 8–10 phút.
 19. **Điểm** [Đề xuất]: sạch máy n được `5 + 5n` điểm (10, 15, 20… tối đa 50); từ combo 4 trở đi mỗi lần mở +1.
 20. **Vật phẩm** (người dùng chốt 2026-12-26): giấu dưới phím sạch có số, mở ra là nhặt.
@@ -59,15 +59,15 @@
 
     | Phím | Tác dụng | Tỉ lệ |
     |---|---|---|
-    | F5 | soi vùng 3×3: phím sạch mở ra, virus tự cắm cờ; giữ tối đa 3 | 60% |
-    | ESC | đỡ 1 lần trúng virus (con đó tự cắm cờ); giữ tối đa 1 | 40% |
+    | F5 | soi vùng 3×3: phím sạch mở ra, bom tự cắm cờ; giữ tối đa 3 | 60% |
+    | ESC | đỡ 1 lần trúng bom (quả đó tự cắm cờ); giữ tối đa 1 | 40% |
 
-21. **Bàn nào cũng giải được bằng suy luận** (người dùng duyệt), không phải đoán: `BoardGen.ts` cho máy tự chơi thử từng bàn bằng cách nghĩ của người (xét từng số, so hai số cạnh nhau, đếm số virus còn lại), bàn nào bí thì bỏ.
+21. **Bàn nào cũng giải được bằng suy luận** (người dùng duyệt), không phải đoán: `BoardGen.ts` cho máy tự chơi thử từng bàn bằng cách nghĩ của người (xét từng số, so hai số cạnh nhau, đếm số bom còn lại), bàn nào bí thì bỏ.
 22. Không vật lý.
 
 ### Quét dây chuyền và combo (người dùng duyệt)
 
-- Đã cắm đủ cờ quanh một số → chạm số đó để mở hết phím còn lại quanh nó. Cắm cờ sai thì có thể trúng virus.
+- Đã cắm đủ cờ quanh một số → chạm số đó để mở hết phím còn lại quanh nó. Cắm cờ sai thì có thể trúng bom.
 - Vùng rộng mở lan thành sóng, phím bật lên lách cách.
 - Lần mở kế tiếp trong vòng 3 giây thì combo tăng 1 (quét được từ 3 phím trở lên: tăng 2) [Đề xuất].
 
@@ -80,10 +80,10 @@
 
 ## D. Độ khó
 
-23. Tăng theo số máy đã sạch: bàn rộng hơn, hình lạ hơn, virus dày hơn.
+23. Tăng theo số máy đã sạch: bàn rộng hơn, hình lạ hơn, bom dày hơn.
 24. Bảng (sửa ở `SHAPES`, `MACHINES` trong `BoardGen.ts`; tối đa **9 cột** để phím không nhỏ quá cho ngón tay) [Đề xuất]:
 
-    | Máy | Hình bàn phím | Số phím | Virus |
+    | Máy | Hình bàn phím | Số phím | Bom |
     |---|---|---|---|
     | 1 | 6×8 đầy | 48 | 6 |
     | 2 | 7×9 có lỗ giữa / cắt chéo hai góc | 53–60 | 7–8 |
@@ -95,8 +95,8 @@
     | 8+ | bốc ngẫu nhiên trong các hình 9 cột, lật trái phải | 96–108 | 19% tăng dần tới 20,5% |
 
 26. [Đề xuất] Người mới 10–30, bình thường 50–100, giỏi 250+.
-27. "Suýt nữa": thua thì hiện hết virus, cờ cắm sai có dấu ×.
-28. Màn "Cách chơi" 5 dòng ở lần đầu; dòng cuối trên CRT nhắc giữ tay để cắm cờ, rồi nhắc chạm vào số khi đủ cờ.
+27. "Suýt nữa": thua thì hiện hết bom, cờ cắm sai có dấu ×.
+28. Màn "Cách chơi" 6 dòng ở lần đầu (dòng 2 người dùng duyệt nguyên văn 2026-12-26: "Quanh số 1 chỉ còn 1 phím chưa mở? Phím đó là bom. Cứ suy luận là ra, không cần đoán mò."); dòng cuối trên CRT nhắc giữ tay để cắm cờ, rồi nhắc chạm vào số khi đủ cờ.
 
 **Đã bỏ** (người dùng 2026-12-26): virus lây lan, cúp điện, phím kẹt.
 
@@ -105,7 +105,7 @@
 | # | Mục | Trả lời |
 |---|---|---|
 | E1 | Màu chính | `#4FC47A` [Đề xuất] |
-| E2 | Icon | Màn hình CRT có con virus, trước mặt là phím số 2, phím cờ, phím Q |
+| E2 | Icon | Màn hình CRT có bom virus xanh, trước mặt là phím số 2, phím cờ, phím Q |
 | E3 | Ảnh bìa | Góc quán net, chữ "DÒ MÌN" trên màn hình, bàn phím, chuột, trà đá |
 
 Nguồn: `art-src/game-20/gen.py`.
@@ -123,8 +123,8 @@ Tự tổng hợp bằng `art-src/game-20/sfx.py`: key1–3 (phím cơ), flag, u
 ## H. Màn hình & chữ
 
 35. Màn bắt đầu → Cách chơi (lần đầu) → Chơi → Kết quả → Chơi lại / Về bản đồ.
-36. Trong ván: màn hình CRT ghi số máy, đồng hồ, điểm, số virus còn lại, lời chủ quán; ô ESC bên trái; dưới cùng 3 nút Gõ phím, Cắm cờ, F5.
-37. Chữ song ngữ: bảng `STRINGS` trong `DoMin.ts`.
+36. Trong ván: màn hình CRT ghi số máy, đồng hồ, điểm, số bom còn lại, lời chủ quán; ô ESC bên trái; dưới cùng 3 nút Gõ phím, Cắm cờ, F5.
+37. **Trên màn hình gọi là "bom" / "bombs", không gọi "virus"** (người dùng 2026-12-26: game là đặt bom). Chữ song ngữ: bảng `STRINGS` trong `DoMin.ts`.
 
 ## Bàn phím mở bằng QC
 
@@ -139,7 +139,7 @@ Lưu khóa `skins` (đã mở) và `selected` (đang chọn) trong `ctx.storage`
 
 ## I. Gắn với Core / GameHost
 
-38. Mốc mở game 20: **50 điểm** ở game đứng trước [Đề xuất].
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **40 điểm Bóng Đổi Màu**; đạt **45 điểm** ở game này → mở Lăn Bi.
 39. Gửi kèm: số lần chạm, số máy đã sạch, combo dài nhất.
 40. Lưu trên máy: bàn phím đã mở, đang chọn, đã xem cách chơi.
 41. Không cần lệnh GameHost mới.

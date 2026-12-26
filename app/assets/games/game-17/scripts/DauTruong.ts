@@ -40,7 +40,7 @@ const { ccclass } = _decorator;
 const NS = 'game-17';
 
 // ---------------------------------------------------------------- button icons (own copy in this game)
-type BtnIcon = 'play' | 'retry' | 'map' | 'ad' | 'help';
+type BtnIcon = 'play' | 'retry' | 'map' | 'ad' | 'help' | 'swap';
 function drawBtnIcon(g: Graphics, kind: BtnIcon, cx: number, cy: number, s: number, c: Color): void {
     const h = s / 2;
     g.lineWidth = Math.max(2, s * 0.13);
@@ -64,6 +64,12 @@ function drawBtnIcon(g: Graphics, kind: BtnIcon, cx: number, cy: number, s: numb
         g.lineTo(ex - tx * L * 0.4 + nx * L * 0.65, ey - ty * L * 0.4 + ny * L * 0.65);
         g.lineTo(ex - tx * L * 0.4 - nx * L * 0.65, ey - ty * L * 0.4 - ny * L * 0.65);
         g.close(); g.fill();
+    } else if (kind === 'swap') {       // two arrows, opposite ways: change character
+        for (const d of [1, -1]) {
+            const y = cy + d * h * 0.45;
+            g.moveTo(cx - d * h * 0.9, y); g.lineTo(cx + d * h * 0.8, y); g.stroke();
+            g.moveTo(cx + d * h * 0.4, y + h * 0.4); g.lineTo(cx + d * h * 0.85, y); g.lineTo(cx + d * h * 0.4, y - h * 0.4); g.stroke();
+        }
     } else if (kind === 'map') {
         const x0 = cx - h, x1 = cx - h / 3, x2 = cx + h / 3, x3 = cx + h;
         g.moveTo(x0, cy - h * 0.72); g.lineTo(x0, cy + h * 0.72); g.lineTo(x1, cy + h); g.lineTo(x2, cy + h * 0.72); g.lineTo(x3, cy + h);
@@ -189,7 +195,7 @@ const STRINGS = {
         hit1: 'TRÚNG RỒI!', hit2: 'THÊM NHÁT NỮA!', kill2a: 'TUYỆT!', kill2b: 'ĐẸP LẮM!', kill3a: 'QUÁ ĐỈNH!', kill3b: 'VÔ ĐỊCH!',
         rowKills: 'Hạ {n} kẻ địch', rowTime: 'Trụ được {n} giây',
         newBest: 'Kỷ lục mới!', bestLine: 'Kỷ lục',
-        again: 'Chơi lại', toMap: 'Về bản đồ', trialAgain: 'Xem QC chơi thử thêm 1 ván',
+        changePick: 'Đổi nhân vật', again: 'Chơi lại', toMap: 'Về bản đồ', trialAgain: 'Xem QC chơi thử thêm 1 ván',
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', rank: 'Hạng tạm thời (3 ngày)',
     },
     en: {
@@ -208,7 +214,7 @@ const STRINGS = {
         hit1: 'HIT!', hit2: 'ONE MORE!', kill2a: 'GREAT!', kill2b: 'NICE ONE!', kill3a: 'AWESOME!', kill3b: 'CHAMPION!',
         rowKills: '{n} foes down', rowTime: 'Survived {n} s',
         newBest: 'New best!', bestLine: 'Best',
-        again: 'Play again', toMap: 'Back to map', trialAgain: 'Watch an ad to try again',
+        changePick: 'Change hero', again: 'Play again', toMap: 'Back to map', trialAgain: 'Watch an ad to try again',
         trialNote: "Trial rounds don't count for\nranking or unlocking.", unlocked: '{game} unlocked!', rank: 'Temporary rank (3 days)',
     },
 };
@@ -829,8 +835,12 @@ export class DauTruong implements GameModule {
     }
     pause(): void { this.paused = true; this.releaseDrag(); this.updateMusic(); }
     resume(): void { this.paused = false; this.releaseDrag(); this.updateMusic(); }
+    /** "Change character" on the result screen: goes through requestRestart (so Core counts ads the same), but restart() then opens the start screen. */
+    private wantPick = false;
+    private changePick(): void { this.wantPick = true; this.ctx.requestRestart(); }
     restart(): void {
         this.paused = false;
+        if (this.wantPick) { this.wantPick = false; this.toStart(); return; }
         this.newRound();
         this.beginPlaying();
     }
@@ -1986,12 +1996,17 @@ export class DauTruong implements GameModule {
         }
         for (const r of rows) row(r[0], r[1], CREAM);
         const by = cy - ph / 2 - 60 * U;
-        const bw = 260 * U;
+        const bw = 290 * U;
         const first = o.trial
             ? this.button(ov, this.ctx.t('trialAgain'), bw, 60 * U, GOLD, () => this.ctx.requestTrialAgain(), 16, 'ad', 'display')
             : this.button(ov, this.ctx.t('again'), bw, 60 * U, GOLD, () => this.ctx.requestRestart(), 24, 'retry', 'display');
         first.setPosition(0, by);
-        this.button(ov, this.ctx.t('toMap'), bw, 50 * U, CREAM, () => this.ctx.requestExit(), 17, 'map', 'semi').setPosition(0, by - 78 * U);
+        if (o.trial) this.button(ov, this.ctx.t('toMap'), bw, 50 * U, CREAM, () => this.ctx.requestExit(), 17, 'map', 'semi').setPosition(0, by - 78 * U);
+        else {          // two half-width buttons: change character / back to map
+            const hw = (bw - 10 * U) / 2;
+            this.button(ov, this.ctx.t('changePick'), hw, 50 * U, CREAM, () => this.changePick(), 15, 'swap', 'semi').setPosition(-(hw / 2 + 5 * U), by - 78 * U);
+            this.button(ov, this.ctx.t('toMap'), hw, 50 * U, CREAM, () => this.ctx.requestExit(), 15, 'map', 'semi').setPosition(hw / 2 + 5 * U, by - 78 * U);
+        }
         ov.setScale(0.92, 0.92, 1);
         tween(ov).to(0.18, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
         this.overlay = ov;

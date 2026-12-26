@@ -42,8 +42,24 @@ else()
     message(WARNING "XomGem: AdMob SDK not found in ${XG_ADMOB_LIBS} - building without ads")
 endif()
 
+# ---- XómGem: privacy manifest + Info.plist texts in Vietnamese / English (2026-12-26) ----
+# PrivacyInfo.xcprivacy = Cocos engine + the 2 static Google SDKs (static frameworks do not bring their own into the app).
+# No NSPrivacyTracking / NSPrivacyTrackingDomains keys, same as Google's own files: "true" + empty domain list is rejected (ITMS-91064).
+# Updating the SDK: merge its PrivacyInfo.xcprivacy again. Added to CC_UI_RESOURCES so they are copied into the app.
+set(XG_RESOURCES
+    ${CC_PROJECT_DIR}/PrivacyInfo.xcprivacy
+    ${CC_PROJECT_DIR}/vi.lproj/InfoPlist.strings
+    ${CC_PROJECT_DIR}/en.lproj/InfoPlist.strings
+)
+list(APPEND CC_UI_RESOURCES ${XG_RESOURCES})
+list(APPEND CC_ALL_SOURCES ${XG_RESOURCES})
+
 add_executable(${EXECUTABLE_NAME} ${CC_ALL_SOURCES})
 cc_ios_after_target(${EXECUTABLE_NAME})
+
+# iPhone only (user 2026-12-26). Cocos sets "1,2" (iPhone + iPad) inside cc_ios_after_target, so this must come after it.
+set(CMAKE_XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1")
+set_target_properties(${EXECUTABLE_NAME} PROPERTIES XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1")
 
 if(XG_HAS_ADMOB)
     target_compile_definitions(${EXECUTABLE_NAME} PRIVATE XG_HAS_ADMOB=1)

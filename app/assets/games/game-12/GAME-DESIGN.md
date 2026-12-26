@@ -10,7 +10,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-12` |
-| Vị trí | Game 12 (sau Lái Xee) |
+| Vị trí | **Thứ 14 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-12`) |
 | Tên (VI / EN) | **Làm Toán** **[ND]** / Quick Math **[Đề xuất]** |
 | Trạng thái | **Bước 1 đã code 2026-11-28 (cả 2 cấp độ)**: `scripts/LamToan.ts` + `scripts/MathGen.ts`, bundle `game-12` |
 
@@ -83,11 +83,11 @@ Thời gian = đề xuất của Claude **giảm 1 s mỗi bậc** **[ND 2026-11
 Bắt đầu (tên, kỷ lục, Chơi ▶, Cách chơi ?) → Chơi → Kết quả ("Hết giờ!", **đáp án đúng của câu cuối**, điểm, Kỷ lục mới, kỷ lục / câu đúng / số lần Quá giỏi, tới bậc nào, Chơi lại ↻, Về bản đồ 🗺).
 
 ## I. Gắn với Core
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **150 điểm Lái Xee**; đạt **150 điểm** ở game này → mở game 13 (Đu Dây).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **45 điểm Đấu Trường**; đạt **90 điểm** ở game này → mở Lái Xee.
 - Tôn trọng `ctx.info.devMode`: bật thì đồng hồ không hết giờ.
 
 ## J. Phạm vi
 42. **ND 2026-11-28: duyệt thiết kế trước, rồi code cả 2 cấp độ** (cấp độ 1 + cấp độ 2 nối), kèm font, âm thanh, icon/ảnh bìa.
 
 ## Lệnh thử (Preview)
-`?play=12` vào thẳng game · `?ltQ=71` bắt đầu ở câu N (71 = cấp độ 2) · `?ltTime=0.3` nhân thời gian · `?ltMode=A|B` · `?ltShape=hex|tri|sq|circ`. Chế độ nhà phát triển (`ctx.info.devMode`): hết giờ không thua.
+`?play=14` vào thẳng game · `?ltQ=71` bắt đầu ở câu N (71 = cấp độ 2) · `?ltTime=0.3` nhân thời gian · `?ltMode=A|B` · `?ltShape=hex|tri|sq|circ`. Chế độ nhà phát triển (`ctx.info.devMode`): hết giờ không thua.

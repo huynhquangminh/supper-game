@@ -10,7 +10,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-11` |
-| Vị trí trên bản đồ | Game 11 (sau Bắn Thiên Hà) **[ND]** |
+| Vị trí trên bản đồ | **Thứ 15 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-11`) |
 | Tên game (VI / EN) | **Lái Xee** (2 chữ e) **[ND]** — EN giữ nguyên "Lái Xee" **[Đề xuất]** |
 | Trạng thái | **Bước 1 + bước 2 đã code 2026-11-26** (`scripts/LaiXee.ts`, bundle `game-11`) |
 
@@ -97,7 +97,7 @@ Lời khen **[ND]**: mỗi 15–30 giây ngẫu nhiên hiện 1,5 giây trên xe
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **300 điểm Bắn Thiên Hà**; đạt **150 điểm** ở game này → mở game 12 (Làm Toán).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **90 điểm Làm Toán**; đạt **100 điểm** ở game này → mở Tăng Mê Cung.
 - Nút tạm dừng của Core **nằm đè lên góc trên trái** (đã chừa trống).
 - **Chế độ nhà phát triển** (`ctx.info.devMode`): không thua — xe ra khỏi đường thì được kéo về tim đường gần nhất.
 - Lệnh thử trên Preview: `?lxSpeed=` (giữ cố định km/h), `?lxK=` (độ cong đường 0–1 ngay từ đầu), `?lxGod=1` (không thua), `?lxCar=goc|dua|bat|rom`, `?lxRoad=dat|ql|lang|lua|cat|tuyet`, `?lxNight=0|1` (chọn cố định thay vì bốc ngẫu nhiên).

@@ -9,7 +9,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-18` |
-| Vị trí | game thứ 18 (sau Đấu Trường) |
+| Vị trí | **Thứ 18 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-18`) |
 | Tên VI / EN | **Đẩy Thùng** (người dùng 2026-12-24) / **Crate Push** [Đề xuất] |
 | Trạng thái | **Bước 1 đã code 2026-12-24**, chờ chơi thử |
 | Code | `scripts/DayThung.ts` (game) · `scripts/RoomGen.ts` (sinh khu, không dùng `cc`, chạy thử được bằng Node) · `scripts/Art.ts` (hình vẽ) |
@@ -77,19 +77,19 @@
 ## D. Độ khó
 
 23. Tăng theo số khu đã qua (người dùng: map rộng hơn, nhiều thùng và cột đá hơn).
-24. Bảng (kích thước, số lượng cụ thể và 22 giây ban đầu là [Đề xuất]; số đo trung bình của bộ sinh):
+24. Bảng (kích thước, số lượng cụ thể là [Đề xuất]; số đo trung bình của bộ sinh):
 
     | Khu | Kích thước (ô) | Thùng | Cột đá | Bom | Số lần đẩy ngắn nhất | Giây |
     |---|---|---|---|---|---|---|
-    | 1 | 5 × 7 | 4–6 | 3–5 | 1 | ~3 | 22 |
-    | 2 | 5 × 7 | 4–6 | 3–5 | 1–2 | ~4 | 22 |
-    | 3–4 | 6 × 7 | 5–7 | 4–6 | 1–2, từ khu 4: 1–3 | ~5–6 | 26 |
-    | 5–6 | 6 × 8 | 6–8 | 5–7 | 1–3 | ~6–7 | 30 |
-    | 7–9 | 7 × 8 | 8–10 | 7–9 | 1–3 | ~7–8 | 34 |
-    | 10 | 7 × 9 | 9–11 | 8–10 | 1–3 | ~7–8 | 38 |
-    | 11+ (có chìa khóa) | 7 × 9 | 9–11 | 8–10 | 1–3 | ~8, trong đó ~7 để tới chìa | 42 |
+    | 1 | 5 × 7 | 4–6 | 3–5 | 1 | ~3 | 18 |
+    | 2 | 5 × 7 | 4–6 | 3–5 | 1–2 | ~4 | 18 |
+    | 3–4 | 6 × 7 | 5–7 | 4–6 | 1–2, từ khu 4: 1–3 | ~5–6 | 22 |
+    | 5–6 | 6 × 8 | 6–8 | 5–7 | 1–3 | ~6–7 | 27 |
+    | 7–9 | 7 × 8 | 8–10 | 7–9 | 1–3 | ~7–8 | 31 |
+    | 10 | 7 × 9 | 9–11 | 8–10 | 1–3 | ~7–8 | 35 |
+    | 11+ (có chìa khóa) | 7 × 9 | 9–11 | 8–10 | 1–3 | ~8, trong đó ~7 để tới chìa | 39 |
 
-    Giây: cấp đầu 22, **mỗi cấp thêm 4 giây** (người dùng 2026-12-24; cấp = mỗi lần khu rộng ra). Sửa ở bảng `LEVELS` trong `RoomGen.ts`.
+    Giây (người dùng 2026-12-26): khu 1–4 bớt 4 giây, các khu còn lại bớt 3 giây so với bảng cũ 22/26/30/34/38/42 (mỗi cấp +4 giây, người dùng 2026-12-24). Sửa ở bảng `LEVELS` trong `RoomGen.ts`.
 25. Tăng theo bậc, đứng yên từ khu 11 (khu có chìa khóa).
 26. [Đề xuất] Mỗi khu được khoảng 10–20 điểm. Người mới 20–40, bình thường 50–90, giỏi 200+.
 27. "Suýt nữa": số giây hiện rõ trên bom, có tiếng tích 5 giây cuối; kẹt là do mình đẩy.
@@ -132,7 +132,7 @@ Lưu khóa `heroes` trong `ctx.storage`. Chỉ khác hình. Mỗi phần là m�
 
 ## I. Gắn với Core / GameHost
 
-38. Mốc mở game 18: **50 điểm** ở Đấu Trường [Đề xuất, ước lượng].
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **40 điểm Né Gai**; đạt **50 điểm** ở game này → mở Bóng Màu.
 39. Gửi kèm: số bước, số khu, số lần đẩy.
 40. Lưu trên máy: nhân vật đã mở, đã xem cách chơi.
 41. Không cần lệnh GameHost mới.

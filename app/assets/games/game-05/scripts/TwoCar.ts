@@ -32,7 +32,7 @@ const { ccclass } = _decorator;
 const NS = 'game-05';
 
 // ---------------------------------------------------------------- button icons (own copy in this game)
-type BtnIcon = 'play' | 'retry' | 'map' | 'ad' | 'help';
+type BtnIcon = 'play' | 'retry' | 'map' | 'ad' | 'help' | 'swap';
 function drawBtnIcon(g: Graphics, kind: BtnIcon, cx: number, cy: number, s: number, c: Color): void {
     const h = s / 2;
     g.lineWidth = Math.max(2, s * 0.13);
@@ -56,6 +56,12 @@ function drawBtnIcon(g: Graphics, kind: BtnIcon, cx: number, cy: number, s: numb
         g.lineTo(ex - tx * L * 0.4 + nx * L * 0.65, ey - ty * L * 0.4 + ny * L * 0.65);
         g.lineTo(ex - tx * L * 0.4 - nx * L * 0.65, ey - ty * L * 0.4 - ny * L * 0.65);
         g.close(); g.fill();
+    } else if (kind === 'swap') {       // two arrows, opposite ways: change character
+        for (const d of [1, -1]) {
+            const y = cy + d * h * 0.45;
+            g.moveTo(cx - d * h * 0.9, y); g.lineTo(cx + d * h * 0.8, y); g.stroke();
+            g.moveTo(cx + d * h * 0.4, y + h * 0.4); g.lineTo(cx + d * h * 0.85, y); g.lineTo(cx + d * h * 0.4, y - h * 0.4); g.stroke();
+        }
     } else if (kind === 'map') {
         const x0 = cx - h, x1 = cx - h / 3, x2 = cx + h / 3, x3 = cx + h;
         g.moveTo(x0, cy - h * 0.72); g.lineTo(x0, cy + h * 0.72); g.lineTo(x1, cy + h); g.lineTo(x2, cy + h * 0.72); g.lineTo(x3, cy + h);
@@ -151,7 +157,7 @@ const STRINGS = {
         tutLine1: 'Vượt qua mỗi vật cản: +1 · Ngôi sao: +1 đến +4', tutLine2: 'Chạm nón: −2 · Chạm ổ gà: −4', tutLine3: 'Đâm xe, rào chắn: hết ván',
         tutLine4: 'Xe nháy xi nhan sẽ chuyển làn!', tapToStart: 'CHẠM ĐỂ BẮT ĐẦU',
         crash: 'Đâm xe!', over: 'HẾT VÁN', trialOver: 'HẾT VÁN CHƠI THỬ', newBest: 'Kỷ lục mới!', bestLine: 'Kỷ lục của bạn',
-        rank: 'Hạng tạm thời (3 ngày)', again: 'Chơi lại', toMap: 'Về bản đồ', trialAgain: 'Xem QC chơi thử thêm 1 ván',
+        rank: 'Hạng tạm thời (3 ngày)', changePick: 'Đổi xe', again: 'Chơi lại', toMap: 'Về bản đồ', trialAgain: 'Xem QC chơi thử thêm 1 ván',
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!',
         watchAd: 'Xem QC', faster: 'Nhanh hơn!', oneway: 'Xe ngược chiều!', levelUp: 'Lên trình!', levelFlip: 'Xe trái quay đầu!', levelTag: 'LÊN TRÌNH',
     },
@@ -161,7 +167,7 @@ const STRINGS = {
         tutLine1: 'Pass an obstacle: +1 · Star: +1 to +4', tutLine2: 'Cone: −2 · Pothole: −4', tutLine3: 'Hit a car or a barrier: game over',
         tutLine4: 'Blinking cars change lanes!', tapToStart: 'TAP TO START',
         crash: 'Crash!', over: 'GAME OVER', trialOver: 'TRIAL OVER', newBest: 'New best!', bestLine: 'Your best',
-        rank: 'Temporary rank (3 days)', again: 'Play again', toMap: 'Back to map', trialAgain: 'Watch an ad to try again',
+        rank: 'Temporary rank (3 days)', changePick: 'Change car', again: 'Play again', toMap: 'Back to map', trialAgain: 'Watch an ad to try again',
         trialNote: "Trial rounds don't count for\nranking or unlocking.", unlocked: '{game} unlocked!',
         watchAd: 'Watch ad', faster: 'Faster!', oneway: 'Oncoming traffic!', levelUp: 'Level up!', levelFlip: 'Left car turns around!', levelTag: 'LEVEL UP',
     },
@@ -666,8 +672,12 @@ export class TwoCar implements GameModule {
     }
     pause(): void { this.paused = true; this.updateEngine(); }
     resume(): void { this.paused = false; this.updateEngine(); }
+    /** "Change character" on the result screen: goes through requestRestart (so Core counts ads the same), but restart() then opens the start screen. */
+    private wantPick = false;
+    private changePick(): void { this.wantPick = true; this.ctx.requestRestart(); }
     restart(): void {
         this.paused = false;
+        if (this.wantPick) { this.wantPick = false; this.toStart(); return; }
         this.newRound();
         this.beginPlaying();
     }
@@ -1673,7 +1683,12 @@ export class TwoCar implements GameModule {
             ? this.button(ov, this.ctx.t('trialAgain'), bw, 60 * U, YEL, () => this.ctx.requestTrialAgain(), 16, 'ad')
             : this.button(ov, this.ctx.t('again'), bw, 60 * U, CAR_R, () => this.ctx.requestRestart(), 20, 'retry');
         first.setPosition(0, y - 30 * U);
-        this.button(ov, this.ctx.t('toMap'), bw, 54 * U, '#FFFFFF', () => this.ctx.requestExit(), 18, 'map').setPosition(0, y - 30 * U - 80 * U);
+        if (o.trial) this.button(ov, this.ctx.t('toMap'), bw, 54 * U, '#FFFFFF', () => this.ctx.requestExit(), 18, 'map').setPosition(0, y - 30 * U - 80 * U);
+        else {          // two half-width buttons: change character / back to map
+            const hw = (bw - 10 * U) / 2;
+            this.button(ov, this.ctx.t('changePick'), hw, 54 * U, '#FFFFFF', () => this.changePick(), 15, 'swap').setPosition(-(hw / 2 + 5 * U), y - 30 * U - 80 * U);
+            this.button(ov, this.ctx.t('toMap'), hw, 54 * U, '#FFFFFF', () => this.ctx.requestExit(), 15, 'map').setPosition(hw / 2 + 5 * U, y - 30 * U - 80 * U);
+        }
         ov.setScale(0.92, 0.92, 1);
         tween(ov).to(0.18, { scale: new Vec3(1, 1, 1) }, { easing: 'backOut' }).start();
         this.overlay = ov;

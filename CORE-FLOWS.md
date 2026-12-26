@@ -78,7 +78,7 @@
 
 **Kết thúc ván**
 - Màn kết quả (game tự làm, theo mẫu chung): **điểm ván này**, **"Kỷ lục mới!"** nếu có, **tiến độ tới mốc mở khóa** (vd "Còn 12 điểm để mở Game 2"), hạng tạm thời nếu đang có mạng.
-- Nút: **Chơi lại** / **Về bản đồ**.
+- Nút: **Chơi lại** / **Đổi nhân vật** (game có hàng nhân vật, trừ game 1; về màn bắt đầu của game) / **Về bản đồ**.
 - Điểm được **lưu vào máy ngay** khi hết ván, rồi đồng bộ ngầm (xem mục 9).
 - ⚠️ **Đã đổi 2026-12-15**: QC xen giữa sau mỗi 3–5 ván (ngẫu nhiên), hiện khi rời màn kết quả; không còn QC lúc vào game; thẻ "20 phút không QC" tạm ẩn. Luật đang đúng: `CLAUDE.md` mục 6. Đoạn dưới là luật cũ.
 - **Quảng cáo xen giữa** (toàn màn hình, bỏ qua được) — **đổi luật (người dùng 2026-12-05)**: hiện **mỗi lần vào game từ trang chủ (con phố)**: chạm gian → quảng cáo → tắt quảng cáo → vào game. **Chơi lại / Về bản đồ không hiện quảng cáo**, không bao giờ giữa ván. Người dùng đồng ý 2026-12-05: ~~miễn 2 lần vào game đầu tiên của người mới~~ (bỏ 2026-12-05: lần vào đầu tiên cũng có quảng cáo), không hiện trong thời gian "không quảng cáo", không hiện khi vào ván chơi thử (đã xem quảng cáo có thưởng), không tải được quảng cáo thì vào game luôn. Code: `services/AdsService.ts` (`ads.beforeGame`), gọi từ `MapScreen.enterGame`.

@@ -9,7 +9,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-17` |
-| Vị trí | game thứ 17 (sau Tăng Mê Cung) |
+| Vị trí | **Thứ 13 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-17`) |
 | Tên VI / EN | **Đấu Trường** / **Arena Brawl** [Đề xuất, tên tạm] |
 | Trạng thái | **Bước 1 đã code 2026-12-19** (`scripts/DauTruong.ts`), chờ chơi thử. Lệnh thử: `?daGod=1` (không mất máu), `?daScore=N` (bắt đầu với N điểm) |
 
@@ -183,7 +183,7 @@ Chỉ khác hình, không khác sức mạnh [Đề xuất]. **Đã code 2026-12
 
 ## I. Gắn với Core / GameHost
 
-38. Mốc mở khóa game 17 (điểm ở game 16): **55** (người dùng 2026-12-24, trước 150). Mốc mở game 18 từ game này: **50** [Đề xuất].
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **60 điểm Lăn Bi**; đạt **45 điểm** ở game này → mở Làm Toán.
 40. Lưu trên máy: nhân vật đã mở, đã xem cách chơi.
 41. Không cần lệnh GameHost mới (`requestRewardedAd` đã có).
 

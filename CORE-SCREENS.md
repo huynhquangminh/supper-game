@@ -51,6 +51,7 @@
 > 3. Tiến độ mở khóa: "Còn 12 điểm để mở Game 2" / **"Đã mở khóa Game X!"** (ẩn với ván chơi thử)
 > 4. Hạng tạm thời (chỉ khi có mạng, ẩn với ván chơi thử)
 > 5. Nút: **Chơi lại** + **Về bản đồ** — ván chơi thử: **Xem QC chơi thử thêm 1 ván** + **Về bản đồ**
+>    - Game có hàng nhân vật (người dùng duyệt 2026-12-26): **Chơi lại** (cả hàng, vào ván mới ngay), dưới là 2 nút nửa hàng **Đổi nhân vật** (về màn bắt đầu của game; chữ theo game: Đổi xe, Đổi tàu, Đổi bàn phím) + **Về bản đồ**. Ván chơi thử không có nút này. Game 1 không cần: "Chơi lại" đã về màn chờ có hàng nhân vật.
 > 6. Chừa trống góc trên trái (nút tạm dừng của Core)
 
 ---

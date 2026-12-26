@@ -29,7 +29,7 @@ Bản đồ: chạm game đã mở
 | `start()` | Ngay sau khi nạp | Hiện màn bắt đầu (tên, kỷ lục, nút Chơi) |
 | `pause()` | Bấm nút tạm dừng, nút Back, app xuống nền | Dừng mọi thứ: đồng hồ, vật lý, hiệu ứng, âm thanh |
 | `resume()` | Sau "Tiếp tục" + đếm ngược 3-2-1 | Chạy tiếp |
-| `restart()` | "Chơi lại" (từ bảng tạm dừng hoặc màn kết quả) | Bỏ ván hiện tại, **bắt đầu ván mới ngay** (đang chạy, không dừng) |
+| `restart()` | "Chơi lại" (từ bảng tạm dừng hoặc màn kết quả) | Bỏ ván hiện tại, **bắt đầu ván mới ngay** (đang chạy, không dừng). Ngoại lệ: nút "Đổi nhân vật" ở màn kết quả cũng gọi `requestRestart()`, game tự nhớ cờ `wantPick` để `restart()` mở màn bắt đầu thay vì vào ván |
 | `onAudioChanged(audio)` *(tùy chọn)* | Người chơi đổi công tắc nhạc nền / hiệu ứng | Bật/tắt âm thanh của game |
 | `onLanguageChanged(lang)` *(tùy chọn)* | Đổi ngôn ngữ | Vẽ lại chữ |
 | `destroy()` | Thoát game | Hủy timer, listener. Core xóa `root` ngay sau đó |

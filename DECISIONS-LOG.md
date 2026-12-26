@@ -5,6 +5,31 @@
 
 ## Nhật ký
 
+### 2026-12-26 (xếp lại thứ tự game + mốc mở khóa)
+- **Xếp lại thứ tự 20 game trên con phố** (người dùng, từ đề xuất của Claude rồi đổi 4 cặp): Chim Đập Tường → Đu Dây → Rượt Đuổi → Soi Màu → Xạ Thủ → Ghép Tranh → Phi Thuyền → Xe Đôi → Tí Rơi Tháp → Bóng Đổi Màu → Dò Mìn → Lăn Bi → Đấu Trường → Làm Toán → Lái Xee → Tăng Mê Cung → Né Gai → Đẩy Thùng → Bóng Màu → Môtô. Lý do: đưa game cuốn và khác kiểu nhau lên đầu, tách các game trùng lối chơi. Mã game, bundle, thư mục, kỷ lục giữ nguyên; chỉ đổi `order` + luật mở khóa trong `GameCatalog.ts`.
+- **Mốc mở khóa mới** (người dùng chốt; điểm ở game đó để mở game kế): Chim Đập Tường 25 · Đu Dây 12 · Rượt Đuổi 70 · Soi Màu 30 · Xạ Thủ 50 · Ghép Tranh 60 · Phi Thuyền 150 · Xe Đôi 60 · Tí Rơi Tháp 70 · Bóng Đổi Màu 40 · Dò Mìn 45 · Lăn Bi 60 · Đấu Trường 45 · Làm Toán 90 · Lái Xee 100 · Tăng Mê Cung 50 · Né Gai 40 · Đẩy Thùng 50 · Bóng Màu 40. Môtô ở cuối nên không có mốc.
+- Claude lưu ý: Lăn Bi 60 có thể còn cao (thiết kế ước tính qua 16 màn + nửa số sao ≈ 40 điểm); xem lại khi chơi thử.
+- `?play=N` / `?devGame=N` tính theo vị trí mới; đã sửa script chụp ảnh `store-assets/tools/capture/games.js`.
+
+### 2026-12-26 (nút Đổi nhân vật)
+- **Thêm nút "Đổi nhân vật" ở màn kết quả** (người dùng duyệt) cho game 5, 9, 10, 13–20: trước đây "Chơi lại" vào thẳng ván mới, muốn đổi phải về bản đồ rồi vào lại. "Chơi lại" giữ nguyên. Nút đi qua `requestRestart` nên không đổi GameHost và cách đếm QC. Claude chọn: đặt nửa hàng cạnh "Về bản đồ" (không tăng chiều cao), chữ theo game (Đổi xe, Đổi tàu, Đổi bàn phím), icon hai mũi tên, ẩn ở ván chơi thử, bảng tạm dừng không thêm.
+
+### 2026-12-26 (chuẩn bị nộp App Store)
+- **App chỉ chạy trên iPhone** (người dùng): `CMakeLists.txt` đặt `TARGETED_DEVICE_FAMILY = 1` sau `cc_ios_after_target` (Cocos mặc định "1,2"). Không cần ảnh iPad.
+- **Câu xin quyền theo dõi (ATT) tách Việt / Anh** (người dùng): `vi.lproj` + `en.lproj/InfoPlist.strings`; câu trong `Info.plist` chỉ còn tiếng Anh làm dự phòng; vùng gốc đổi "English" → "en"; đã xóa `zh-Hans.lproj`.
+- **`PrivacyInfo.xcprivacy` của app**: gộp khai báo của GoogleMobileAds + UserMessagingPlatform 13.13.0 và API của engine Cocos (UserDefaults, FileTimestamp). Cố ý không có khóa `NSPrivacyTracking` / `NSPrivacyTrackingDomains` (giống file của Google; `true` + danh sách rỗng bị Apple từ chối, ITMS-91064). Đã kiểm tra bằng project Xcode thử: 3 file vào đúng chỗ trong app. Chưa build lại app thật.
+- **Nội dung trang store VI/EN + ghi chú người duyệt + nhãn quyền riêng tư**: `store-assets/STORE-LISTING.md` (Claude soạn, chờ người dùng duyệt).
+- **Ảnh chụp App Store** chụp tự động từ Preview 1320×2868, mỗi ngôn ngữ 10 ảnh: `store-assets/screenshots/ios-6.9/{vi,en}/`, script `store-assets/tools/capture/`.
+- **Sửa 2 lỗi hiển thị** (người dùng đồng ý): Làm Toán, câu 2 phép tính bị cắt số kết quả ở mép phải (bề rộng dòng bị nhân tỉ lệ hai lần), dấu tích xanh của câu dài chuyển lên trên kết quả; Tí Rơi Tháp, màn Cách chơi: chữ nhãn 12 → 11 để "Rơi trúng cây bẫy ruồi" nằm trong khung, dòng chân nhích lên. Đã xem trên Preview, chưa thử trên iPhone.
+- AdMob: mã app và mã đơn vị thật đã đủ; liên kết cửa hàng làm sau khi app lên App Store. Tài khoản Apple Developer trả phí đã có; người dùng tự tạo app trên App Store Connect.
+
+### 2026-12-26 (game 18)
+- **Game 18 giảm giờ** (người dùng): khu 1–4 bớt 4 giây, các khu còn lại bớt 3 giây → 1–2: 18, 3–4: 22, 5–6: 27, 7–9: 31, 10: 35, 11+: 39.
+
+### 2026-12-26 (landing page + link chính sách)
+- **Landing page XómGem đã lên mạng** (người dùng): trang tĩnh VI/EN (trang chủ giới thiệu con phố + 20 game, `/privacy/`, `/support/`, `/app-ads.txt`), host trên **Cloudflare Workers** (static assets, `wrangler.jsonc`), repo `huynhquangminh/xom-game` nhánh `main`, tự deploy khi push. Địa chỉ: `https://xom-game.minhhuynh.workers.dev/`. Email liên hệ: `huynhtony08@gmail.com`. Bỏ GitHub Pages vì app-ads.txt phải nằm ở gốc tên miền. Không gắn quảng cáo lên trang. Repo cũ `landing-page-supper-game` không còn dùng.
+- **Dòng "Chính sách quyền riêng tư" trong Cài đặt mở trang `/privacy/?lang=vi|en`** theo ngôn ngữ app (`sys.openURL`, hằng `PRIVACY_POLICY_URL` / `SUPPORT_URL` / `WEBSITE_URL` trong `config/AppConfig.ts`). Trước đây là toast "sẽ có sau".
+
 ### 2026-12-26 (con phố)
 - **Bong bóng "Lâu quá chưa ghé!" có âm thanh** (người dùng): tiếng chủ quán gọi "ú-u" hai nốt ~0,75 s, hai cao độ thay phiên (`call_a`/`call_b`, tổng hợp trong `art-src/core/sfx.py`), theo công tắc Hiệu ứng. "Mới mở nè" và "Mời vào chơi!" vẫn im.
 - **Tạm thời chỉ làm tới game 20, ẩn các gian "Sắp ra mắt" 21, 22, 23...** (người dùng): `COMING_SOON_COUNT` 4 → 0, code còn giữ. Mây và nhãn "Còn nhiều game phía trên" vẫn để, nằm ngay trên game 20.
@@ -16,8 +41,10 @@
 - **Bước 1 đã code**, có icon, ảnh bìa, âm thanh, 3 bài nhạc nền. Đã chạy trên Preview; chưa thử trên iPhone. Claude tự chọn, chờ duyệt: điểm, số máu trùm, tốc độ tia, màu `#8A3FA0`, mốc mở khóa 50. Catalog: game 19 đứng thứ 19, **Dò Mìn dời sang thứ 20**, mở bằng 50 điểm Xạ Thủ.
 - **Tốc độ tia** (người dùng, sau khi chơi thử): tốc độ đầu hợp lý, **cứ 10 điểm nhanh thêm 5%, tối đa thêm 20%** (từ 40 điểm giữ 57,6°/giây), thay cho +5°/giây mỗi 5 tầng tới 100°/giây. Đã code.
 - **Sau khi chơi thử** (người dùng): người chơi giữ một vũ khí bốc ngẫu nhiên cả ván (không đổi mỗi tầng); người chơi và địch nhỏ lại 15%; trùm cỡ trung bình; trùm trúng đạn thì chạy lên tầng trên, người chơi đuổi theo. Claude: trùm cỡ 1,0 (trước 1,4), trúng đâu cũng mất 1 máu (trước trúng đầu mất 2) để mỗi phát trúng là một tầng. Đã code.
+- **Trùm trúng phát đầu tiên thì tự nhỏ đi 20%** (người dùng; Claude hiểu: chỉ một lần, không nhỏ thêm ở các phát sau). Đã code.
 
 ### 2026-12-26 (game 20)
+- **Đổi chữ "virus" thành "bom"** trên mọi màn hình (người dùng đồng ý: game là đặt bom); tiếng Anh đổi theo thành "bomb". Cách chơi thêm dòng người dùng duyệt nguyên văn: "Quanh số 1 chỉ còn 1 phím chưa mở? Phím đó là bom. Cứ suy luận là ra, không cần đoán mò." **Tên EN: Bomb Sweep** (người dùng chốt, thay Virus Sweep).
 - **Đồ ăn cộng giờ** (người dùng): trà đá +5 s (tối đa 2 mỗi màn), xúc xích +7 s (2), nước ngọt xì tin +10 s (1), bát mì tôm +15 s (1); mỗi **màn** (mỗi máy, không phải cả ván) ngẫu nhiên tối đa 2 món, tổng không quá 20 giây. Thay cho trà đá +15 s. ESC / F5 giữ nguyên, tính riêng.
 - **3 mẫu bom, mỗi ván bốc ngẫu nhiên một mẫu** (người dùng chọn mẫu 1, 2, 4): bom virus xanh, virus một mắt, bom đỏ; không trùng ván liền trước.
 - **Vẽ lại "bom"** (người dùng: con virus đầu tiên xấu): bom xanh có gai virus, ngòi cháy, mặt gian; dùng chung cho game, icon, ảnh bìa qua `art-src/game-20/virus.py`. 3 mẫu khác (virus một mắt, bom pixel, bom đỏ) để trên canvas, ô "B · 4 mẫu bom".

@@ -10,7 +10,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-15` |
-| Vị trí | Game 15 (sau Môtô) **[ND]** |
+| Vị trí | **Thứ 3 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-15`) |
 | Tên game (VI / EN) | **Rượt Đuổi** **[ND]** / Getaway (tạm) |
 | Trạng thái | **Bước 1 đã code 2026-12-01** (`scripts/RuotDuoi.ts`, bundle `game-15`), chờ chơi thử |
 
@@ -97,7 +97,7 @@ Xem bảng `STRINGS` trong `scripts/RuotDuoi.ts` (vi / en).
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (chỉ mốc điểm, theo `GameCatalog.ts`, ND chốt 2026-12-05; luật top 10% đã bỏ, sẽ chỉnh sau khi chơi thử): mở game này khi đạt **100 điểm Môtô** (người dùng 2026-12-24, trước 150); đạt **150 điểm** ở game này → mở game 16 (Tăng Mê Cung).
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **12 điểm Đu Dây**; đạt **70 điểm** ở game này → mở Soi Màu.
 39. Gửi kèm điểm: thời gian chơi, số lần chạm cần lái, `kills`, `hits`, `pickups`, `maxCops`. Điểm tối đa hợp lý ≈ 1/giây + 5 × số xe nổ.
 - `ctx.info.devMode` (và `?rdGod=1`): không thua — hết máu thì hồi lại 100 và hiện "Chế độ dev: không thua".
 

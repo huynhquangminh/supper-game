@@ -717,7 +717,8 @@ export class TowerDrop implements GameModule {
                     g.moveTo(cx, cy + 30 * U); g.lineTo(cx, cy + 6 * U); g.stroke();
                     g.moveTo(cx - 8 * U, cy + 14 * U); g.lineTo(cx, cy + 5 * U); g.lineTo(cx + 8 * U, cy + 14 * U); g.stroke();
                 }
-                makeText(ov, label, Math.round(12 * U), INK, cellW - 6 * U, 'bold').node.setPosition(cx, cy - cellH / 2 + 16 * U);
+                // size 11 + 1 U side room: the longest label ("Rơi trúng cây bẫy ruồi") stays on 2 lines (2026-12-26)
+                makeText(ov, label, Math.round(11 * U), INK, cellW - 2 * U, 'bold').node.setPosition(cx, cy - cellH / 2 + 16 * U);
             });
             y -= rows * (cellH + 8 * U);
         };
@@ -732,7 +733,7 @@ export class TowerDrop implements GameModule {
         grid([
             [PIX.coin, 2.6, this.ctx.t('lCoin')], [PIX.pearl, 3.2, this.ctx.t('lPearl')], [PIX.heart_item, 2.8, this.ctx.t('lHeart')],
         ], 1);
-        makeText(ov, this.ctx.t('tutFoot'), Math.round(14 * U), INK, iw).node.setPosition(0, pBot + 78 * U);
+        makeText(ov, this.ctx.t('tutFoot'), Math.round(14 * U), INK, iw).node.setPosition(0, pBot + 84 * U);
         this.button(ov, this.ctx.t('tapToStart'), iw, 46 * U, C.orange, () => {
             this.ctx.storage.set(KEY_TUTORIAL, true);
             this.beginPlaying();
