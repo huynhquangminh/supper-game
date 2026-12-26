@@ -121,6 +121,7 @@ export class MapScreen extends Component {
             candidates: () => this.inviteCandidates(),
             openCount: () => GAME_CATALOG.filter((g) => progress.isUnlocked(g)).length,
             text: (k) => i18n.t('invite.' + k),
+            onShow: (k) => { if (k === 'idle') coreSfx.keeperCall(); },
             nudge: (id) => {
                 const face = this.nodeRoots.get(id)?.getChildByName('face');
                 if (face) tween(face).to(0.1, { scale: new Vec3(1.04, 1.04, 1) }).to(0.15, { scale: new Vec3(1, 1, 1) }).start();

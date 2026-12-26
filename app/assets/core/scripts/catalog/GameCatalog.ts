@@ -75,6 +75,8 @@ const ENTRIES: GameEntry[] = [
     { id: 'game-16', order: 16, bundle: 'game-16',     name: { vi: 'Tăng Mê Cung', en: 'Maze Tanks' } /* tentative names (Claude 2026-12-17) */, color: '#6E8B3D', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-15', minScore: 150, topPercent: 10 }, icon: 'catalog/game-16/icon', cover: 'catalog/game-16/cover' },
     { id: 'game-17', order: 17, bundle: 'game-17',     name: { vi: 'Đấu Trường', en: 'Arena Brawl' } /* tentative names (Claude 2026-12-19) */, color: '#9A6A3A', orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-16', minScore: 55 /* user 2026-12-24 */, topPercent: 10 }, icon: 'catalog/game-17/icon', cover: 'catalog/game-17/cover' },
     { id: 'game-18', order: 18, bundle: 'game-18',     name: { vi: 'Đẩy Thùng', en: 'Crate Push' } /* VI user 2026-12-24, EN [Đề xuất] */, color: '#4A5A8C' /* [Đề xuất] */, orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-17', minScore: 50 /* [Đề xuất] */, topPercent: 10 }, icon: 'catalog/game-18/icon', cover: 'catalog/game-18/cover' },
+    { id: 'game-19', order: 19, bundle: 'game-19',     name: { vi: 'Xạ Thủ', en: 'Sharpshooter' } /* user 2026-12-26 */, color: '#8A3FA0' /* [Đề xuất] */, orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-18', minScore: 50 /* [Đề xuất] */, topPercent: 10 }, icon: 'catalog/game-19/icon', cover: 'catalog/game-19/cover' },
+    { id: 'game-20', order: 20, bundle: 'game-20',     name: { vi: 'Dò Mìn', en: 'Virus Sweep' } /* VI user 2026-12-26, EN [Đề xuất] */, color: '#4FC47A' /* [Đề xuất] */, orientation: 'portrait',  unlock: { kind: 'scoreOrTopPercent', fromGameId: 'game-19', minScore: 50 /* [Đề xuất] */, topPercent: 10 }, icon: 'catalog/game-20/icon', cover: 'catalog/game-20/cover' },
 ];
 
 /** Applies UNLOCK_PHASE to a planned rule. */
@@ -89,8 +91,10 @@ function effectiveUnlock(rule: UnlockRule, phase: UnlockPhase): UnlockRule {
  * "Coming soon" stalls after the last real game (user, 2026-11-24): the map / street always shows
  * 1–2 locked games ahead and clouds that recede, even when the player has reached the last real game.
  * They never unlock. A new real game simply takes the place of the first one.
+ * Hidden for now (user, 2026-12-26: the app stops at game 20): 0 = the clouds and the "more games above"
+ * chip sit right after the last real game. Set back to 4 to show these stalls again.
  */
-export const COMING_SOON_COUNT = 4;
+export const COMING_SOON_COUNT = 0;
 const SOON_COLORS = ['#B197FC', '#FFA94D', '#38D9A9', '#748FFC'];
 
 function comingSoonEntries(real: readonly GameEntry[]): GameEntry[] {

@@ -9,7 +9,7 @@ import { settings } from './SettingsService';
  * Browser preview: browsers keep audio silent until the first click/tap on the page,
  * so a sound at the very start (splash) may be silent there. On a phone it plays.
  */
-export type CoreSound = 'pop1' | 'pop2' | 'pop3' | 'pop4' | 'pop5' | 'pop6' | 'pop7' | 'pop8' | 'cloudOpen' | 'stepA' | 'stepB' | 'click' | 'shopOpen' | 'typeA' | 'typeB' | 'typeC' | 'nameDone';
+export type CoreSound = 'pop1' | 'pop2' | 'pop3' | 'pop4' | 'pop5' | 'pop6' | 'pop7' | 'pop8' | 'cloudOpen' | 'stepA' | 'stepB' | 'click' | 'shopOpen' | 'typeA' | 'typeB' | 'typeC' | 'nameDone' | 'callA' | 'callB';
 
 const FILES: Record<CoreSound, string> = {
     cloudOpen: 'audio/cloud_open',
@@ -24,6 +24,8 @@ const FILES: Record<CoreSound, string> = {
     pop1: 'audio/pop_1', pop2: 'audio/pop_2', pop3: 'audio/pop_3', pop4: 'audio/pop_4',
     pop5: 'audio/pop_5', pop6: 'audio/pop_6', pop7: 'audio/pop_7', pop8: 'audio/pop_8',
     shopOpen: 'audio/shop_open', // XómGem: a stall unlocks, "Mở cửa rồi, xin mời vào!" – 2026-11-22
+    callA: 'audio/call_a',       // street bubble "Lâu quá chưa ghé!": the keeper calls "yoo-hoo" – 2026-12-26
+    callB: 'audio/call_b',
 };
 
 export class CoreSfxService {
@@ -54,6 +56,14 @@ export class CoreSfxService {
     footstep(volume = 0.7): void {
         this.stepToggle = !this.stepToggle;
         this.play(this.stepToggle ? 'stepA' : 'stepB', volume);
+    }
+
+    private callToggle = false;
+
+    /** Stall keeper calling a customer who has not come for days; alternates two pitches. */
+    keeperCall(volume = 0.7): void {
+        this.callToggle = !this.callToggle;
+        this.play(this.callToggle ? 'callA' : 'callB', volume);
     }
 
     /** Splash letter i (0-based): notes rise along a pentatonic scale, the last ones repeat the top note. */

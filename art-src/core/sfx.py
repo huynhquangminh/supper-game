@@ -7,6 +7,7 @@ type_a/b/c  – loading screen S5: one tick per letter while the game name types
 name_done   – S5 / S1: loading bar reaches 100 %, small two-note "ta-da" (2026-11-22).
 pop_1..8    – S1 splash: one bubbly "bụp" per letter of the app name, rising pentatonic notes (2026-11-22).
 shop_open   – XómGem: a stall unlocks ("Mở cửa rồi, xin mời vào!"): shop door bell (two strikes) + bright rising chime (2026-11-22).
+call_a/b    – street: "Lâu quá chưa ghé!" bubble, the keeper calls "yoo-hoo" (two pitches, played alternately, 2026-12-26).
 Run: python3 art-src/core/sfx.py
 """
 import math, os, random, struct, wave
@@ -167,6 +168,28 @@ def pop(f):
         out.append(v * math.exp(-t * 28) * min(1, t / 0.002))
     return out
 
+
+def call(pitch=1.0):
+    """Stall keeper calling an old customer: a bubble pop, then a warm two-note "yoo-hoo" (G5 -> E5)."""
+    total = int(SR * 0.8)
+    out = [0.0] * total
+    for i, v in enumerate(pop(523.25 * pitch)):
+        out[i] += v * 0.45
+    # (start, length, slide-from, note, loudness)
+    for t0, dur, f0, f1, amp in [(0.10, 0.20, 587.33, 783.99, 0.85), (0.33, 0.42, 739.99, 659.25, 1.0)]:
+        ph = 0.0
+        s0 = int(SR * t0)
+        for i in range(int(SR * dur)):
+            t = i / SR
+            f = (f1 + (f0 - f1) * math.exp(-t * 32)) * pitch
+            f *= 1 + 0.010 * math.sin(2 * math.pi * 6 * t) * min(1, t / 0.15)      # light vibrato
+            ph += f / SR
+            v = math.sin(2 * math.pi * ph) + 0.30 * math.sin(4 * math.pi * ph) + 0.10 * math.sin(6 * math.pi * ph)
+            env = min(1, t / 0.025) * min(1, (dur - t) / (dur * 0.55))
+            out[s0 + i] += v * env * amp
+    return out
+
+
 if __name__ == '__main__':
     write('cloud_open', cloud_open())
     write('step_a', step(1.0), 0.55)
@@ -179,4 +202,6 @@ if __name__ == '__main__':
     write('name_done', name_done(), 0.75)
     for k, f in enumerate(POP_NOTES):
         write(f'pop_{k + 1}', pop(f), 0.6)
+    write('call_a', call(1.0), 0.5)
+    write('call_b', call(1.122), 0.5)
     print('wrote', os.path.normpath(os.path.join(OUT, 'cloud_open.wav')))

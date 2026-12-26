@@ -5,6 +5,26 @@
 
 ## Nhật ký
 
+### 2026-12-26 (con phố)
+- **Bong bóng "Lâu quá chưa ghé!" có âm thanh** (người dùng): tiếng chủ quán gọi "ú-u" hai nốt ~0,75 s, hai cao độ thay phiên (`call_a`/`call_b`, tổng hợp trong `art-src/core/sfx.py`), theo công tắc Hiệu ứng. "Mới mở nè" và "Mời vào chơi!" vẫn im.
+- **Tạm thời chỉ làm tới game 20, ẩn các gian "Sắp ra mắt" 21, 22, 23...** (người dùng): `COMING_SOON_COUNT` 4 → 0, code còn giữ. Mây và nhãn "Còn nhiều game phía trên" vẫn để, nằm ngay trên game 20.
+
+### 2026-12-26 (game 19)
+- **Game 19 mới: Xạ Thủ / Sharpshooter** (ý tưởng + tên của người dùng, duyệt thiết kế trên canvas `GgdAWsVoMsweK4bveJygLV`). Người dùng chốt: dọc; nhân vật thân vuông, đầu tròn luôn trắng; leo thang trái phải luân phiên; tia ngắm tự quét từ dưới lên, hết tầm thì tự bắn; trúng thì địch vỡ thành mảnh nhỏ, trượt thì bị bắn lại, **1 mạng**; trúng đầu có chữ khen.
+- **Tia ngắm**: giữ cung chia độ, bỏ tâm dấu +, tia mỏng chỉ dài gần tới cung (người dùng sửa 3 lần). **Đạn có quán tính** đi lên theo tia (người dùng); độ trôi 0,055 giây là Claude chọn.
+- **3 thể loại** Hiện đại / Cổ trang / Nhật Bản, người chơi tự chọn, 2 thể loại sau mở bằng QC; vũ khí ngẫu nhiên trong thể loại; mỗi thể loại 3 trùm; trùm sau 5–8 địch, ngã ba sau 4–8 địch; bỏ địch cầm khiên; bộ 12 màu; mỗi thể loại một bối cảnh, hạ trùm thì đổi màu; âm thanh tách riêng 3 loại (người dùng). Lưỡi Trai, Nón Cối (có cờ Việt Nam) mở sẵn, 4 nhân vật xem QC (người dùng đồng ý).
+- **Bước 1 đã code**, có icon, ảnh bìa, âm thanh, 3 bài nhạc nền. Đã chạy trên Preview; chưa thử trên iPhone. Claude tự chọn, chờ duyệt: điểm, số máu trùm, tốc độ tia, màu `#8A3FA0`, mốc mở khóa 50. Catalog: game 19 đứng thứ 19, **Dò Mìn dời sang thứ 20**, mở bằng 50 điểm Xạ Thủ.
+- **Tốc độ tia** (người dùng, sau khi chơi thử): tốc độ đầu hợp lý, **cứ 10 điểm nhanh thêm 5%, tối đa thêm 20%** (từ 40 điểm giữ 57,6°/giây), thay cho +5°/giây mỗi 5 tầng tới 100°/giây. Đã code.
+- **Sau khi chơi thử** (người dùng): người chơi giữ một vũ khí bốc ngẫu nhiên cả ván (không đổi mỗi tầng); người chơi và địch nhỏ lại 15%; trùm cỡ trung bình; trùm trúng đạn thì chạy lên tầng trên, người chơi đuổi theo. Claude: trùm cỡ 1,0 (trước 1,4), trúng đâu cũng mất 1 máu (trước trúng đầu mất 2) để mỗi phát trúng là một tầng. Đã code.
+
+### 2026-12-26 (game 20)
+- **Đồ ăn cộng giờ** (người dùng): trà đá +5 s (tối đa 2 mỗi màn), xúc xích +7 s (2), nước ngọt xì tin +10 s (1), bát mì tôm +15 s (1); mỗi **màn** (mỗi máy, không phải cả ván) ngẫu nhiên tối đa 2 món, tổng không quá 20 giây. Thay cho trà đá +15 s. ESC / F5 giữ nguyên, tính riêng.
+- **3 mẫu bom, mỗi ván bốc ngẫu nhiên một mẫu** (người dùng chọn mẫu 1, 2, 4): bom virus xanh, virus một mắt, bom đỏ; không trùng ván liền trước.
+- **Vẽ lại "bom"** (người dùng: con virus đầu tiên xấu): bom xanh có gai virus, ngòi cháy, mặt gian; dùng chung cho game, icon, ảnh bìa qua `art-src/game-20/virus.py`. 3 mẫu khác (virus một mắt, bom pixel, bom đỏ) để trên canvas, ô "B · 4 mẫu bom".
+- **Game 20 mới: Dò Mìn** (ý tưởng người dùng; game 19 đang làm song song ở phiên khác). Luật dò mìn, một ván đi từ bàn nhỏ tới bàn lớn. Claude vẽ 3 hướng hình ảnh (Gạch Bông, Quán Net, Máy Bấm), **người dùng chọn Quán Net**: bàn chơi là bàn phím cũ, mìn là virus, điểm hiện trên màn hình CRT. Canvas `LuQGQrp95ecbgSN78A2RuS`. Tên VI **Dò Mìn** do người dùng chốt.
+- **Người dùng chốt 4 ý chống nhàm chán**: quét dây chuyền + combo, tiền giờ chạy lùi, mỗi máy một hình bàn phím, phím đặc biệt ESC / F5 / trà đá. **Bỏ**: virus lây lan, cúp điện, phím kẹt.
+- **Game 20 bước 1 đã code**, có icon, ảnh bìa, nhạc nền, hiệu ứng, 4 bộ bàn phím (2 mở bằng QC). Claude tự chọn, chờ duyệt: tên EN Virus Sweep, màu `#4FC47A`, tối đa 9 cột (bàn 10 cột phím nhỏ quá), vùng đầu mở sẵn, tạm dừng thì che bàn phím, mọi số liệu. Trong catalog lúc đầu tạm đứng thứ 19, đã dời sang 20 khi có game 19.
+
 ### 2026-12-25
 - **Chọn nhân vật áp dụng ngay, ở mọi game có hàng nhân vật** (người dùng báo lỗi "chọn rồi mà phải qua ván khác mới áp dụng"): game 1, 5, 9, 10, 13, 14, 15, 16, 18 trước đây chạm nhân vật đã mở không có tác dụng và mỗi ván bốc ngẫu nhiên. Nay chạm = chọn, dùng ngay và giữ cho các ván sau, giống game 17. Chưa chọn lần nào thì dùng nhân vật đầu hàng (Claude). Bối cảnh, thời tiết, đường vẫn ngẫu nhiên. Đã code.
 - **Game 18 đi chậm lại 20%, thêm 10%, thêm 10% nữa** (người dùng): 5,9 → 4,7 → 4,2 → 3,8 ô/giây (`T.step` 0,17 → 0,262 s). Số giây mỗi khu giữ nguyên.

@@ -15,6 +15,7 @@ import { storage } from '../services/StorageService';
  * - Only stalls fully on screen; at most 3 times per stall per app session.
  * - Nothing while splash / walking / celebration / modal or toast / dragging; 3 s after entering the
  *   street or coming back from a game; 8 s after the player taps a stall.
+ * - Sound: only 'idle' ("Lâu quá chưa ghé!") has one, a short keeper's call (user 2026-12-26).
  * - New player (only one stall open): first after ~4 s, then every ~12 s.
  */
 export type InviteKind = 'new' | 'unplayed' | 'idle';
@@ -86,6 +87,8 @@ export interface InviteHost {
     text(kind: InviteKind): string;
     /** Little bounce of the stall while it is calling. */
     nudge(id: string): void;
+    /** Called when a bubble pops up (sound). */
+    onShow(kind: InviteKind): void;
 }
 
 export class StreetInvites {
@@ -169,6 +172,7 @@ export class StreetInvites {
             .call(() => { if (n.isValid) n.destroy(); })
             .start();
         this.host.nudge(c.id);
+        this.host.onShow(c.kind);
         this.bubble = n;
     }
 }
