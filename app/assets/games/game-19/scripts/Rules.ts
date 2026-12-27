@@ -16,12 +16,12 @@ export const MIN = -20 * Math.PI / 180, MAX = 65 * Math.PI / 180;   // sweep of 
 export const DRIFT = 0.055;
 
 export type Genre = 'gun' | 'bow' | 'nin';
-export type WeaponId = 'pistol' | 'revolver' | 'ak' | 'sniper' | 'bow' | 'crossbow' | 'star' | 'kunai' | 'star6';
+export type WeaponId = 'pistol' | 'revolver' | 'ak' | 'sniper' | 'shotgun' | 'bow' | 'crossbow' | 'spear' | 'star' | 'kunai' | 'star6';
 export type BossId = 'trum' | 'dacnhiem' | 'caoboi' | 'tuongquan' | 'sontac' | 'quanlon' | 'samurai' | 'matquy' | 'truonglao';
 export type KindId = 'thuong' | 'lun' | 'musat' | BossId;
 
 export const GENRES: Genre[] = ['gun', 'bow', 'nin'];
-export const ARMS: Record<Genre, WeaponId[]> = { gun: ['pistol', 'revolver', 'ak', 'sniper'], bow: ['bow', 'crossbow'], nin: ['star', 'kunai', 'star6'] };
+export const ARMS: Record<Genre, WeaponId[]> = { gun: ['pistol', 'revolver', 'ak', 'sniper', 'shotgun'], bow: ['bow', 'crossbow', 'spear'], nin: ['star', 'kunai', 'star6'] };
 export const BOSSES: Record<Genre, BossId[]> = { gun: ['trum', 'dacnhiem', 'caoboi'], bow: ['tuongquan', 'sontac', 'quanlon'], nin: ['samurai', 'matquy', 'truonglao'] };
 export const BOSS_COLOR: Record<BossId, string> = {
     trum: '#6A4FD0', dacnhiem: '#3F6EA8', caoboi: '#E8B26A', tuongquan: '#C8372D', sontac: '#7D9A3E', quanlon: '#2F63CF',

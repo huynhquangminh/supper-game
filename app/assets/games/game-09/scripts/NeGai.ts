@@ -157,6 +157,7 @@ function withAlpha(c: Color, a: number): Color { return new Color(c.r, c.g, c.b,
 
 const STRINGS = {
     vi: {
+        waitTap: 'Chạm để chơi', waitHint: 'Kéo để chạy, chạm để nhảy',
         title: 'NÉ GAI', sub: 'SPIKE DODGE', best: 'Kỷ lục:', play: 'CHƠI', howTo: 'Cách chơi', howToTitle: 'CÁCH CHƠI',
         tut1: 'Chạm màn hình để nhảy lên',
         tut2: 'Vuốt trái / phải để chạy qua lại',
@@ -170,6 +171,7 @@ const STRINGS = {
         unlocked: 'Đã mở khóa {game}!', rank: 'Hạng tạm thời: #{rank}', watchAd: 'Xem QC',
     },
     en: {
+        waitTap: 'Tap to play', waitHint: 'Drag to run, tap to jump',
         title: 'NÉ GAI', sub: 'SPIKE DODGE', best: 'Best:', play: 'PLAY', howTo: 'How to play', howToTitle: 'HOW TO PLAY',
         tut1: 'Tap the screen to jump',
         tut2: 'Swipe left / right to run',
@@ -515,6 +517,7 @@ export class NeGai implements GameModule {
     private menuDeco: { node: Node; baseY: number; phase: number; spin: number }[] = [];
 
     // state
+    private waitN: Node | null = null; private waitL: Label | null = null; private waitT = 0;      // "Tap to play"
     private phase: Phase = 'loading';
     private paused = false;
     private time = 0;
@@ -699,8 +702,11 @@ export class NeGai implements GameModule {
 
     private onTouchStart(e: EventTouch): void {
         if (!this.canControl()) return;
+        const first = !!this.waitN;
+        if (first) this.endWait();
         this.actions++;
-        this.touches.set(e.getID(), { x0: e.getUILocation().x, t0: this.time, moved: 0, dragging: false });
+        // the starting tap is not a jump, but the same finger can go on dragging
+        this.touches.set(e.getID(), { x0: e.getUILocation().x, t0: this.time, moved: first ? 1e6 : 0, dragging: false });
     }
     private onTouchMove(e: EventTouch): void {
         const tr = this.touches.get(e.getID());
@@ -722,6 +728,7 @@ export class NeGai implements GameModule {
         if (id === this.dragId) { this.dragId = -1; this.touchDir = 0; }
     }
     private onKeyDown(e: EventKeyboard): void {
+        if (this.waitN) { if (!this.paused && e.keyCode !== KeyCode.ESCAPE && e.keyCode !== KeyCode.MOBILE_BACK) this.endWait(); return; }
         const k = e.keyCode;
         if (k === KeyCode.ARROW_LEFT || k === KeyCode.KEY_A) this.keyL = true;
         else if (k === KeyCode.ARROW_RIGHT || k === KeyCode.KEY_D) this.keyR = true;
@@ -1033,8 +1040,36 @@ export class NeGai implements GameModule {
         this.loadLook();
         this.phase = 'playing';
         this.resetField();
-        this.play('start');
+        this.showWait();
+    }
+
+    // ---------------------------------------------------------------- "Tap to play" (user 2026-12-27)
+
+    /** The round is on screen but nothing moves until the first touch, after Play, How to play and Play again. */
+    private showWait(): void {
+        if (this.waitN?.isValid) this.waitN.destroy();
+        const { U, W } = this, w = Math.min(W - 40 * U, 330 * U), h = 96 * U;
+        const n = makeNode('wait', this.ctx.root, w, h);
+        n.setPosition(0, this.H * 0.08);
+        const g = n.addComponent(Graphics);
+        g.fillColor = withAlpha(C.ink, 0.92); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = C.red; g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.stroke();
+        this.waitL = makeText(n, this.ctx.t('waitTap'), Math.round(25 * U), C.white, 'bg');
+        this.waitL.node.setPosition(0, 15 * U);
+        makeText(n, this.ctx.t('waitHint'), Math.round(14 * U), C.paper, 'b').node.setPosition(0, -24 * U);
+        this.waitN = n; this.waitT = 0;
+    }
+    private pulseWait(dt: number): void {
+        this.waitT += dt;
+        const k = 1 + 0.05 * Math.sin(this.waitT * 5);
+        this.waitL?.node.setScale(k, k, 1);
+    }
+    /** First touch: this is the real start of the round. */
+    private endWait(): void {
+        this.waitN?.destroy();
+        this.waitN = null; this.waitL = null;
         this.ctx.roundStarted();
+        this.play('start');
     }
 
     private score(): number { return Math.floor(this.alive) + this.starsTaken * 2; }
@@ -1050,7 +1085,8 @@ export class NeGai implements GameModule {
         if (this.paused || this.phase === 'loading') return;
         this.time += dt;
         if (this.phase === 'menu') { this.animateMenu(); return; }
-        if (this.phase === 'playing') {
+        if (this.waitN) this.pulseWait(dt);
+        else if (this.phase === 'playing') {
             this.alive += dt;
             this.playedMs += dt * 1000;
             this.updatePlayer(dt);

@@ -152,6 +152,7 @@ const CAR_L = '#FF6B3D', CAR_R = '#2BC4E8', YEL = '#FFC845', RED = '#E8384F', LI
 
 const STRINGS = {
     vi: {
+        waitTap: 'Chạm để chơi', waitHint: 'Chạm nửa trái, nửa phải để đổi làn',
         tagline: 'HAI XE · HAI NỬA MÀN HÌNH', best: 'Kỷ lục {score}', bestCaps: 'KỶ LỤC {score}', play: 'Chơi', howTo: 'Cách chơi',
         tutLeft: 'Chạm nửa trái:\nxe trái đổi làn', tutRight: 'Chạm nửa phải:\nxe phải đổi làn', tutCardTitle: 'Mỗi xe chỉ có 2 làn của nó',
         tutLine1: 'Vượt qua mỗi vật cản: +1 · Ngôi sao: +1 đến +4', tutLine2: 'Chạm nón: −2 · Chạm ổ gà: −4', tutLine3: 'Đâm xe, rào chắn: hết ván',
@@ -162,6 +163,7 @@ const STRINGS = {
         watchAd: 'Xem QC', faster: 'Nhanh hơn!', oneway: 'Xe ngược chiều!', levelUp: 'Lên trình!', levelFlip: 'Xe trái quay đầu!', levelTag: 'LÊN TRÌNH',
     },
     en: {
+        waitTap: 'Tap to play', waitHint: 'Tap the left or right half to change lanes',
         tagline: 'TWO CARS · TWO HALVES', best: 'Best {score}', bestCaps: 'BEST {score}', play: 'Play', howTo: 'How to play',
         tutLeft: 'Tap left half:\nleft car switches lane', tutRight: 'Tap right half:\nright car switches lane', tutCardTitle: 'Each car has its own 2 lanes',
         tutLine1: 'Pass an obstacle: +1 · Star: +1 to +4', tutLine2: 'Cone: −2 · Pothole: −4', tutLine3: 'Hit a car or a barrier: game over',
@@ -615,6 +617,7 @@ export class TwoCar implements GameModule {
     private cars: PCar[] = [];
 
     // state
+    private waitN: Node | null = null; private waitL: Label | null = null; private waitT = 0;      // "Tap to play"
     private phase: Phase = 'loading';
     private paused = false;
     private objs: Obj[] = [];
@@ -782,7 +785,7 @@ export class TwoCar implements GameModule {
         const music = this.musicOn && !this.paused && this.phase !== 'loading' && !!this.snd.music;
         if (music && !this.musicAudio.playing) { this.musicAudio.clip = this.snd.music!; this.musicAudio.volume = MUSIC_VOL; this.musicAudio.play(); }
         else if (!music && this.musicAudio.playing) this.musicAudio.pause();
-        const want = this.sfxOn && !this.paused && this.phase === 'playing' && !!this.snd.engine;
+        const want = this.sfxOn && !this.paused && this.phase === 'playing' && !this.waitN && !!this.snd.engine;
         if (want === this.engineOn) return;
         this.engineOn = want;
         if (want) {
@@ -872,13 +875,41 @@ export class TwoCar implements GameModule {
         this.showStart();
     }
 
+    // ---------------------------------------------------------------- "Tap to play" (user 2026-12-27)
+
+    /** The round is on screen but nothing moves until the first touch, after Play, How to play and Play again. */
+    private showWait(): void {
+        if (this.waitN?.isValid) this.waitN.destroy();
+        const { U, W } = this, w = Math.min(W - 40 * U, 330 * U), h = 96 * U;
+        const n = makeNode('wait', this.ctx.root, w, h);
+        n.setPosition(0, this.H * 0.08);
+        const g = n.addComponent(Graphics);
+        g.fillColor = new Color(14, 18, 32, 230); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = col('#2BC4E8'); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.stroke();
+        this.waitL = makeText(n, ` ${this.ctx.t('waitTap')} `, Math.round(28 * U), '#FFFFFF', 0, 'italic');
+        this.waitL.node.setPosition(0, 15 * U);
+        makeText(n, this.ctx.t('waitHint'), Math.round(14 * U), '#C9D3E6', 0, 'semi').node.setPosition(0, -24 * U);
+        this.waitN = n; this.waitT = 0;
+    }
+    private pulseWait(dt: number): void {
+        this.waitT += dt;
+        const k = 1 + 0.05 * Math.sin(this.waitT * 5);
+        this.waitL?.node.setScale(k, k, 1);
+    }
+    /** First touch: this is the real start of the round. */
+    private endWait(): void {
+        this.waitN?.destroy();
+        this.waitN = null; this.waitL = null;
+        this.ctx.roundStarted();
+    }
+
     private beginPlaying(): void {
         this.overlay?.destroy(); this.overlay = null;
         // the start / tutorial screens hid the cars (node inactive); a Graphics that was switched off can come back
         // empty, so draw both cars again here (bug 2026-11-24: cars invisible when the round starts)
         this.cars.forEach((c) => { c.node.active = true; this.drawCar(c); this.placeCar(c); });
         this.phase = 'playing';
-        this.ctx.roundStarted();
+        this.showWait();
     }
 
     // ---------------------------------------------------------------- input
@@ -891,6 +922,7 @@ export class TwoCar implements GameModule {
 
     private tap(half: 0 | 1): void {
         if (this.paused || this.phase !== 'playing') return;
+        if (this.waitN) { this.endWait(); return; }      // the starting tap changes no lane
         const c = this.cars[half];
         if (half === 0 && this.levelT > 0) return;      // turning around
         c.lane = (1 - c.lane) as 0 | 1;
@@ -909,6 +941,7 @@ export class TwoCar implements GameModule {
             return;
         }
         if (this.phase !== 'playing') return;
+        if (this.waitN) { this.pulseWait(dt); return; }
         this.playedMs += dt * 1000;
         const v = this.H / this.roadSecs();                 // road speed, px / s
         // level 2 transition

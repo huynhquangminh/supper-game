@@ -32,7 +32,7 @@ const { ccclass } = _decorator;
  * Colours (canvas): dark #1B1030, gold #FFD23F, white, red #FF4D5E / #FF6B74; walls per genre in Art.ts THEMES.
  *
  * Dev (browser Preview): ?xtGod=1 (a miss does not kill), ?xtFloor=N (start on floor N), ?xtScore=N (start with N points: ray speed), ?xtGen=gun|bow|nin,
- * ?xtHero=cap|coi|non|san|ninja|band, ?xtAt=boss|duo (start at the first boss / fork). Keyboard: space = shoot.
+ * ?xtHero=cap|coi|non|san|ninja|band, ?xtAt=boss|duo (start at the first boss / fork), ?xtArm=spear|shotgun|… (player's weapon). Keyboard: space = shoot.
  *
  * Coordinates: canvas units (390 wide), y DOWN; `world` scales them to the screen, node y = -y.
  */
@@ -129,6 +129,7 @@ const T = {
 
 const STRINGS = {
     vi: {
+        waitTap: 'Chạm để chơi', waitHint: 'Tia ngắm quét lên, chạm để bắn',
         title: 'XẠ THỦ', play: 'Chơi', howTo: 'Cách chơi', best: 'Kỷ lục', bestSmall: 'Kỷ lục {n}',
         genreTitle: 'Chọn thể loại', heroTitle: 'Chọn nhân vật', picked: 'Đang chọn', open: 'Chạm để chọn', watchAd: 'Xem QC',
         gun: 'Hiện đại', bow: 'Cổ trang', nin: 'Nhật Bản',
@@ -148,6 +149,7 @@ const STRINGS = {
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!',
     },
     en: {
+        waitTap: 'Tap to play', waitHint: 'The aim sweeps up, tap to shoot',
         title: 'SHARP\nSHOOTER', play: 'Play', howTo: 'How to play', best: 'Best', bestSmall: 'Best {n}',
         genreTitle: 'Pick a world', heroTitle: 'Pick a character', picked: 'Selected', open: 'Tap to pick', watchAd: 'Watch ad',
         gun: 'Modern', bow: 'Ancient', nin: 'Japan',
@@ -167,6 +169,8 @@ const STRINGS = {
         trialNote: "Trial rounds don't count for\nranking or unlocking.", unlocked: '{game} unlocked!',
     },
 };
+/** Over the enemies' heads when the player misses (user 2026-12-27), same in both languages. */
+const LAUGHS = ['hehe', 'haha', 'kaka'];
 const KEY_TUT = 'tutSeen', KEY_HEROES = 'heroes', KEY_HERO_SEL = 'heroSel', KEY_GENRES = 'genres', KEY_GENRE_SEL = 'genreSel';
 const SKINS: SkinId[] = ['cap', 'coi', 'non', 'san', 'ninja', 'band'];
 const FREE_SKINS: SkinId[] = ['cap', 'coi'];
@@ -176,7 +180,7 @@ const GENRE_CARD: Record<Genre, [SkinId, WeaponId]> = { gun: ['cap', 'ak'], bow:
 
 /** art-src/game-19/sfx.py. The three genres have their own shots, hits, jingles and music (user). */
 const SOUNDS = ['button', 'step', 'helmet', 'miss', 'lose', 'unlock',
-    'shot_pistol', 'shot_revolver', 'shot_ak', 'shot_sniper', 'shot_bow', 'shot_crossbow', 'shot_star', 'shot_kunai',
+    'shot_pistol', 'shot_revolver', 'shot_ak', 'shot_sniper', 'shot_shotgun', 'shot_bow', 'shot_crossbow', 'shot_spear', 'shot_star', 'shot_kunai',
     'gun_start', 'gun_hit', 'gun_head', 'gun_boss', 'gun_win', 'bow_start', 'bow_hit', 'bow_head', 'bow_boss', 'bow_win',
     'nin_start', 'nin_hit', 'nin_head', 'nin_boss', 'nin_win'] as const;
 type SoundName = typeof SOUNDS[number];
@@ -328,7 +332,7 @@ export class XaThu implements GameModule {
     private readonly cfg = {
         god: devStr('xtGod') === '1', floor: clamp(parseInt(devStr('xtFloor'), 10) || 0, 0, 200),
         score: clamp(parseInt(devStr('xtScore'), 10) || 0, 0, 999),
-        gen: devStr('xtGen') as Genre, hero: devStr('xtHero') as SkinId, at: devStr('xtAt'),
+        gen: devStr('xtGen') as Genre, hero: devStr('xtHero') as SkinId, at: devStr('xtAt'), arm: devStr('xtArm') as WeaponId,
     };
 
     private top = 0; private bottom = 0;
@@ -344,6 +348,7 @@ export class XaThu implements GameModule {
     private skin: SkinId = 'cap'; private genre: Genre = 'gun';
 
     // round
+    private waitN: Node | null = null; private waitL: Label | null = null; private waitT = 0;      // "Tap to play"
     private phase: Phase = 'loading'; private mode: Mode = 'idle'; private paused = false;
     private st!: Stairs; private flights: FlightView[] = [];
     private me: Figure | null = null; private foes: Figure[] = [];
@@ -497,7 +502,10 @@ export class XaThu implements GameModule {
         this.hint1.string = this.ctx.t('hint1'); this.hint2.string = this.ctx.t('hint2');
     }
     private onKeyDown(e: EventKeyboard): void { if (e.keyCode === KeyCode.SPACE) this.tap(); }
-    private tap(): void { if (this.phase === 'playing' && !this.paused && this.mode === 'aim') this.fire(); }
+    private tap(): void {
+        if (this.waitN) { if (!this.paused) this.endWait(); return; }      // the starting tap does not shoot
+        if (this.phase === 'playing' && !this.paused && this.mode === 'aim') this.fire();
+    }
 
     // ---------------------------------------------------------------- round
 
@@ -520,7 +528,7 @@ export class XaThu implements GameModule {
         this.lv = this.n; this.cam = 0;
         this.growStairs();
         this.cam = st.Y[this.n];
-        this.weapon = st.pick(ARMS[this.genre]);
+        this.weapon = WPN[this.cfg.arm] ? this.cfg.arm : st.pick(ARMS[this.genre]);
         this.newMe();
         this.spawn();
         for (const f of this.foes) { f.drop = 0; f.place(); }
@@ -530,16 +538,45 @@ export class XaThu implements GameModule {
         this.refreshTexts();
         this.paintWalls(1); this.applyCamera(); this.movePetals();
     }
+    // ---------------------------------------------------------------- "Tap to play" (user 2026-12-27)
+
+    /** The round is on screen but nothing moves until the first touch, after Play, How to play and Play again. */
+    private showWait(): void {
+        if (this.waitN?.isValid) this.waitN.destroy();
+        const { U, W } = this, w = Math.min(W - 40 * U, 330 * U), h = 96 * U;
+        const n = makeNode('wait', this.ctx.root, w, h);
+        n.setPosition(0, -this.H * 0.34);
+        const g = n.addComponent(Graphics);
+        g.fillColor = new Color(42, 22, 64, 235); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = col(GOLD); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.stroke();
+        this.waitL = makeText(n, this.ctx.t('waitTap'), Math.round(23 * U), GOLD);
+        this.waitL.node.setPosition(0, 15 * U);
+        makeText(n, this.ctx.t('waitHint'), Math.round(14 * U), '#FFFFFF', 0, 'semi').node.setPosition(0, -24 * U);
+        this.waitN = n; this.waitT = 0;
+    }
+    private pulseWait(dt: number): void {
+        this.waitT += dt;
+        const k = 1 + 0.05 * Math.sin(this.waitT * 5);
+        this.waitL?.node.setScale(k, k, 1);
+    }
+    /** First touch: this is the real start of the round. */
+    private endWait(): void {
+        this.waitN?.destroy();
+        this.waitN = null; this.waitL = null;
+        this.ctx.roundStarted();
+        show(this.hint, true);
+        this.announce();
+        this.own('start', 0.9);
+    }
+
     private beginPlaying(): void {
         this.phase = 'playing';
         this.overlay?.destroy(); this.overlay = null;
         show(this.actors, true);
         this.mode = 'ready'; this.tm = T.readyFirst;
-        this.showHud(true, true);
+        this.showHud(true, false);
         this.refreshTexts();
-        this.ctx.roundStarted();
-        this.announce();
-        this.own('start', 0.9);
+        this.showWait();
         this.updateMusic();
     }
 
@@ -626,6 +663,8 @@ export class XaThu implements GameModule {
             this.streak = 0;
             this.play('miss', 0.7);
             this.pop(this.ctx.t('miss'), m.x, m.y - 100, 24, '#FF8088');
+            const from = Math.floor(Math.random() * LAUGHS.length);
+            this.foes.forEach((q, i) => this.pop(LAUGHS[(from + i) % LAUGHS.length], q.x, q.y - (q.bh + 26) * q.k - (q.foe!.boss ? 44 : 16), 24, '#FFFFFF', 0.1 + i * 0.12, q.d * 6, 20));
             if (this.cfg.god) { this.mode = 'wait'; this.tm = 0.4; return; }
             this.mode = 'counter'; this.tm = T.counter;
             return;
@@ -737,6 +776,7 @@ export class XaThu implements GameModule {
         this.clock += real;
         this.movePetals();
         if (this.phase !== 'playing') return;
+        if (this.waitN) { this.pulseWait(real); this.me!.a = MIN; this.drawDial(); return; }
         this.playT += real;
         let dt = real;
         if (this.slow > 0) { this.slow -= real; dt *= T.slow; }

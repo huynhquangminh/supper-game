@@ -128,6 +128,7 @@ const ENG = '#E8453C', ENG_D = '#A73129', TRAILER = '#2F7DD1';
 
 const STRINGS = {
     vi: {
+        waitTap: 'Chạm để chơi', waitHint: 'Giữ nửa trái, nửa phải để lái',
         tagline: 'Lái xe trên những con đường quen', play: 'Chơi', howTo: 'Cách chơi', best: 'Kỷ lục: {n} điểm',
         picked: 'Ván này bốc được', chipCar: 'Xe', chipRoad: 'Đường', chipSky: 'Trời', carGoc: 'Công nông', carDua: 'Chở dừa', carBat: 'Mui bạt', carRom: 'Chở rơm',
         roadDat: 'Đất đỏ', roadQl: 'Quốc lộ', roadLang: 'Đường làng', roadLua: 'Ruộng lúa', roadCat: 'Sa mạc', roadTuyet: 'Tuyết', skyDay: 'Sáng', skyNight: 'Tối',
@@ -143,6 +144,7 @@ const STRINGS = {
         praise4: 'Cua đẹp đó!', praise5: 'Êm ru!', praise6: 'Bon bon!',
     },
     en: {
+        waitTap: 'Tap to play', waitHint: 'Hold the left or right half to steer',
         tagline: 'Drive the roads you know', play: 'Play', howTo: 'How to play', best: 'Best: {n} pts',
         picked: 'This round', chipCar: 'Vehicle', chipRoad: 'Road', chipSky: 'Sky', carGoc: 'Classic', carDua: 'Coconuts', carBat: 'Tarp', carRom: 'Straw',
         roadDat: 'Red dirt', roadQl: 'Highway', roadLang: 'Village road', roadLua: 'Rice fields', roadCat: 'Desert', roadTuyet: 'Snow', skyDay: 'Day', skyNight: 'Night',
@@ -670,6 +672,7 @@ export class LaiXee implements GameModule {
     private bubble: Node | null = null;
 
     // state
+    private waitN: Node | null = null; private waitL: Label | null = null; private waitT = 0;      // "Tap to play"
     private phase: Phase = 'loading';
     private paused = false;
     private chunks: Chunk[] = [];
@@ -796,7 +799,10 @@ export class LaiXee implements GameModule {
             const p = e.getUILocation();
             return ut.convertToNodeSpaceAR(new Vec3(p.x, p.y, 0)).x < 0 ? -1 : 1;
         };
-        touch.on(Node.EventType.TOUCH_START, (e: EventTouch) => { this.touches.set(e.getID(), side(e)); });
+        touch.on(Node.EventType.TOUCH_START, (e: EventTouch) => {
+            if (this.waitN) { if (!this.paused) this.endWait(); return; }      // the starting tap does not steer
+            this.touches.set(e.getID(), side(e));
+        });
         touch.on(Node.EventType.TOUCH_MOVE, (e: EventTouch) => { if (this.touches.has(e.getID())) this.touches.set(e.getID(), side(e)); });
         const up = (e: EventTouch) => { this.touches.delete(e.getID()); };
         touch.on(Node.EventType.TOUCH_END, up);
@@ -834,7 +840,7 @@ export class LaiXee implements GameModule {
 
     /** Engine loop: only while driving. */
     private updateEngine(): void {
-        const want = this.sfxOn && !this.paused && this.phase === 'playing' && !!this.snd.engine;
+        const want = this.sfxOn && !this.paused && this.phase === 'playing' && !this.waitN && !!this.snd.engine;
         if (want === this.engineOn) return;
         this.engineOn = want;
         if (want) {
@@ -901,17 +907,46 @@ export class LaiXee implements GameModule {
         this.showStart();
     }
 
+    // ---------------------------------------------------------------- "Tap to play" (user 2026-12-27)
+
+    /** The round is on screen but nothing moves until the first touch, after Play, How to play and Play again. */
+    private showWait(): void {
+        if (this.waitN?.isValid) this.waitN.destroy();
+        const { U, W } = this, w = Math.min(W - 40 * U, 330 * U), h = 96 * U;
+        const n = makeNode('wait', this.ctx.root, w, h);
+        n.setPosition(0, -this.H * 0.39);      // below the car, the first bend stays in sight
+        const g = n.addComponent(Graphics);
+        g.fillColor = new Color(30, 30, 30, 225); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = col(YEL); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.stroke();
+        this.waitL = makeText(n, this.ctx.t('waitTap'), Math.round(24 * U), YEL, 0, 'display');
+        this.waitL.node.setPosition(0, 15 * U);
+        makeText(n, this.ctx.t('waitHint'), Math.round(14 * U), CREAM, 0, 'bold').node.setPosition(0, -24 * U);
+        this.waitN = n; this.waitT = 0;
+    }
+    private pulseWait(dt: number): void {
+        this.waitT += dt;
+        const k = 1 + 0.05 * Math.sin(this.waitT * 5);
+        this.waitL?.node.setScale(k, k, 1);
+    }
+    /** First touch: this is the real start of the round. */
+    private endWait(): void {
+        this.waitN?.destroy();
+        this.waitN = null; this.waitL = null;
+        this.ctx.roundStarted();
+    }
+
     private beginPlaying(): void {
         this.overlay?.destroy(); this.overlay = null;
         this.hudOp.opacity = 255;
         this.carOp.opacity = 255;
         this.phase = 'playing';
-        this.ctx.roundStarted();
+        this.showWait();
     }
 
     // ---------------------------------------------------------------- input
 
     private onKeyDown(e: EventKeyboard): void {
+        if (this.waitN) { if (!this.paused && e.keyCode !== KeyCode.ESCAPE && e.keyCode !== KeyCode.MOBILE_BACK) this.endWait(); return; }
         const c = e.keyCode;
         if (c === KeyCode.KEY_A || c === KeyCode.ARROW_LEFT) this.keys.l = true;
         else if (c === KeyCode.KEY_D || c === KeyCode.ARROW_RIGHT) this.keys.r = true;
@@ -939,6 +974,7 @@ export class LaiXee implements GameModule {
             return;
         }
         if (this.phase !== 'playing') return;
+        if (this.waitN) { this.pulseWait(dt); return; }
         this.playT += dt;
         // speed steps
         if (Number.isNaN(this.cfg.speed)) {

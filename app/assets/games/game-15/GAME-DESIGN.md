@@ -34,6 +34,8 @@
 
 ## C. Lối chơi
 
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (xe và cảnh sát chưa chạy; cú chạm bắt đầu không bẻ lái). Code: `showWait` / `endWait`.
+
 13. Né xe cảnh sát, dụ chúng tông nhau / vào vật cản / dính bom.
 14. **Điều khiển** **[ND: cần điều khiển ảo]**: cần ở giữa dưới màn hình; chạm bất kỳ đâu ở **nửa dưới** màn hình rồi kéo, hướng từ tâm cần tới ngón tay là hướng xe muốn đi; xe **luôn tự chạy**, quay về hướng đó với tốc độ quay giới hạn; thả tay xe đi thẳng. Máy tính: mũi tên / WASD.
 15. Dọc. **[ND]** Camera bám xe, hướng bắc luôn ở trên (bản đồ không xoay).
@@ -130,3 +132,10 @@ Lệnh thử trên Preview: `?rdGod=1`, `?rdStart=60` (đồng hồ độ khó b
 ## Chọn nhân vật (người dùng 2026-12-25)
 
 Thay luật cũ "mỗi ván bốc ngẫu nhiên": **chạm mẫu đã mở ở màn bắt đầu = chọn**, áp dụng ngay cho ván này và giữ cho các ván sau (khóa `selected` trong `ctx.storage`); mở bằng QC xong thì chọn luôn; chưa chọn lần nào = mẫu đầu hàng.
+
+## Cập nhật 2026-12-27 (người dùng)
+- **Hộp máu đổi hình**: bỏ trái tim, thay bằng **hộp y tế vuông** (nền trắng, chữ thập đỏ, quai xách trên đầu). Tác dụng giữ nguyên (+50 máu, chỉ xuất hiện khi đã mất máu).
+- **Vật phẩm tăng tốc** (mới): ô vuông xanh dương có 2 mũi tên vàng; nhặt được thì **xe chạy nhanh hơn trong 2 giây** (người dùng), có 2 ngọn lửa sau đuôi xe, chữ "TĂNG TỐC!", tiếng "vút" (`sounds/boost.wav`, `art-src/game-15/sfx.py`). **[Đề xuất]**: nhanh hơn ×1,6; xuất hiện lần đầu ở giây 8, sau đó 9–13 s một lần, mỗi lúc chỉ 1 cái trên đường, tồn tại 12 s (`T.boostMul`, `T.boostFirst`, `T.boostEvery`, `T.boostLife`). Xe cảnh sát không nhanh lên theo.
+- **Bánh xe lăn**: trên phần bánh xe lộ ra có vân lốp chạy theo tốc độ xe (tăng tốc thì chạy nhanh hơn), chỉ xe người chơi (`T.treadSpace`, `T.treadRate`).
+- ⚠️ Canvas thiết kế (artboard F · Vật phẩm) chưa có hộp y tế và vật phẩm tăng tốc.
+- **Khiên hất tung** (mới, người dùng): chỉ xuất hiện **khi đạt 200 điểm** trở lên; nhặt được thì trước đầu xe có **viền khiên phát sáng trong 5 giây**, xe cảnh sát chạm viền bị **hất văng xoay vòng rồi nổ** (+5 điểm mỗi xe, như xe CS tông nhau). Viền chỉ che phía trước; bị tông hông/đuôi vẫn theo luật cũ. Giây cuối viền nhấp nháy. Icon: ô vuông xám, đầu xe đỏ + vòng cung xanh. **[Đề xuất]**: vật phẩm khiên ra 2 s sau khi đạt 200 điểm, sau đó 15–20 s một lần (chỉ khi không có khiên đang bật/đang nằm trên đường), tồn tại 12 s, văng xa 70 (`T.shieldDelay`, `T.shieldEvery`, `T.shieldLife`, `T.flingDist`); dùng chung tiếng "vút" của tăng tốc. Lệnh thử `?rdShieldFrom=0` (khiên có từ đầu ván).

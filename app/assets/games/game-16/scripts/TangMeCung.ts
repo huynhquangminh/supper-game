@@ -112,7 +112,7 @@ function addBtnIcon(label: Label, kind: BtnIcon, size: number, c: Color): void {
 
 const T = {
     tankK: 0.62,           // tank length = 62 % of a cell
-    playerSpeed: 2.2,      // cells / s
+    playerSpeed: 1.98,     // cells / s (−10%, user 2026-12-27: easier to aim)
     playerTurn: Math.PI * 3, // rad / s (540°/s; user 2026-12-17: controls felt hard -> turn faster, drive while turning)
     stickR: 58, knobR: 26, stickDead: 8,
     stickShow: 10,         // a finger must move this far (design px) before the stick appears (a quick tap = fire)
@@ -230,6 +230,7 @@ const TRACK = '#3A3F33', TRACK_HI = '#7C8270', CARD = '#3B4530', CARD2 = '#4A553
 
 const STRINGS = {
     vi: {
+        waitTap: 'Chạm để chơi', waitHint: 'Kéo để lái, chạm để bắn',
         title1: 'TĂNG', title2: 'MÊ CUNG', skinVang: 'Vàng', skinRanri: 'Rằn Ri', skinTuyet: 'Tuyết', skinDem: 'Đêm', watchAd: 'Xem QC', skinsTitle: 'XE CỦA BẠN · CHẠM ĐỂ CHỌN', play: 'Chơi', howTo: 'Cách chơi', best: 'KỶ LỤC',
         maze: 'MÊ CUNG {n}', typeStatic: 'TĨNH', bgSand: 'SA BÀN CÁT', bgSnow: 'TUYẾT', bgJungle: 'RỪNG RẬM', bgPort: 'CẢNG CONTAINER', drive: 'KÉO Ở ĐÂU CŨNG LÁI ĐƯỢC', fire: 'CHẠM NHANH ĐỂ BẮN', fire2: 'CHẠM 2 LẦN ĐỂ BẮN',
         how1: 'Đặt ngón tay ở đâu cũng được rồi kéo để lái', how2: 'Chạm nhanh lên màn hình để bắn (đang lái thì chạm bằng ngón khác)', how2d: 'Chạm 2 lần lên màn hình để bắn (đang lái thì chạm bằng ngón khác)', how3: 'Đạn dội tường — cẩn thận đạn của chính bạn!',
@@ -244,6 +245,7 @@ const STRINGS = {
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', rank: 'Hạng tạm thời (3 ngày)',
     },
     en: {
+        waitTap: 'Tap to play', waitHint: 'Drag to drive, tap to shoot',
         title1: 'MAZE', title2: 'TANKS', skinVang: 'Gold', skinRanri: 'Camo', skinTuyet: 'Snow', skinDem: 'Night', watchAd: 'Watch ad', skinsTitle: 'YOUR TANK · TAP TO PICK', play: 'Play', howTo: 'How to play', best: 'BEST',
         maze: 'MAZE {n}', typeStatic: 'CLASSIC', bgSand: 'SAND TABLE', bgSnow: 'SNOW', bgJungle: 'JUNGLE', bgPort: 'CONTAINER PORT', drive: 'DRAG ANYWHERE TO DRIVE', fire: 'QUICK TAP TO FIRE', fire2: 'DOUBLE TAP TO FIRE',
         how1: 'Put a finger anywhere and drag to drive', how2: 'Quick tap anywhere to fire (while driving, tap with another finger)', how2d: 'Double tap anywhere to fire (while driving, use another finger)', how3: 'Shots bounce — watch out for your own!',
@@ -662,6 +664,7 @@ export class TangMeCung implements GameModule {
     private pickups = 0;
 
     // round state
+    private waitN: Node | null = null; private waitL: Label | null = null; private waitT = 0;      // "Tap to play"
     private phase: Phase = 'loading';
     private paused = false;
     private mazeNo = 1;
@@ -821,8 +824,11 @@ export class TangMeCung implements GameModule {
         // (user 2026-12-17: the stick + fire button was hard to use). A second finger can tap while the first drives.
         touch.on(Node.EventType.TOUCH_START, (e: EventTouch) => {
             if (this.phase !== 'playing') return;
+            const first = !!this.waitN;
+            if (first) { if (this.paused) return; this.endWait(); }
             const p = local(e);
-            this.touches.set(e.getID(), { t: Date.now(), x: p.x, y: p.y, moved: false });
+            // t = 0: the starting tap does not fire, the same finger can go on driving
+            this.touches.set(e.getID(), { t: first ? 0 : Date.now(), x: p.x, y: p.y, moved: false });
             if (this.joyId === null) {
                 this.joyId = e.getID();
                 this.stickShown = false;
@@ -1274,12 +1280,41 @@ export class TangMeCung implements GameModule {
         this.showStart();
         this.updateMusic();
     }
+    // ---------------------------------------------------------------- "Tap to play" (user 2026-12-27)
+
+    /** The round is on screen but nothing moves until the first touch, after Play, How to play and Play again. */
+    private showWait(): void {
+        if (this.waitN?.isValid) this.waitN.destroy();
+        const { U, W } = this, w = Math.min(W - 40 * U, 330 * U), h = 96 * U;
+        const n = makeNode('wait', this.ctx.root, w, h);
+        n.setPosition(0, -this.H * 0.42);      // under the maze, so it can be studied
+        const g = n.addComponent(Graphics);
+        g.fillColor = new Color(30, 36, 22, 235); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = col(YEL); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.stroke();
+        this.waitL = makeText(n, this.ctx.t('waitTap'), Math.round(28 * U), YEL, 0, 'display');
+        this.waitL.node.setPosition(0, 15 * U);
+        makeText(n, this.ctx.t('waitHint'), Math.round(14 * U), CREAM, 0, 'semi').node.setPosition(0, -24 * U);
+        this.waitN = n; this.waitT = 0;
+    }
+    private pulseWait(dt: number): void {
+        this.waitT += dt;
+        const k = 1 + 0.05 * Math.sin(this.waitT * 5);
+        this.waitL?.node.setScale(k, k, 1);
+    }
+    /** First touch: this is the real start of the round. */
+    private endWait(): void {
+        this.waitN?.destroy();
+        this.waitN = null; this.waitL = null;
+        this.ctx.roundStarted();
+        this.introT = 0;      // the wait screen was the moment to look at the maze
+    }
+
     private beginPlaying(): void {
         this.overlay?.destroy(); this.overlay = null;
         this.hudOp.opacity = 255;
         this.phase = 'playing';
         this.updateMusic();
-        this.ctx.roundStarted();
+        this.showWait();
     }
 
     // ---------------------------------------------------------------- input
@@ -1303,6 +1338,7 @@ export class TangMeCung implements GameModule {
         this.keys = { l: false, r: false, u: false, d: false };
     }
     private onKeyDown(e: EventKeyboard): void {
+        if (this.waitN) { if (!this.paused && e.keyCode !== KeyCode.ESCAPE && e.keyCode !== KeyCode.MOBILE_BACK) this.endWait(); return; }
         if (e.keyCode === KeyCode.SPACE) { this.fire(); return; }
         this.setKey(e.keyCode, true);
     }
@@ -1330,6 +1366,7 @@ export class TangMeCung implements GameModule {
             return;
         }
         if (this.phase !== 'playing') return;
+        if (this.waitN) { this.pulseWait(dt); this.drawDynamic(); this.updateHud(); return; }
         this.playT += dt;
         if (this.introT > 0) {
             this.introT -= dt;

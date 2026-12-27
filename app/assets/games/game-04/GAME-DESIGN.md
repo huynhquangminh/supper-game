@@ -43,6 +43,8 @@
 
 ## C. Lối chơi
 
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (thanh chưa trôi). Code: `showWait` / `endWait`.
+
 13. ⭐ **Vòng chơi cốt lõi** → Thanh trôi lên; Tí đứng trên thanh trôi theo. Kéo tay để đi ra khỏi thanh → Tí rơi (trọng lực) xuống thanh thấp hơn. Né kẻ địch, nhặt xu và ngọc. **[ND]**
 14. ⭐ **Điều khiển** → Chạm và kéo ngang ở bất kỳ đâu: Tí di chuyển **đúng bằng quãng ngón tay kéo** (kéo tương đối), một tay. **[ND]** Không có nút nhảy.
 15. ⭐ **Hướng màn hình** → Dọc. **[ND]**

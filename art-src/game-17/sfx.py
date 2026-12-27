@@ -8,6 +8,10 @@ button : short click
 lose   : falling horn + thud (round over)
 pickup : two bright notes (an item is picked up)
 block  : short metal ping (Vùng Khiên stops a hit from behind)
+cheer  : crowd roar swelling up (high combo, user 2026-12-27)
+boo    : low crowd boos (player hit many times)
+rage   : rising chime (rage bar full)
+spin   : big whoosh + ring (spin slash)
 Usage: python3 sfx.py <app_dir>
 """
 import math, os, random, struct, sys, wave
@@ -113,4 +117,28 @@ def tone(f, dur, decay=3.0, harm=(1, 0.3, 0.12)):
 write('pickup', tone(880, 0.09, 2) + tone(1318.5, 0.18, 2.5), 0.55)
 # block: metal ping
 write('block', mix(tone(1560, 0.25, 4, (1, 0.5, 0.25, 0.1)), [v * 0.5 for v in thud(300, 200, 0.05, 0.6)]), 0.55)
+def crowd(dur, lo, hi, mod_hz, level_curve):
+    n = int(dur * SR); out = []; y1 = 0.0; y2 = 0.0
+    for i in range(n):
+        t = i / n
+        y1 += lo * (random.uniform(-1, 1) - y1)
+        y2 += hi * (y1 - y2)
+        band = y1 - y2
+        am = 0.75 + 0.25 * math.sin(2 * math.pi * mod_hz * i / SR + 3 * math.sin(2 * math.pi * 0.7 * i / SR))
+        out.append(band * am * level_curve(t))
+    return out
+
+
+# cheer: roar that swells then fades
+write('cheer', crowd(1.6, 0.35, 0.05, 6.0, lambda t: min(1, t * 4) * (1 - t) ** 0.8), 0.6)
+# boo: low murmured "ooo" (noise + falling low hum)
+hum = []; ph = 0.0; n = int(1.3 * SR)
+for i in range(n):
+    t = i / n; ph += 2 * math.pi * (150 - 40 * t) / SR
+    hum.append(math.sin(ph) * 0.35 * min(1, t * 5) * (1 - t))
+write('boo', mix(crowd(1.3, 0.12, 0.02, 3.0, lambda t: min(1, t * 5) * (1 - t)), hum), 0.55)
+# rage: rising three-note chime
+write('rage', tone(660, 0.08, 2) + tone(880, 0.08, 2) + tone(1320, 0.3, 2.5), 0.55)
+# spin: long whoosh + low thud
+write('spin', mix(whoosh(0.42, 0.05, 0.5, 1.0), [v * 0.6 for v in thud(110, 50, 0.2, 0.3)]), 0.7)
 print('ok', OUT)

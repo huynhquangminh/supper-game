@@ -13,7 +13,9 @@ const { ccclass } = _decorator;
  * Drag the virtual stick at the bottom of the screen to steer: the car always drives and turns towards the stick
  * direction. Police cars chase the player; police cars that touch each other (or an obstacle, or a bomb) explode.
  *   - 100 HP. Hit by a police car / hitting one / touching a bomb: −50 (second time = round over). (user 2026-12-01)
- *   - Items: health box +50, bomb crate = 3 bombs dropped behind the car automatically. (user 2026-12-01)
+ *   - Items: medical box +50 (was a heart, user 2026-12-27), bomb crate = 3 bombs dropped behind the car automatically
+ *     (user 2026-12-01), speed boost = faster for 2 s (user 2026-12-27), ram shield from 200 points = a bumper arc in
+ *     front of the car for 5 s that flings police cars away and blows them up (user 2026-12-27).
  *   - Score: +1 per second alive, +5 per police car exploded. (user 2026-12-01)
  *   - Police count: 3 at the start, +1 every 3 s, at most 12 at once (user 2026-12-01). A new police type every 30 s.
  * The player picks one of 4 cars (look only, kept for every round); each round draws one of 6 places.
@@ -28,7 +30,7 @@ const { ccclass } = _decorator;
  *          yellow #FFC93C, green #51CF66.
  *
  * Dev (browser Preview): ?rdGod=1 (cannot lose), ?rdStart=60 (start the clock at 60 s), ?rdBg=desert|beach|street|snow|site|port,
- *   ?rdCar=pickup|convert|bocat|duarung, ?rdOnly=patrol|moto|suv|van|interceptor|dozer, ?rdSpeed=240, ?rdMax=12.
+ *   ?rdCar=pickup|convert|bocat|duarung, ?rdOnly=patrol|moto|suv|van|interceptor|dozer, ?rdSpeed=240, ?rdMax=12, ?rdShieldFrom=0.
  * Keyboard: arrows / WASD steer towards that direction.
  * Sizes are design px of a 390-wide screen multiplied by U = width / 390. Origin = screen centre, y up.
  * Headings: 0 = up, positive = clockwise. dir(h) = (sin h, cos h). Node angle = -h in degrees.
@@ -125,6 +127,11 @@ const T = {
     bumpSlow: 0.45, bumpTime: 0.5,
     healthDelay: [4, 7] as [number, number], healthLife: 12,
     crateFirst: 4, crateEvery: [6, 9] as [number, number], crateLife: 12,   // bomb crates twice as often (user 2026-12-04; was 8 / 12–18)
+    boostTime: 2,         // speed boost lasts 2 s (user 2026-12-27)
+    boostMul: 1.6, boostFirst: 8, boostEvery: [9, 13] as [number, number], boostLife: 12,   // [Đề xuất]
+    shieldFrom: 200, shieldTime: 5,   // ram shield: from 200 points, lasts 5 s (user 2026-12-27)
+    shieldDelay: 2, shieldEvery: [15, 20] as [number, number], shieldLife: 12, flingDist: 70,   // [Đề xuất]
+    treadSpace: 7, treadRate: 0.15,   // rolling tyre treads (user 2026-12-27): line gap (drawing units), scroll share of the real speed
     bombsPerCrate: 3, bombGap: 0.4, bombArm: 0.6, bombLife: 10, bombR: 12, blastR: 46,
     itemR: 20,
     cell: 420,            // ground cell size (design px)
@@ -167,6 +174,7 @@ const WHEEL = '#1A1A1A', GLASS = '#2B3A4A', POL_W = '#F4F6FA', POL_B = '#1D3F8F'
 
 const STRINGS = {
     vi: {
+        waitTap: 'Chạm để chơi', waitHint: 'Kéo ở nửa dưới màn hình để lái',
         title: 'RƯỢT ĐUỔI', tagline: 'Né cảnh sát, dụ chúng tự tông nhau!', play: 'Chơi', howTo: 'Cách chơi',
         best: 'Kỷ lục:', chipCar: 'Xe:', chipBg: 'Nơi:',
         carPickup: 'Bán Tải', carConvert: 'Mui Trần', carBocat: 'Bọ Cát', carDuarung: 'Đua Rừng',
@@ -174,9 +182,9 @@ const STRINGS = {
         copPatrol: 'Tuần Tra', copMoto: 'Mô Tô CS', copSuv: 'SUV Chặn Đầu', copVan: 'Xe Thùng', copInterceptor: 'Truy Kích', copDozer: 'Xe Ủi',
         hp: 'Máu {n}/100', stickHint: 'Kéo cần để lái · xe luôn tự chạy',
         tut1: 'Kéo cần điều khiển để lái, xe luôn tự chạy', tut2: 'Dụ xe cảnh sát tông nhau: +5 điểm mỗi xe nổ',
-        tut3: 'Bị tông hoặc dính bom: −50 máu. Hết máu là thua', tut4: 'Hộp máu +50 · thùng bom tự rải 3 quả sau xe',
+        tut3: 'Bị tông hoặc dính bom: −50 máu. Hết máu là thua', tut4: 'Hộp y tế +50 · tăng tốc 2 giây · thùng bom rải 3 quả',
         tut5: '+1 điểm mỗi giây sống sót', tut6: 'Tông vào đuôi xe CS: xe CS nổ, không mất máu', tapToStart: 'CHẠM ĐỂ BẮT ĐẦU',
-        boom: 'BÙM! +{n}', plusHp: '+50 máu', bombs: 'Bom ×3', newCop: 'Có {name}!', devBack: 'Chế độ dev: không thua',
+        boom: 'BÙM! +{n}', plusHp: '+50 máu', boost: 'TĂNG TỐC!', shield: 'KHIÊN HẤT TUNG!', bombs: 'Bom ×3', newCop: 'Có {name}!', devBack: 'Chế độ dev: không thua',
         caught: 'BỊ BẮT RỒI!', byCop: 'Xe {name} tông lần 2', byBomb: 'Dính bom', trialOver: 'HẾT VÁN CHƠI THỬ',
         rowAlive: 'Sống sót {n} giây', rowKills: 'Xe cảnh sát nổ ×{n}',
         newBest: 'Kỷ lục mới!', bestLine: 'Kỷ lục', rank: 'Hạng tạm thời (3 ngày)',
@@ -184,6 +192,7 @@ const STRINGS = {
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', watchAd: 'Xem QC',
     },
     en: {
+        waitTap: 'Tap to play', waitHint: 'Drag on the lower half to steer',
         title: 'HOT PURSUIT', tagline: 'Dodge the police, make them crash!', play: 'Play', howTo: 'How to play',
         best: 'Best:', chipCar: 'Car:', chipBg: 'Place:',
         carPickup: 'Pickup', carConvert: 'Convertible', carBocat: 'Dune Buggy', carDuarung: 'Rally',
@@ -191,9 +200,9 @@ const STRINGS = {
         copPatrol: 'Patrol', copMoto: 'Police bike', copSuv: 'Blocker SUV', copVan: 'Van', copInterceptor: 'Interceptor', copDozer: 'Dozer',
         hp: 'HP {n}/100', stickHint: 'Drag the stick to steer · the car keeps driving',
         tut1: 'Drag the stick to steer, the car keeps driving', tut2: 'Make police cars crash: +5 for each one',
-        tut3: 'Hit or bombed: −50 HP. No HP left: game over', tut4: 'Health box +50 · bomb crate drops 3 bombs behind you',
+        tut3: 'Hit or bombed: −50 HP. No HP left: game over', tut4: 'Med kit +50 · 2 s speed boost · crate drops 3 bombs',
         tut5: '+1 point every second you survive', tut6: 'Ram a police car from behind: it blows up', tapToStart: 'TAP TO START',
-        boom: 'BOOM! +{n}', plusHp: '+50 HP', bombs: 'Bombs ×3', newCop: '{name} incoming!', devBack: 'Dev mode: no game over',
+        boom: 'BOOM! +{n}', plusHp: '+50 HP', boost: 'BOOST!', shield: 'RAM SHIELD!', bombs: 'Bombs ×3', newCop: '{name} incoming!', devBack: 'Dev mode: no game over',
         caught: 'BUSTED!', byCop: 'Second hit by the {name}', byBomb: 'Hit by a bomb', trialOver: 'TRIAL OVER',
         rowAlive: 'Survived {n} s', rowKills: 'Police cars wrecked ×{n}',
         newBest: 'New best!', bestLine: 'Best', rank: 'Temporary rank (3 days)',
@@ -202,7 +211,7 @@ const STRINGS = {
     },
 };
 const MUSIC_VOL = 0.16;   // the file is mastered louder than the other games' loops
-const SOUNDS = ['siren', 'boom', 'hit', 'pickup', 'drop', 'bump', 'button', 'lose'] as const;
+const SOUNDS = ['siren', 'boom', 'hit', 'pickup', 'boost', 'drop', 'bump', 'button', 'lose'] as const;
 type SoundName = typeof SOUNDS[number];
 const SIREN_VOL = 0.35;
 
@@ -339,9 +348,11 @@ const FREE_CARS: CarId[] = ['pickup', 'convert'];
 const KEY_CARS = 'cars';
 const KEY_SEL = 'selected';   // the picked look (user 2026-12-25)
 const SHADOW = '#00000040';
-const CARS: Record<CarId, { nameKey: string; wid: number; len: number; draw: (p: Pen) => void }> = {
+/** treads: visible outer strip of each tyre [x0, x1, y0, y1] (drawing units) where the rolling tread lines are drawn. */
+const CARS: Record<CarId, { nameKey: string; wid: number; len: number; treads: number[][]; draw: (p: Pen) => void }> = {
     pickup: {
         nameKey: 'carPickup', wid: 58, len: 140,
+        treads: [[4.5, 9.5, 25, 45], [70.5, 75.5, 25, 45], [4.5, 9.5, 107, 127], [70.5, 75.5, 107, 127]],
         draw: (p) => {
             p.ell(43, 80, 34, 70, SHADOW);
             p.rect(3, 22, 10, 26, 3, WHEEL); p.rect(67, 22, 10, 26, 3, WHEEL); p.rect(3, 104, 10, 26, 3, WHEEL); p.rect(67, 104, 10, 26, 3, WHEEL);
@@ -357,6 +368,7 @@ const CARS: Record<CarId, { nameKey: string; wid: number; len: number; draw: (p:
     // convert + mini redrawn 2026-12-05 (user: they looked bad; design art-src/game-15/cars_redesign.png, approved)
     convert: {
         nameKey: 'carConvert', wid: 56, len: 140,
+        treads: [[4.5, 10, 29, 47], [70, 75.5, 29, 47], [4.5, 10, 107, 127], [70, 75.5, 107, 127]],
         draw: (p) => {
             // yellow roadster: pinched waist, darker centre stripe on the hood, open cabin with 2 orange bucket seats,
             // steering wheel, chrome roll bar, rear deck line, black spoiler
@@ -378,6 +390,7 @@ const CARS: Record<CarId, { nameKey: string; wid: number; len: number; draw: (p:
     // bocat + duarung added 2026-12-24 (user picked them from art-src/game-15/cars_new.png; Tia Chớp + Mini Cổ removed)
     bocat: {
         nameKey: 'carBocat', wid: 62, len: 146,
+        treads: [[2, 11, 23, 47], [69, 78, 23, 47], [2, 12, 101, 129], [68, 78, 101, 129]],
         draw: (p) => {
             // dune buggy: blue open frame, big knobby tyres, light bar, roll cage, 2 orange seats,
             // open engine at the back, spare tyre
@@ -403,6 +416,7 @@ const CARS: Record<CarId, { nameKey: string; wid: number; len: number; draw: (p:
     },
     duarung: {
         nameKey: 'carDuarung', wid: 56, len: 136,
+        treads: [[5.5, 10.5, 27, 45], [69.5, 74.5, 27, 45], [5.5, 10.5, 105, 125], [69.5, 74.5, 105, 125]],
         draw: (p) => {
             // rally hatchback: orange, white diagonal hood stripe, roof pod with 4 lights, number 7, roof rack, mud flaps
             const B = ORANGE, BD = '#E0850A';
@@ -561,7 +575,11 @@ function cellKey(i: number, j: number): number { return (i + 32768) * 65536 + (j
 interface Body { x: number; y: number; h: number; r: number; d: number }
 interface Cop extends Body { spec: CopSpec; node: Node; va: number; age: number; lights: UIOpacity[]; stun: number }
 interface Bomb { x: number; y: number; t: number; node: Node; fuse: Graphics; glow: UIOpacity; armed: boolean }
-interface Item { kind: 'health' | 'crate'; x: number; y: number; t: number; node: Node }
+type ItemKind = 'health' | 'crate' | 'boost' | 'shield';
+interface Item { kind: ItemKind; x: number; y: number; t: number; node: Node }
+function itemLife(k: ItemKind): number {
+    return k === 'health' ? T.healthLife : k === 'boost' ? T.boostLife : k === 'shield' ? T.shieldLife : T.crateLife;
+}
 type Phase = 'loading' | 'start' | 'tutorial' | 'playing' | 'crash' | 'result';
 
 /** Drives RuotDuoi.tick() every frame (a GameModule is a plain class, not a Component). */
@@ -592,6 +610,7 @@ export class RuotDuoi implements GameModule {
         car: devStr('rdCar', CAR_IDS) as CarId | null,
         only: devStr('rdOnly', COP_IDS) as CopId | null,
         speed: devNum('rdSpeed', T.speed, 60, 600),
+        shieldFrom: devNum('rdShieldFrom', T.shieldFrom, 0, 2000),   // test: ?rdShieldFrom=0
         max: devNum('rdMax', T.copsMax, 1, 30),
     };
     private carId: CarId = 'pickup';
@@ -617,6 +636,7 @@ export class RuotDuoi implements GameModule {
     private overlay: Node | null = null;
 
     // state
+    private waitN: Node | null = null; private waitL: Label | null = null; private waitT = 0;      // "Tap to play"
     private phase: Phase = 'loading';
     private paused = false;
     private cells = new Map<number, Cell>();
@@ -624,6 +644,14 @@ export class RuotDuoi implements GameModule {
     private camX = 0; private camY = 0;
     private target = 0;           // heading asked by the stick
     private slowT = 0;
+    private boostT = 0;          // speed boost time left
+    private boostItemT = 0;      // next boost item
+    private treadPhase = 0;
+    private treadPen: Pen | null = null;
+    private flamePen: Pen | null = null;
+    private shieldT = 0;         // ram shield time left
+    private shieldItemT = 0;     // next shield item (counts only from 200 points)
+    private shieldPen: Pen | null = null;
     private hp = T.hpMax;
     private invT = 0;
     private bumpCd = 0;
@@ -767,12 +795,14 @@ export class RuotDuoi implements GameModule {
             return ut.convertToNodeSpaceAR(new Vec3(p.x, p.y, 0));
         };
         touch.on(Node.EventType.TOUCH_START, (e: EventTouch) => {
+            const first = !!this.waitN;
+            if (first) { if (this.paused) return; this.endWait(); }
             if (this.joyId !== null) return;
             const p = local(e);
             if (p.y > 0) return;
             this.joyId = e.getID();
             this.stickMoves++;
-            this.moveStick(p);
+            if (!first) this.moveStick(p);      // the starting tap does not turn the car, dragging on does
         });
         touch.on(Node.EventType.TOUCH_MOVE, (e: EventTouch) => { if (e.getID() === this.joyId) this.moveStick(local(e)); });
         const up = (e: EventTouch) => { if (e.getID() === this.joyId) this.releaseStick(); };
@@ -822,7 +852,7 @@ export class RuotDuoi implements GameModule {
     }
 
     private updateSiren(): void {
-        const want = this.sfxOn && !this.paused && this.phase === 'playing' && !!this.snd.siren;
+        const want = this.sfxOn && !this.paused && this.phase === 'playing' && !this.waitN && !!this.snd.siren;
         if (want === this.sirenOn) return;
         this.sirenOn = want;
         if (want) { this.sirenAudio.clip = this.snd.siren!; this.sirenAudio.volume = 0; this.sirenAudio.play(); }
@@ -874,16 +904,16 @@ export class RuotDuoi implements GameModule {
         const { W, H } = this;
         this.groundG.clear(); this.groundG.fillColor = col(BG[this.bg].ground); this.groundG.rect(-W / 2, -H / 2, W, H); this.groundG.fill();
         const spec = CARS[this.carId];
-        this.playerNode = vehicleNode(this.layers.cars, 80, 150, this.k, spec.draw);
+        this.playerNode = this.makePlayerNode(spec.draw);
         this.playerOp = this.playerNode.addComponent(UIOpacity);
         const r = spec.wid / 2 * this.k * 0.95;
         this.player = { x: 0, y: 0, h: 0, r, d: Math.max(0, spec.len / 2 * this.k - r) };
-        this.target = 0; this.slowT = 0; this.hp = T.hpMax; this.invT = 0; this.bumpCd = 0;
+        this.target = 0; this.slowT = 0; this.boostT = 0; this.shieldT = 0; this.treadPhase = 0; this.hp = T.hpMax; this.invT = 0; this.bumpCd = 0;
         this.playT = 0; this.clock = this.cfg.start;
         this.kills = 0; this.hits = 0; this.pickups = 0; this.stickMoves = 0; this.maxCops = 0;
         this.unlockedTypes = COP_IDS.filter((id) => COPS[id].from <= this.clock).length;
         this.spawnT = 0.6; this.respawnBlock = 0;
-        this.healthT = rnd(T.healthDelay[0], T.healthDelay[1]); this.crateT = T.crateFirst;
+        this.healthT = rnd(T.healthDelay[0], T.healthDelay[1]); this.crateT = T.crateFirst; this.boostItemT = T.boostFirst; this.shieldItemT = T.shieldDelay;
         this.crashT = 0; this.lastHit = 'cop'; this.lastHitName = '';
         this.releaseStick();
         this.ctx.root.setPosition(0, 0);
@@ -901,12 +931,40 @@ export class RuotDuoi implements GameModule {
         this.phase = 'start'; this.updateMusic();
         this.showStart();
     }
+    // ---------------------------------------------------------------- "Tap to play" (user 2026-12-27)
+
+    /** The round is on screen but nothing moves until the first touch, after Play, How to play and Play again. */
+    private showWait(): void {
+        if (this.waitN?.isValid) this.waitN.destroy();
+        const { U, W } = this, w = Math.min(W - 40 * U, 330 * U), h = 96 * U;
+        const n = makeNode('wait', this.ctx.root, w, h);
+        n.setPosition(0, this.H * 0.17);
+        const g = n.addComponent(Graphics);
+        g.fillColor = new Color(17, 19, 24, 225); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = col(ORANGE); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.stroke();
+        this.waitL = makeText(n, this.ctx.t('waitTap'), Math.round(30 * U), YEL, 0, 'display');
+        this.waitL.node.setPosition(0, 15 * U);
+        makeText(n, this.ctx.t('waitHint'), Math.round(14 * U), CREAM, 0, 'bold').node.setPosition(0, -24 * U);
+        this.waitN = n; this.waitT = 0;
+    }
+    private pulseWait(dt: number): void {
+        this.waitT += dt;
+        const k = 1 + 0.05 * Math.sin(this.waitT * 5);
+        this.waitL?.node.setScale(k, k, 1);
+    }
+    /** First touch: this is the real start of the round. */
+    private endWait(): void {
+        this.waitN?.destroy();
+        this.waitN = null; this.waitL = null;
+        this.ctx.roundStarted();
+    }
+
     private beginPlaying(): void {
         this.overlay?.destroy(); this.overlay = null;
         this.hudOp.opacity = 255;
         if (this.playerOp) this.playerOp.opacity = 255;
         this.phase = 'playing'; this.updateMusic();
-        this.ctx.roundStarted();
+        this.showWait();
         // the first cars are already around when the round begins
         for (let i = 0; i < T.copsStart; i++) this.spawnCop(true);
     }
@@ -927,7 +985,10 @@ export class RuotDuoi implements GameModule {
         this.joy.set(0, 0);
         this.knob?.setPosition(0, 0);
     }
-    private onKeyDown(e: EventKeyboard): void { this.setKey(e.keyCode, true); }
+    private onKeyDown(e: EventKeyboard): void {
+        if (this.waitN) { if (!this.paused && e.keyCode !== KeyCode.ESCAPE && e.keyCode !== KeyCode.MOBILE_BACK) this.endWait(); return; }
+        this.setKey(e.keyCode, true);
+    }
     private onKeyUp(e: EventKeyboard): void { this.setKey(e.keyCode, false); }
     private setKey(c: KeyCode, on: boolean): void {
         if (c === KeyCode.KEY_A || c === KeyCode.ARROW_LEFT) this.keys.l = on;
@@ -955,6 +1016,7 @@ export class RuotDuoi implements GameModule {
             return;
         }
         if (this.phase !== 'playing') return;
+        if (this.waitN) { this.pulseWait(dt); return; }
         this.playT += dt; this.clock += dt;
         if (this.playT > 5) this.stickHint.opacity = Math.max(0, this.stickHint.opacity - dt * 300);
         this.stepPlayer(dt);
@@ -976,7 +1038,9 @@ export class RuotDuoi implements GameModule {
         const d = angDiff(this.target, p.h);
         p.h += clamp(d, -T.turn * dt, T.turn * dt);
         if (this.slowT > 0) this.slowT -= dt;
-        const v = this.cfg.speed * U * (this.slowT > 0 ? T.bumpSlow : 1);
+        if (this.boostT > 0) this.boostT -= dt;
+        const v = this.cfg.speed * U * (this.slowT > 0 ? T.bumpSlow : 1) * (this.boostT > 0 ? T.boostMul : 1);
+        this.treadPhase = (this.treadPhase + v * dt / this.k * T.treadRate) % T.treadSpace;
         p.x += Math.sin(p.h) * v * dt; p.y += Math.cos(p.h) * v * dt;
         if (this.bumpCd > 0) this.bumpCd -= dt;
         // obstacles: push out and bounce
@@ -997,6 +1061,9 @@ export class RuotDuoi implements GameModule {
             if (this.playerOp) this.playerOp.opacity = this.invT > 0 && Math.floor(this.invT * 10) % 2 === 0 ? 90 : 255;
         }
         this.placePlayer();
+        this.drawTreads();
+        this.drawFlames();
+        this.drawShield(dt);
         this.stepTracks(dt);
     }
 
@@ -1033,6 +1100,85 @@ export class RuotDuoi implements GameModule {
         g.moveTo(prev.R.x, prev.R.y); g.lineTo(R.x, R.y); g.stroke();
         this.trackN++;
         this.trackPrev = { L, R };
+    }
+    /** Player car node + 2 overlays redrawn every frame: rolling tyre treads and boost flames (user 2026-12-27). */
+    private makePlayerNode(draw: (p: Pen) => void): Node {
+        const n = vehicleNode(this.layers.cars, 80, 150, this.k, draw);
+        this.treadPen = new Pen(makeNode('treads', n).addComponent(Graphics), this.k, 40, 75);
+        this.flamePen = new Pen(makeNode('flames', n).addComponent(Graphics), this.k, 40, 75);
+        this.shieldPen = new Pen(makeNode('shield', n).addComponent(Graphics), this.k, 40, 75);
+        this.drawTreads();
+        return n;
+    }
+    /** Short tread lines on the visible part of each tyre, scrolling toward the nose as the car drives. */
+    private drawTreads(): void {
+        const pen = this.treadPen;
+        if (!pen) return;
+        pen.g.clear();
+        const sp = T.treadSpace, off = sp - this.treadPhase;
+        const c: PathCmd = [];
+        for (const [x0, x1, y0, y1] of CARS[this.carId].treads) {
+            for (let y = y0 + (off % sp); y <= y1; y += sp) c.push('M', x0, y, 'L', x1, y);
+        }
+        if (c.length) pen.lines(c, '#4A4F5C', 2.4);
+    }
+    /** Two flickering flames behind the car while the boost is on (shrinking in the last 0.3 s). */
+    private drawFlames(): void {
+        const pen = this.flamePen;
+        if (!pen) return;
+        pen.g.clear();
+        if (this.boostT <= 0 || this.phase !== 'playing') return;
+        const rear = 75 + CARS[this.carId].len / 2 - 2;
+        const fade = Math.min(1, this.boostT / 0.3);
+        for (const x of [31, 49]) {
+            const L = (14 + Math.random() * 10) * fade;
+            pen.ell(x, rear + L / 2, 5, L / 2, ORANGE);
+            pen.ell(x, rear + L * 0.35, 2.6, L * 0.33, '#FFE27A');
+        }
+    }
+    /** Ram shield (user 2026-12-27): glowing bumper arc in front of the nose while active, blinking in the last second. */
+    private drawShield(dt: number): void {
+        const pen = this.shieldPen;
+        if (!pen) return;
+        pen.g.clear();
+        if (this.shieldT > 0) this.shieldT -= dt;
+        if (this.shieldT <= 0 || this.phase !== 'playing') return;
+        if (this.shieldT < 1 && Math.floor(this.shieldT * 8) % 2 === 0) return;
+        const bulge = -36 - Math.sin(this.playT * 14) * 3;
+        pen.path(['M', -2, 20, 'Q', 40, bulge, 82, 20, 'Q', 40, 4, -2, 20, 'Z'], '#5FE0F566', false);
+        pen.lines(['M', -2, 20, 'Q', 40, bulge, 82, 20], INK, 12);
+        pen.lines(['M', -2, 20, 'Q', 40, bulge, 82, 20], '#5FE0F5', 7);
+        pen.lines(['M', 10, 12, 'Q', 40, bulge + 10, 70, 12], '#FFFFFF', 2);
+    }
+    /** A police car body touches the shield zone: the box in front of the nose that the arc covers (car-local units). */
+    private inShield(c: Cop): boolean {
+        const p = this.player, k = this.k, sh = Math.sin(p.h), ch = Math.cos(p.h), rr = c.r / k;
+        for (const q of this.circles(c)) {
+            const dx = q.x - p.x, dy = q.y - p.y;
+            const f = (dx * sh + dy * ch) / k, side = (dx * ch - dy * sh) / k;
+            if (f > 45 && f < 83 + rr && Math.abs(side) < 42 + rr) return true;
+        }
+        return false;
+    }
+    /** Shield hit: the police car is flung away spinning, then explodes where it lands (+5 at once). */
+    private fling(c: Cop): void {
+        const i = this.cops.indexOf(c);
+        if (i < 0) return;
+        this.cops.splice(i, 1);
+        const p = this.player, U = this.U;
+        let nx = c.x - p.x, ny = c.y - p.y;
+        const d = Math.hypot(nx, ny) || 1;
+        nx = nx / d + Math.sin(p.h) * 0.6; ny = ny / d + Math.cos(p.h) * 0.6;
+        const m = Math.hypot(nx, ny) || 1;
+        const tx = c.x + nx / m * T.flingDist * U, ty = c.y + ny / m * T.flingDist * U;
+        this.kills++;
+        this.boomText(tx, ty, T.killPts);
+        this.play('bump', 0.9);
+        this.shake(5);
+        this.respawnBlock = Math.max(this.respawnBlock, rnd(T.respawn[0], T.respawn[1]));
+        const n = c.node;
+        tween(n).to(0.3, { position: new Vec3(tx, ty, 0), angle: n.angle + (Math.random() < 0.5 ? 360 : -360), scale: new Vec3(1.25, 1.25, 1) }, { easing: 'quadOut' })
+            .call(() => { if (n.isValid) n.destroy(); this.explosion(tx, ty, 1); }).start();
     }
     private trackPrev: { L: { x: number; y: number }; R: { x: number; y: number } } | null = null;
     private trackG: Graphics | null = null;
@@ -1224,6 +1370,7 @@ export class RuotDuoi implements GameModule {
     private collidePlayer(): void {
         const p = this.player, U = this.U;
         for (const c of this.cops) {
+            if (this.shieldT > 0 && this.inShield(c)) { this.fling(c); return; }   // list changed: check again next frame
             if (!this.touching(p, c)) continue;
             if (this.copRearHit(p, c)) {
                 // rammed from behind: the police car blows up, our car keeps going untouched (also while it is stunned)
@@ -1317,10 +1464,20 @@ export class RuotDuoi implements GameModule {
         }
         this.crateT -= dt;
         if (this.crateT <= 0) { this.spawnItem('crate'); this.crateT = rnd(T.crateEvery[0], T.crateEvery[1]); }
+        // speed boost: one on the ground at a time
+        if (!this.items.some((it) => it.kind === 'boost')) {
+            this.boostItemT -= dt;
+            if (this.boostItemT <= 0) { this.spawnItem('boost'); this.boostItemT = rnd(T.boostEvery[0], T.boostEvery[1]); }
+        }
+        // ram shield: from 200 points, one on the ground at a time, not while one is active
+        if (this.score() >= this.cfg.shieldFrom && this.shieldT <= 0 && !this.items.some((it) => it.kind === 'shield')) {
+            this.shieldItemT -= dt;
+            if (this.shieldItemT <= 0) { this.spawnItem('shield'); this.shieldItemT = rnd(T.shieldEvery[0], T.shieldEvery[1]); }
+        }
         for (let i = this.items.length - 1; i >= 0; i--) {
             const it = this.items[i];
             it.t -= dt;
-            const life = it.kind === 'health' ? T.healthLife : T.crateLife;
+            const life = itemLife(it.kind);
             // bob + blink during the last 3 s
             const age = life - it.t;
             it.node.setScale(1 + Math.sin(age * 5) * 0.06, 1 + Math.sin(age * 5) * 0.06, 1);
@@ -1331,8 +1488,14 @@ export class RuotDuoi implements GameModule {
             if (!near) continue;
             this.pickups++;
             it.node.destroy(); this.items.splice(i, 1);
-            this.play('pickup');
-            if (it.kind === 'health') {
+            this.play((it.kind === 'boost' || it.kind === 'shield') && this.snd.boost ? 'boost' : 'pickup');
+            if (it.kind === 'shield') {
+                this.shieldT = T.shieldTime;
+                this.worldText(this.ctx.t('shield'), it.x, it.y, 22, '#5FE0F5');
+            } else if (it.kind === 'boost') {
+                this.boostT = T.boostTime;
+                this.worldText(this.ctx.t('boost'), it.x, it.y, 22, YEL);
+            } else if (it.kind === 'health') {
                 this.hp = Math.min(T.hpMax, this.hp + 50);
                 this.worldText(this.ctx.t('plusHp'), it.x, it.y, 22, GREEN);
             } else {
@@ -1346,7 +1509,7 @@ export class RuotDuoi implements GameModule {
             if (this.drops[i] <= 0) { this.drops.splice(i, 1); this.dropBomb(); }
         }
     }
-    private spawnItem(kind: 'health' | 'crate'): void {
+    private spawnItem(kind: ItemKind): void {
         const { U } = this;
         const p = this.player;
         for (let tries = 0; tries < 10; tries++) {
@@ -1357,7 +1520,7 @@ export class RuotDuoi implements GameModule {
             n.setPosition(x, y);
             n.addComponent(UIOpacity);
             drawItem(n.addComponent(Graphics), kind, U);
-            this.items.push({ kind, x, y, t: kind === 'health' ? T.healthLife : T.crateLife, node: n });
+            this.items.push({ kind, x, y, t: itemLife(kind), node: n });
             return;
         }
     }
@@ -1700,6 +1863,8 @@ export class RuotDuoi implements GameModule {
 
     private crash(): void {
         this.phase = 'crash'; this.updateMusic();
+        this.boostT = 0; this.flamePen?.g.clear();
+        this.shieldT = 0; this.shieldPen?.g.clear();
         this.crashT = T.crashTime;
         this.releaseStick();
         this.updateSiren();
@@ -1810,7 +1975,7 @@ export class RuotDuoi implements GameModule {
         this.carId = c;
         const spec = CARS[c];
         const old = this.playerNode;
-        this.playerNode = vehicleNode(this.layers.cars, 80, 150, this.k, spec.draw);
+        this.playerNode = this.makePlayerNode(spec.draw);
         this.playerOp = this.playerNode.addComponent(UIOpacity);
         if (old) { this.playerNode.setPosition(old.position); this.playerNode.angle = old.angle; old.destroy(); }
         const r = spec.wid / 2 * this.k * 0.95;
@@ -2252,21 +2417,35 @@ function drawStreetCell(g: Graphics, C: number, U: number): void {
     }
     g.stroke();
 }
-function drawItem(g: Graphics, kind: 'health' | 'crate', U: number): void {
-    g.lineJoin = Graphics.LineJoin.ROUND;
+function drawItem(g: Graphics, kind: ItemKind, U: number): void {
+    g.lineJoin = Graphics.LineJoin.ROUND; g.lineCap = Graphics.LineCap.ROUND;
     const lw = 3 * U;
     g.fillColor = col('#00000033'); g.roundRect(-20 * U, -24 * U, 44 * U, 40 * U, 10 * U); g.fill();
     if (kind === 'health') {
-        fillStroke(g, CREAM, lw, () => g.roundRect(-22 * U, -20 * U, 44 * U, 40 * U, 10 * U));
+        // medical box (user 2026-12-27, was a heart): white square, red cross, small handle on top
+        g.lineWidth = lw; g.strokeColor = col(INK); g.roundRect(-8 * U, 17 * U, 16 * U, 8 * U, 3 * U); g.stroke();
+        fillStroke(g, '#FFFFFF', lw, () => g.roundRect(-20 * U, -20 * U, 40 * U, 40 * U, 7 * U));
+        const a = 5 * U, b = 13 * U;
         fillStroke(g, RED, 2.5 * U, () => {
-            // heart
-            g.moveTo(0, -10 * U);
-            g.bezierCurveTo(-14 * U, 0, -14 * U, 12 * U, -6 * U, 12 * U);
-            g.bezierCurveTo(-2 * U, 12 * U, 0, 8 * U, 0, 6 * U);
-            g.bezierCurveTo(0, 8 * U, 2 * U, 12 * U, 6 * U, 12 * U);
-            g.bezierCurveTo(14 * U, 12 * U, 14 * U, 0, 0, -10 * U);
-            g.close();
+            g.moveTo(-a, b); g.lineTo(a, b); g.lineTo(a, a); g.lineTo(b, a); g.lineTo(b, -a); g.lineTo(a, -a);
+            g.lineTo(a, -b); g.lineTo(-a, -b); g.lineTo(-a, -a); g.lineTo(-b, -a); g.lineTo(-b, a); g.lineTo(-a, a); g.close();
         });
+    } else if (kind === 'shield') {
+        // ram shield (user 2026-12-27): dark square, a car nose with the glowing bumper arc in front of it
+        fillStroke(g, CARD2, lw, () => g.roundRect(-20 * U, -20 * U, 40 * U, 40 * U, 10 * U));
+        fillStroke(g, RED, 2.5 * U, () => { g.moveTo(-9 * U, -16 * U); g.lineTo(-9 * U, -2 * U); g.quadraticCurveTo(0, 4 * U, 9 * U, -2 * U); g.lineTo(9 * U, -16 * U); g.close(); });
+        for (const [w, c] of [[9, INK], [5, '#5FE0F5']] as [number, string][]) {
+            g.lineWidth = w * U; g.strokeColor = col(c);
+            g.moveTo(-14 * U, 2 * U); g.quadraticCurveTo(0, 20 * U, 14 * U, 2 * U); g.stroke();
+        }
+    } else if (kind === 'boost') {
+        // speed boost (user 2026-12-27): blue square, two yellow chevrons pointing forward
+        fillStroke(g, '#2F7DFF', lw, () => g.roundRect(-20 * U, -20 * U, 40 * U, 40 * U, 10 * U));
+        for (const [w, c] of [[10, INK], [5, YEL]] as [number, string][]) {
+            g.lineWidth = w * U; g.strokeColor = col(c);
+            for (const dy of [-7, 5]) { g.moveTo(-10 * U, (dy - 5) * U); g.lineTo(0, (dy + 5) * U); g.lineTo(10 * U, (dy - 5) * U); }
+            g.stroke();
+        }
     } else {
         fillStroke(g, CARD2, lw, () => g.roundRect(-22 * U, -20 * U, 44 * U, 40 * U, 10 * U));
         g.fillColor = col('#2B2B2B'); g.circle(0, -3 * U, 10 * U); g.fill();

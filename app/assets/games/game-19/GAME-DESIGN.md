@@ -13,7 +13,7 @@
 | Tên VI / EN | **Xạ Thủ** / **Sharpshooter** |
 | Trạng thái | **Bước 1 đã code 2026-12-26**, chờ chơi thử |
 | Code | `scripts/XaThu.ts` (game) · `scripts/Rules.ts` (luật: cầu thang, kẻ địch, đường đạn; không dùng `cc`, chạy thử được bằng Node) · `scripts/Art.ts` (hình vẽ) |
-| Lệnh thử | `?xtGod=1` (trượt không chết) · `?xtFloor=N` (bắt đầu ở tầng N) · `?xtScore=N` (bắt đầu với N điểm, để thử tốc độ tia) · `?xtAt=boss\|duo` (vào thẳng trùm / ngã ba) · `?xtGen=gun\|bow\|nin` · `?xtHero=cap\|coi\|non\|san\|ninja\|band`. Bàn phím: phím cách = bắn |
+| Lệnh thử | `?xtGod=1` (trượt không chết) · `?xtFloor=N` (bắt đầu ở tầng N) · `?xtScore=N` (bắt đầu với N điểm, để thử tốc độ tia) · `?xtAt=boss\|duo` (vào thẳng trùm / ngã ba) · `?xtGen=gun\|bow\|nin` · `?xtHero=cap\|coi\|non\|san\|ninja\|band`  · `?xtArm=spear\|shotgun\|…` (vũ khí của người chơi). Bàn phím: phím cách = bắn |
 
 ## A. Ý tưởng & thể loại
 
@@ -31,7 +31,7 @@
 
 | | Hiện đại (`gun`) | Cổ trang (`bow`) | Nhật Bản (`nin`) |
 |---|---|---|---|
-| Vũ khí | súng lục giảm thanh, cò xoay, AK, bắn tỉa | cung tên, nỏ | phi tiêu 4 cánh, phi tiêu 6 cánh, dao kunai |
+| Vũ khí | súng lục giảm thanh, cò xoay, AK, bắn tỉa, **shotgun** (2026-12-27) | cung tên, nỏ, **lao** (2026-12-27) | phi tiêu 4 cánh, phi tiêu 6 cánh, dao kunai |
 | Kẻ địch | kính đen, dây đạn | lông vũ, ống tên sau lưng | bịt mặt, đeo kiếm |
 | 3 trùm | Ông Trùm, Đặc Nhiệm, Cao Bồi | Tướng Quân, Sơn Tặc, Quan Lớn | Samurai, Mặt Quỷ, Trưởng Lão |
 | Tường | nhà cao tầng, cửa sổ sáng đèn | tường thành gạch, lá rơi | hoa văn sóng, cánh hoa anh đào bay |
@@ -44,6 +44,8 @@ Hạ trùm xong thì **đổi màu** bối cảnh (3 bộ màu mỗi thể loạ
 12. **Font** (theo canvas, SIL OFL, đủ dấu tiếng Việt, bản cắt Latin + Việt, tên PostScript riêng): **Unbounded 800** (tên game 58, điểm 52 / 84, chữ khen 36, nút 19–24) · **Plus Jakarta Sans 700** (nhãn 14–17, nút phụ) · **Plus Jakarta Sans 600** (chữ thường 15–16).
 
 ## C. Lối chơi
+
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (tia chưa quét; cú chạm bắt đầu không bắn). Code: `showWait` / `endWait`.
 
 13. Tia quét lên → chạm để bắn → trúng thì địch vỡ, nhân vật nhảy từng bậc lên chỗ địch, quay lại → tầng mới.
 14. **Chạm bất kỳ đâu** để bắn, một tay. **Tia lên hết tầm mà chưa chạm thì tự bắn.**
@@ -76,6 +78,8 @@ Hạ trùm xong thì **đổi màu** bối cảnh (3 bộ màu mỗi thể loạ
 
 - **Trùm trúng đạn mà chưa gục thì chạy lên tầng trên, người chơi leo đuổi theo** (người dùng 2026-12-26: đứng yên bắn thì nhàm); mỗi phát trúng là một tầng.
 - **Kích thước** (người dùng 2026-12-26: đang to nên dễ): người chơi và địch **nhỏ hơn 15%** so với canvas; trùm cỡ trung bình, 1,0 (trước 1,4), **trúng phát đầu tiên thì tự nhỏ đi 20%** (một lần, còn 0,8). `SIZE`, `SIZE_SMALL`, `SIZE_BOSS` trong `Rules.ts`. Canvas chưa vẽ lại theo cỡ mới.
+- **Bắn trượt**: trên đầu kẻ địch hiện "hehe" / "haha" / "kaka" (người dùng 2026-12-27); ở ngã ba cả hai tên cùng cười, mỗi tên một kiểu.
+- Shotgun bắn ra chùm đạn nhưng chỉ để nhìn: vẫn tính một phát, một đường đạn như súng khác [Đề xuất].
 - Mũ Sắt văng mũ mà chưa gục thì được bắn tiếp, không bị bắn lại.
 - **Ngã ba**: sau 4–8 địch thường. Người chơi đứng giữa, hai bên hai kẻ địch; hạ một bên thì tự xoay qua, tia quét lại từ đầu; hạ cả hai thì leo tiếp. Tính là 2 địch khi đếm tới trùm.
 
@@ -106,7 +110,7 @@ Tự tổng hợp bằng `art-src/game-19/sfx.py` (cần numpy), **tách riêng 
 | | Hiện đại `gun_` | Cổ trang `bow_` | Nhật Bản `nin_` |
 |---|---|---|---|
 | Vào trận `start` | lên đạn + hợp âm điện tử | 3 hồi trống, chiêng, vuốt đàn tranh | phách gỗ, taiko, koto, sáo trúc |
-| Bắn | `shot_pistol` `shot_revolver` `shot_ak` `shot_sniper` | `shot_bow` `shot_crossbow` | `shot_star` `shot_kunai` |
+| Bắn | `shot_pistol` `shot_revolver` `shot_ak` `shot_sniper` `shot_shotgun` | `shot_bow` `shot_crossbow` `shot_spear` | `shot_star` `shot_kunai` |
 | Trúng thân / đầu | vỡ giòn / + chuông | gỗ, trống / + vuốt đàn tranh | chém, phách / + koto |
 | Trùm ra / hạ trùm | hợp âm đe dọa / kèn điện tử | trống dồn, chiêng / vuốt đàn + chiêng | taiko dồn, sáo / koto + taiko |
 | Nhạc nền `music` | bass + trống điện tử, 112 nhịp/phút, 17 s | đàn tranh + sáo + trống cái, 92 nhịp, 21 s | koto + sáo shakuhachi + taiko, 100 nhịp, 19 s |

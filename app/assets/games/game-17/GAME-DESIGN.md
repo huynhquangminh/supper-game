@@ -26,7 +26,7 @@
 ## B. Bối cảnh & hình ảnh
 
 6. **Đấu trường La Mã ngày xưa** (người dùng: không để nền đơn điệu): trời chạng vạng tím `#2A2140`; mặt tiền đá vàng 2 tầng vòm cửa, cờ đỏ viền vàng; vòng **khán đài đầy người xem** nhiều màu quanh sân; tường sân đá nâu; sàn cát; phía dưới nền đá, 2 cột đá, 2 đuốc lửa.
-7. Nhân vật: đấu sĩ khối vuông theo layer gốc của người dùng (đầu vuông có khe mắt, thân khối, 2 chân, viền xanh đen đậm `#1B2030`). Chỉ dùng **1 thanh kiếm**. 4 nhân vật, xem mục "Nhân vật mở bằng QC".
+7. Nhân vật: đấu sĩ khối vuông theo layer gốc của người dùng (đầu vuông có khe mắt, thân khối, 2 chân, viền xanh đen đậm `#1B2030`). Mỗi nhân vật cầm 1 vũ khí (kiếm; riêng Lực Sĩ Rìu cầm rìu, người dùng 2026-12-27). 4 nhân vật, xem mục "Nhân vật mở bằng QC".
 8. Một bối cảnh duy nhất [Đề xuất]; để sau: ban ngày / đêm đuốc.
 10. Phẳng, viền đen đậm, vẽ bằng Graphics theo từng khối (đầu, thân, chân, vũ khí, phụ kiện) để cử động từng lớp: nhún khi đứng, bước khi đi, vung kiếm khi chém.
 11. Màu [Đề xuất]: **màu chính `#9A6A3A` (đồng cổ)** · viền `#1B2030` · cát `#E0C08A` · tường sân `#6B4A2E` · đá `#B88D5E` · trời `#2A2140` · máu/HP `#E5484D` · chữ cổ vũ `#FFD45C` / `#FFB86B` / `#FF6B6B` · mắt kẻ địch `#FF4D4D`.
@@ -36,6 +36,8 @@
     - Nếu muốn font tiêu đề "cổ La Mã" hơn: chọn font có đủ dấu (Cinzel **thiếu dấu**), sửa canvas trước rồi mới code.
 
 ## C. Lối chơi
+
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (địch chưa ra; cú chạm bắt đầu không chém). Code: `showWait` / `endWait`.
 
 13. Vòng chơi: thấy kẻ địch bước ra → kéo tay quay mặt về phía nó → chạm chém → lùi né nhát của con khác → nhặt vật phẩm.
 14. **Điều khiển** (người dùng chốt 2026-12-19):
@@ -66,13 +68,20 @@
 21. **Ngẫu nhiên**: kẻ địch ra cửa nào, loại nào (theo tỉ lệ ở bảng độ khó), lúc nào chém; vật phẩm loại nào, rơi chỗ nào (không rơi sát kẻ địch [Đề xuất]).
 22. Không vật lý; di chuyển đơn giản. Nhân vật và kẻ địch bị giữ trong sàn cát tròn; kẻ địch đẩy nhau ra để không chồng lên nhau [Đề xuất]. Nhát chém của kẻ địch **không** trúng kẻ địch khác [Đề xuất].
 
+### Thanh nộ, liên hoàn, khán giả (người dùng 2026-12-27)
+
+- **Thanh nộ** (dưới thanh máu): mỗi nhát chém trúng nạp 10% [Đề xuất]. Đầy thì nhấp nháy chữ "ĐẦY NỘ! GIỮ NGÓN TAY ĐỂ CHÉM XOAY"; **giữ yên một ngón tay 0,35 s** [Đề xuất] → **chém xoay** quanh người, **hạ tối đa 5 kẻ địch** gần nhất trong tầm ~74 px (bất kể cấp), không bị chém trong 0,4 s, thanh nộ về 0.
+- **Liên hoàn**: hạ kẻ địch cách nhau dưới 2 s; từ ×3 hiện chữ "LIÊN HOÀN ×n" (chưa nhân điểm).
+- **Khán giả reo hò**: liên hoàn ×4, ×8, ×12… [Đề xuất] → người trên khán đài nhảy lên, tiếng reo, chữ "KHÁN GIẢ REO HÒ!"; 50% [Đề xuất] ném xuống một **bình máu nhỏ** (+15 máu) gần người chơi.
+- **Khán giả la ó**: bị chém 3 lần trong 6 s [Đề xuất] → tiếng la ó, chữ "KHÁN GIẢ LA Ó!" (tối đa mỗi 8 s).
+
 ### Kẻ địch
 
 - **Vào ván có sẵn 3 kẻ địch**, mỗi con ra từ một cửa khác nhau (người dùng 2026-12-19).
 - **4 cửa luôn mở**; sau đó cứ **ngẫu nhiên 1,5–2,5 giây** (người dùng 2026-12-19, trước 2–4 s) có 1 kẻ địch bước ra từ **một cửa bất kỳ** (người chơi không biết trước). **Không giới hạn số kẻ địch** trên sân (người dùng 2026-12-19); chỉ có **giới hạn ẩn ~30** để máy không giật (người dùng đồng ý).
 - Kẻ địch **đi về phía người chơi**, luôn quay mặt về người chơi; **khoảng một nửa vòng ra sau lưng** người chơi (người dùng 2026-12-19: không chỉ đứng trước mặt; tỉ lệ 1/2 là [Đề xuất]), người chơi quay mặt thì chúng lại vòng ra sau; mỗi con **chém ngẫu nhiên mỗi 2–4 giây**, **không báo trước** (người dùng không đồng ý dấu "!"), chỉ trúng khi người chơi ở trong tầm phía trước mặt nó.
 - **Thanh máu trên đầu chỉ ở kẻ địch cấp 2–3** (người dùng 2026-12-20: bỏ ở cấp 1), chia ô = số nhát cần chém. **Mắt đỏ** để phân biệt với người chơi.
-- **Cung Thủ** (người dùng 2026-12-20): **từ 40 điểm** thỉnh thoảng một Cung Thủ ra sân thay cho kẻ địch cấp 1 [Đề xuất: 22% mỗi lượt, tối đa 2 cùng lúc, không tính vào đếm cấp 1]. Đi tới **rìa sân**, đứng lại, **hiện dấu "!" trên đầu** (khoảng 0,75 s) và **chốt mục tiêu** đúng chỗ người chơi đứng lúc đó; rồi bắn: **mũi tên bay thẳng tới chỗ đã chốt, không đuổi theo** người chơi; trúng người chơi trên đường bay thì −15 máu, hụt thì cắm xuống cát rồi mờ đi. Bắn xong đi dọc rìa sang chỗ khác rồi bắn tiếp. Không chém gần. Vùng Khiên chặn được mũi tên bay từ phía sau. 1 nhát chém là hạ, +2 điểm [Đề xuất].
+- **Cung Thủ** (người dùng 2026-12-20): **từ 40 điểm** thỉnh thoảng một Cung Thủ ra sân thay cho kẻ địch cấp 1 [Đề xuất: 22% mỗi lượt; **tối đa 3 cùng lúc** (người dùng 2026-12-27); không tính vào đếm cấp 1]. Đi tới **rìa sân**, đứng lại, **hiện dấu "!" trên đầu** (khoảng 0,75 s) và **chốt mục tiêu** đúng chỗ người chơi đứng lúc đó; rồi bắn: **mũi tên bay thẳng tới chỗ đã chốt, không đuổi theo** người chơi; trúng người chơi trên đường bay thì −15 máu, hụt thì cắm xuống cát rồi mờ đi. Bắn xong đi dọc rìa sang chỗ khác rồi bắn tiếp. Không chém gần. Vùng Khiên chặn được mũi tên bay từ phía sau. 1 nhát chém là hạ, +2 điểm [Đề xuất].
 
 | Kẻ địch | Cấp | Số nhát | Điểm | Mình mất khi bị chém | Tốc độ đi | Tầm chém | Ra từ điểm |
 |---|---|---|---|---|---|---|---|
@@ -175,7 +184,7 @@ Hàng nhân vật ở màn bắt đầu: **chạm nhân vật đã mở để ch
 | Nhân vật | Mô tả | Mở |
 |---|---|---|
 | **Tân Binh** · Recruit | sát layer gốc: thân xanh nhạt, trường kiếm chéo chuôi vàng | Có sẵn |
-| **Sừng Trâu** · Bull Horn | áo gỉ sắt, cổ lông thú, mũ đồng sừng trâu, kiếm rộng | Có sẵn |
+| **Lực Sĩ Rìu** · Axe Brawler | áo vàng nghệ, dây đeo da, khăn đỏ, râu, **rìu một lưỡi vuông** (người dùng 2026-12-27, thay Sừng Trâu) | Có sẵn |
 | **Bách Phu Trưởng** · Centurion | mũ bạc mào đỏ ngang, giáp vàng nhiều lớp, áo choàng đỏ, kiếm dài | QC có thưởng |
 | **Nhà Vô Địch** · Champion | giáp vàng, chùm lông tím, nguyệt quế, áo choàng tím, kiếm sáng, quầng sáng + sao lấp lánh | QC có thưởng |
 

@@ -6,6 +6,7 @@ gift    : special key found                         clear : little start-up jing
 next    : dial-up style chirps, own notes           combo : short bright blip
 tick    : last 10 seconds                           off : monitor switched off
 button  : click                                     lose : falling notes on the result screen
+boom / boomlet : the bomb that was hit / each of the others
 music   : background loop, 16 bars at 112 bpm (34.3 s), D minor: soft electric piano, round bass, square lead, key clicks as hi-hat; seamless
 Usage: python3 sfx.py [app_dir]
 """
@@ -136,4 +137,17 @@ def music():
 
 
 save('music', music(), 0.6, 0)
+
+
+# ---------------------------------------------------------------- explosions (user 2026-12-27)
+def blast(d, f0, f1, dark, crack):
+    n = low(low(noise(d), dark), dark)
+    body = [v * (1 - i / len(n)) ** 2.4 for i, v in enumerate(n)]
+    k = 1 / max(abs(v) for v in body)
+    snap = [v * math.exp(-i / (crack * SR)) for i, v in enumerate(high(noise(min(d, 0.25)), 0.2))]
+    return mix(gain(body, k * 0.8), gain(tone(f0, d * 0.75, 2, (1, 0.25), f1), 0.85), gain(snap, 0.5))
+
+
+save('boom', blast(1.0, 120, 30, 0.16, 0.02), 0.9)          # the bomb that was hit
+save('boomlet', blast(0.32, 190, 70, 0.32, 0.009), 0.6)     # the others, one after another
 print('ok', OUT)

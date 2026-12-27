@@ -408,6 +408,7 @@ const BGS: { base: string; blobs: Blob[]; star: string; shooting?: boolean }[] =
 
 const STRINGS = {
     vi: {
+        waitTap: 'Chạm để chơi', waitHint: 'Kéo để lái, tàu tự bắn',
         gameNo: 'GAME 10', title1: 'PHI', title2: 'THUYỀN', subtitle: 'Lái phi thuyền · hạ địch · né thiên thạch',
         thisShip: 'Phi thuyền của bạn', best: 'Kỷ lục', play: 'CHƠI', howTo: 'CÁCH CHƠI', gotIt: 'HIỂU RỒI',
         shipSwift: 'ÉN BẠC', shipKite: 'CÁNH DIỀU', shipHornet: 'PHƯỢNG HOÀNG', shipManta: 'TINH VÂN', premium: 'CAO CẤP',
@@ -423,6 +424,7 @@ const STRINGS = {
         bossWarn: 'TRÙM XUẤT HIỆN!', boss: 'TRÙM {n}', bossDown: 'HẠ TRÙM!', statBoss: 'trùm',
     },
     en: {
+        waitTap: 'Tap to play', waitHint: 'Drag to fly, the ship shoots by itself',
         gameNo: 'GAME 10', title1: 'STAR', title2: 'BLASTER', subtitle: 'Fly · blast enemies · dodge meteors',
         thisShip: 'Your ship', best: 'Best', play: 'PLAY', howTo: 'HOW TO PLAY', gotIt: 'GOT IT',
         shipSwift: 'SILVER SWIFT', shipKite: 'KITE', shipHornet: 'PHOENIX', shipManta: 'NOVA', premium: 'PREMIUM',
@@ -672,6 +674,7 @@ export class GalaxyShooter implements GameModule {
     private overlay: Node | null = null;
 
     // state
+    private waitN: Node | null = null; private waitL: Label | null = null; private waitT = 0;      // "Tap to play"
     private phase: Phase = 'loading';
     private paused = false;
     private time = 0;
@@ -905,7 +908,7 @@ export class GalaxyShooter implements GameModule {
         // drag anywhere: the ship follows the finger's travel
         const touch = makeNode('touch', root, W, H);
         touch.setSiblingIndex(this.hud.getSiblingIndex());
-        touch.on(Node.EventType.TOUCH_START, () => { this.dragging = true; if (this.phase === 'playing') this.actions++; });
+        touch.on(Node.EventType.TOUCH_START, () => { if (this.waitN && !this.paused) this.endWait(); this.dragging = true; if (this.phase === 'playing') this.actions++; });
         touch.on(Node.EventType.TOUCH_MOVE, (e: EventTouch) => {
             if (!this.dragging || this.paused || this.phase !== 'playing') return;
             const d = e.getUIDelta();
@@ -990,7 +993,10 @@ export class GalaxyShooter implements GameModule {
 
     // ---------------------------------------------------------------- input
 
-    private onKeyDown(e: EventKeyboard): void { this.setKey(e.keyCode, true); }
+    private onKeyDown(e: EventKeyboard): void {
+        if (this.waitN) { if (!this.paused && e.keyCode !== KeyCode.ESCAPE && e.keyCode !== KeyCode.MOBILE_BACK) this.endWait(); return; }
+        this.setKey(e.keyCode, true);
+    }
     private onKeyUp(e: EventKeyboard): void { this.setKey(e.keyCode, false); }
     private setKey(k: KeyCode, down: boolean): void {
         if (k === KeyCode.ARROW_LEFT || k === KeyCode.KEY_A) this.keys.l = down;
@@ -1228,8 +1234,8 @@ export class GalaxyShooter implements GameModule {
         this.hud.active = true;
         this.updateHud(true);
         this.phase = 'playing'; this.updateMusic();
-        this.ctx.roundStarted();
-        this.play('start');
+        this.updateShip();
+        this.showWait();
         if (this.bossNow) this.startBoss();
     }
 
@@ -1243,6 +1249,35 @@ export class GalaxyShooter implements GameModule {
         killTweens(this.popLayer);
         this.popLayer.destroyAllChildren();
         this.shotG.clear(); this.eShotG.clear(); this.sparkG.clear(); this.edgeG.clear();
+    }
+
+    // ---------------------------------------------------------------- "Tap to play" (user 2026-12-27)
+
+    /** The round is on screen but nothing moves until the first touch, after Play, How to play and Play again. */
+    private showWait(): void {
+        if (this.waitN?.isValid) this.waitN.destroy();
+        const { U, W } = this, w = Math.min(W - 40 * U, 330 * U), h = 96 * U;
+        const n = makeNode('wait', this.ctx.root, w, h);
+        n.setPosition(0, this.H * 0.04);
+        const g = n.addComponent(Graphics);
+        g.fillColor = withAlpha(C.panel, 0.9); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = C.cyan; g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.stroke();
+        this.waitL = makeText(n, this.ctx.t('waitTap'), Math.round(28 * U), C.white, 'tk');
+        this.waitL.node.setPosition(0, 15 * U);
+        makeText(n, this.ctx.t('waitHint'), Math.round(14 * U), C.soft, 'eb').node.setPosition(0, -24 * U);
+        this.waitN = n; this.waitT = 0;
+    }
+    private pulseWait(dt: number): void {
+        this.waitT += dt;
+        const k = 1 + 0.05 * Math.sin(this.waitT * 5);
+        this.waitL?.node.setScale(k, k, 1);
+    }
+    /** First touch: this is the real start of the round. */
+    private endWait(): void {
+        this.waitN?.destroy();
+        this.waitN = null; this.waitL = null;
+        this.ctx.roundStarted();
+        this.play('start');
     }
 
     private buildShip(): void {
@@ -1286,7 +1321,7 @@ export class GalaxyShooter implements GameModule {
         this.time += dt;
         this.tickStars(dt);
         switch (this.phase) {
-            case 'playing': this.playTick(dt); break;
+            case 'playing': if (this.waitN) { this.pulseWait(dt); this.updateShip(); } else this.playTick(dt); break;
             case 'dying':
                 this.phaseT += dt;
                 this.worldTick(dt, false);

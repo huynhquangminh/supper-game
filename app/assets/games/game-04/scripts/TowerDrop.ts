@@ -156,6 +156,7 @@ const C = {
 
 const STRINGS = {
     vi: {
+        waitTap: 'Chạm để chơi', waitHint: 'Kéo ngang để di chuyển',
         title: 'Tí Rơi Tháp', subtitle: 'TOWER DROP', play: 'Chơi', howTo: 'Cách chơi', best: 'Kỷ lục: {score}',
         tutTitle: 'Cách chơi', tut1: '1. Kéo ngón tay để Tí đi qua lại', tut1b: 'Thanh trôi dần lên. Đi ra khỏi thanh để rơi xuống thanh bên dưới. Hai bên là tường.',
         tut2: '2. Mất 1 mạng khi', tut3: '3. Nhặt để có thêm',
@@ -167,6 +168,7 @@ const STRINGS = {
         unlocked: 'Đã mở khóa {game}!', life: '+1 mạng', faster: 'Nhanh hơn!',
     },
     en: {
+        waitTap: 'Tap to play', waitHint: 'Drag sideways to move',
         title: 'Tower Drop', subtitle: 'TÍ RƠI THÁP', play: 'Play', howTo: 'How to play', best: 'Best: {score}',
         tutTitle: 'How to play', tut1: '1. Drag your finger to move Tí', tut1b: 'Platforms keep rising. Walk off a platform to drop onto a lower one. Walls on both sides.',
         tut2: '2. You lose 1 life when', tut3: '3. Collect',
@@ -326,6 +328,7 @@ export class TowerDrop implements GameModule {
     private overlay: Node | null = null;
 
     // state
+    private waitN: Node | null = null; private waitL: Label | null = null; private waitT = 0;      // "Tap to play"
     private phase: Phase = 'loading';
     private paused = false;
     private plats: Plat[] = [];
@@ -456,6 +459,7 @@ export class TowerDrop implements GameModule {
         this.heartsG = makeNode('hearts', this.hud, W, H).addComponent(Graphics);
         // finger drag over the whole screen (Core's pause button sits above the game and keeps its own taps)
         const touch = makeNode('touch', root, W, H);
+        touch.on(Node.EventType.TOUCH_START, () => { if (this.waitN && !this.paused) this.endWait(); });
         touch.on(Node.EventType.TOUCH_MOVE, (e: EventTouch) => this.onDrag(e.getUIDelta().x));
     }
 
@@ -741,10 +745,38 @@ export class TowerDrop implements GameModule {
         this.overlay = ov;
     }
 
+    // ---------------------------------------------------------------- "Tap to play" (user 2026-12-27)
+
+    /** The round is on screen but nothing moves until the first touch, after Play, How to play and Play again. */
+    private showWait(): void {
+        if (this.waitN?.isValid) this.waitN.destroy();
+        const { U, W } = this, w = Math.min(W - 40 * U, 330 * U), h = 96 * U;
+        const n = makeNode('wait', this.ctx.root, w, h);
+        n.setPosition(0, -this.H * 0.2);
+        const g = n.addComponent(Graphics);
+        g.fillColor = new Color(35, 31, 46, 225); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = C.gold; g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.stroke();
+        this.waitL = makeText(n, this.ctx.t('waitTap'), Math.round(26 * U), C.white, 0, 'heavy');
+        this.waitL.node.setPosition(0, 15 * U);
+        makeText(n, this.ctx.t('waitHint'), Math.round(14 * U), C.gold, 0, 'bold').node.setPosition(0, -24 * U);
+        this.waitN = n; this.waitT = 0;
+    }
+    private pulseWait(dt: number): void {
+        this.waitT += dt;
+        const k = 1 + 0.05 * Math.sin(this.waitT * 5);
+        this.waitL?.node.setScale(k, k, 1);
+    }
+    /** First touch: this is the real start of the round. */
+    private endWait(): void {
+        this.waitN?.destroy();
+        this.waitN = null; this.waitL = null;
+        this.ctx.roundStarted();
+    }
+
     private beginPlaying(): void {
         this.overlay?.destroy(); this.overlay = null;
         this.phase = 'playing';
-        this.ctx.roundStarted();
+        this.showWait();
     }
 
     // ---------------------------------------------------------------- input
@@ -770,6 +802,7 @@ export class TowerDrop implements GameModule {
             return;
         }
         if (this.phase !== 'playing') { this.drawTi(); return; }
+        if (this.waitN) { this.pulseWait(dt); this.drawTi(); return; }
         this.playedMs += dt * 1000;
         const secs = Number.isNaN(this.cfg.speed) ? tierValues(this.score).speed : this.cfg.speed;
         const speed = this.stakeY / secs;

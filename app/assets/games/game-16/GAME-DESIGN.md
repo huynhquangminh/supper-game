@@ -47,6 +47,8 @@ Xe người chơi luôn có **vòng sáng vàng dưới gầm** để nổi trê
 
 ## C. Lối chơi
 
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (thay cho 1,3 giây đứng yên ở mê cung đầu (các mê cung sau vẫn có); cú chạm bắt đầu không bắn). Code: `showWait` / `endWait`.
+
 13. Vòng chơi: lái quanh góc → thấy địch / nghe tiếng bắn → canh góc (bắn thẳng hoặc dội tường) → bắn → né đạn dội lại → hạ hết → chạy ra cổng.
 14. **Điều khiển** (người dùng 2026-12-17, sau lần chơi thử đầu: cần lái + nút bắn khó thao tác):
     - **Lái: kéo ở bất kỳ đâu trên màn hình** → cần lái nổi hiện ngay chỗ ngón tay (sau khi ngón kéo ~10 px). Xe **vừa quay vừa chạy** (quay 540°/s), chỉ quay đầu gắt mới quay tại chỗ trước.
@@ -233,3 +235,4 @@ bắn "pụp" · đạn dội tường "tinh" (cao độ ngẫu nhiên nhẹ) ·
 ## Chọn nhân vật (người dùng 2026-12-25)
 
 Thay luật cũ "mỗi ván bốc ngẫu nhiên": **chạm mẫu đã mở ở màn bắt đầu = chọn**, áp dụng ngay cho ván này và giữ cho các ván sau (khóa `selected` trong `ctx.storage`); mở bằng QC xong thì chọn luôn; chưa chọn lần nào = mẫu đầu hàng.
+- **Tốc độ xe người chơi** (2026-12-27): giảm 10%, còn 1,98 ô/s (`T.playerSpeed`); tốc độ xoay nòng/thân giữ nguyên.

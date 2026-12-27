@@ -5,7 +5,7 @@ import {
 import { registerGame, GameContext, GameModule, RoundOutcome, AudioState } from '../../../core/scripts/gamehost/GameHost';
 import { BoardBuilder, BoardSpec, HOLE, VIRUS, neighbours } from './BoardGen';
 import {
-    INK, CREAM, AMBER, GREEN, ORANGE, SCREEN, PLASTIC_LIP, col, box, poly, line, SkinId, Skin, SKINS,
+    INK, CREAM, AMBER, GREEN, ORANGE, SCREEN, PLASTIC_LIP, col, box, dot, burst, drawBurn, poly, line, SkinId, Skin, SKINS,
     drawKey, drawFlag, drawCross, drawBug, BugId, BUG_IDS, HIT_COL, drawFood, FoodId, drawCrt, mixHex,
 } from './Art';
 const { ccclass } = _decorator;
@@ -16,7 +16,7 @@ const { ccclass } = _decorator;
  * Number puzzle in an old internet café (user 2026-12-26): the board is a worn keyboard, some keys hide a virus. An opened
  * key shows how many viruses are around it; clear every safe key and move on to the next machine, whose keyboard is bigger and
  * has another shape. Boards never need a guess (BoardGen.ts). Approved additions: quick opening around a number + combo,
- * a clock that keeps running down, a new keyboard shape for every machine, the special keys ESC / F5 and snacks
+ * a clock that keeps running down, a new keyboard shape for every machine, the special key F5 and snacks
  * that give time.
  *
  * FONT = design canvas https://claude.ai/artifact/LuQGQrp95ecbgSN78A2RuS (CLAUDE.md rule 5): VT323 Regular (its only weight,
@@ -29,7 +29,7 @@ const { ccclass } = _decorator;
  * On screen they are called "bom" / "bombs" (user 2026-12-26); "virus" lives on in the code only.
  *
  * Dev (browser Preview): ?dmGod=1 (a virus only gets a flag, the clock stands still), ?dmBoard=N (start at machine N),
- * ?dmShow=1 (viruses visible), ?dmTime=N (seconds at the start), ?dmGift=1 (start with ESC and 3 F5),
+ * ?dmShow=1 (viruses visible), ?dmTime=N (seconds at the start), ?dmGift=1 (start with 3 F5),
  * ?dmSkin=ivory|sticker|clear|rgb, ?dmBug=virus|eye|red.
  *
  * Graphics ignore a partial UIOpacity (only 0 / 255 works): drawings are scaled away, never faded.
@@ -121,11 +121,13 @@ const T = {
     timeMax: 300,
     big: 10, bigTime: 5,                            // this many keys opened at once = +5 s
     comboGap: 3, comboFrom: 4,                      // next opening within 3 s keeps the combo; from the 4th one on: +1 point each
-    f5Max: 3,
+    f5Max: 3, f5Share: 0.6,                         // F5 kept at most / share of the machines (from the 2nd on) that hide one
     hold: 0.3,                                      // finger held this long = flag
     wave: 0.026,                                    // delay per ring when an area opens
     low: 10,
-    crash: 2.1, clear: 1.5, slide: 0.42,
+    fuse: 0.24,                                     // the bomb that was hit swells this long, then blows up (user 2026-12-27)
+    spreadFrom: 0.4, spread: 0.075,                 // the others follow ring by ring: first delay, delay per key of distance
+    crash: 2.6, clear: 1.5, slide: 0.42,
 };
 /** Snacks that give time: seconds and how many of each on one machine (user 2026-12-26). */
 const FOODS: Record<FoodId, { sec: number; max: number }> = {
@@ -145,7 +147,7 @@ export function pickFoods(rnd: () => number = Math.random): FoodId[] {
     }
     return out;
 }
-type Gift = 'esc' | 'f5' | FoodId;
+type Gift = 'f5' | FoodId;
 const clearPoints = (machine: number) => Math.min(50, 5 + 5 * machine);
 const timeAfter = (machine: number) => machine <= T.timeAdd.length ? T.timeAdd[machine - 1] : Math.max(T.timeMin, T.timeAdd[T.timeAdd.length - 1] - T.timeLess * (machine - T.timeAdd.length));
 
@@ -166,11 +168,11 @@ const STRINGS = {
         how2: 'Nghi phím nào có bom thì giữ tay để cắm cờ. Gõ trúng bom là thua.',
         how3: 'Đã cắm đủ cờ quanh một số? Chạm số đó để mở hết phím còn lại. Mở liên tục có thưởng combo.',
         how4: 'Tiền giờ chạy lùi, hết giờ là tắt máy. Sạch máy hoặc mở vùng rộng được cộng giờ.',
-        how5: 'ESC đỡ 1 lần trúng bom. F5 soi an toàn vùng 3×3. Trà đá, xúc xích, nước ngọt, mì tôm cộng thêm giờ.',
+        how5: 'F5 soi an toàn vùng 3×3. Trà đá, xúc xích, nước ngọt, mì tôm cộng thêm giờ.',
         tapToStart: 'CHẠM ĐỂ BẮT ĐẦU',
         mStart: 'Chủ quán: Máy {n} nha con!', mFirst: 'Chủ quán: Giữ tay để cắm cờ nha!', mChord: 'Chủ quán: Đủ cờ rồi, chạm vào số đi!', mLow: 'Chủ quán: Sắp hết giờ rồi con!',
-        mBig: 'Mở vùng rộng: +{n} giây', mTea: 'Trà đá mát lạnh: +{n} giây', mSausage: 'Xúc xích nóng hổi: +{n} giây', mSoda: 'Nước ngọt xì tin: +{n} giây', mNoodle: 'Bát mì tôm: +{n} giây', mEsc: 'Nhặt được ESC: đỡ 1 lần trúng', mF5: 'Nhặt được F5: soi vùng 3×3',
-        mSaved: 'ESC đỡ rồi! Hú hồn.', mScan: 'Chạm vào chỗ muốn soi 3×3', mClear: 'MÁY SẠCH! +{p} điểm, +{s} giây', mNight: 'Chủ quán: Khuya rồi, chơi nốt nha!', mPause: 'Tạm dừng: che bàn phím lại',
+        mBig: 'Mở vùng rộng: +{n} giây', mTea: 'Trà đá mát lạnh: +{n} giây', mSausage: 'Xúc xích nóng hổi: +{n} giây', mSoda: 'Nước ngọt xì tin: +{n} giây', mNoodle: 'Bát mì tôm: +{n} giây', mF5: 'Nhặt được F5: soi vùng 3×3',
+        mNoF5: 'Chưa có F5! Mở phím để nhặt.', mScanned: 'Soi xong! Bom đã được cắm cờ.', mScanClear: 'Soi xong! Chỗ này không có bom.', mScan: 'Chạm vào chỗ muốn soi 3×3', mClear: 'MÁY SẠCH! +{p} điểm, +{s} giây', mNight: 'Chủ quán: Khuya rồi, chơi nốt nha!', mPause: 'Tạm dừng: che bàn phím lại',
         combo: 'COMBO ×{n}', sec: '+{n} giây',
         lostVirus: 'TRÚNG BOM RỒI!', lostTime: 'HẾT GIỜ, TẮT MÁY!', trialOver: 'HẾT VÁN CHƠI THỬ', rowClean: 'Số máy đã sạch', rowCombo: 'Combo dài nhất',
         newBest: 'Kỷ lục mới!', bestLine: 'Kỷ lục',
@@ -187,11 +189,11 @@ const STRINGS = {
         how2: 'Think a key hides a bomb? Hold it to plant a flag. Open a bomb and you lose.',
         how3: 'All flags around a number are set? Tap the number to open the other keys. Keep going for a combo.',
         how4: 'Your paid time runs down and the PC shuts off at zero. A clean PC or a wide area gives time back.',
-        how5: 'ESC saves you from one bomb. F5 safely scans 3×3 keys. Tea, sausage, soda and noodles give time.',
+        how5: 'F5 safely scans 3×3 keys. Tea, sausage, soda and noodles give time.',
         tapToStart: 'TAP TO START',
         mStart: 'Owner: PC {n} is yours!', mFirst: 'Owner: Hold a key to flag it!', mChord: 'Owner: Flags set? Tap the number!', mLow: 'Owner: Your time is almost up!',
-        mBig: 'Wide area: +{n} seconds', mTea: 'Iced tea: +{n} seconds', mSausage: 'Hot sausage: +{n} seconds', mSoda: 'Cool soda: +{n} seconds', mNoodle: 'Instant noodles: +{n} seconds', mEsc: 'Got ESC: saves you once', mF5: 'Got F5: scans 3×3 keys',
-        mSaved: 'ESC saved you! Phew.', mScan: 'Tap the 3×3 spot to scan', mClear: 'PC CLEAN! +{p} points, +{s} s', mNight: 'Owner: It is late, last games!', mPause: 'Paused: keyboard covered',
+        mBig: 'Wide area: +{n} seconds', mTea: 'Iced tea: +{n} seconds', mSausage: 'Hot sausage: +{n} seconds', mSoda: 'Cool soda: +{n} seconds', mNoodle: 'Instant noodles: +{n} seconds', mF5: 'Got F5: scans 3×3 keys',
+        mNoF5: 'No F5 yet! Open keys to find one.', mScanned: 'Scanned! Bombs got their flag.', mScanClear: 'Scanned! No bomb here.', mScan: 'Tap the 3×3 spot to scan', mClear: 'PC CLEAN! +{p} points, +{s} s', mNight: 'Owner: It is late, last games!', mPause: 'Paused: keyboard covered',
         combo: 'COMBO ×{n}', sec: '+{n} s',
         lostVirus: 'YOU HIT A BOMB!', lostTime: 'TIME UP, PC OFF!', trialOver: 'TRIAL OVER', rowClean: 'PCs cleaned', rowCombo: 'Longest combo',
         newBest: 'New best!', bestLine: 'Best',
@@ -206,7 +208,7 @@ const FREE_SKINS: SkinId[] = ['ivory', 'sticker'];
 const SKIN_NAME: Record<SkinId, string> = { ivory: 'sIvory', sticker: 'sSticker', clear: 'sClear', rgb: 'sRgb' };
 
 /** art-src/game-20/sfx.py */
-const SOUNDS = ['key1', 'key2', 'key3', 'flag', 'unflag', 'virus', 'shield', 'scan', 'tea', 'gift', 'clear', 'next', 'combo', 'tick', 'off', 'button', 'lose'] as const;
+const SOUNDS = ['key1', 'key2', 'key3', 'flag', 'unflag', 'virus', 'shield', 'scan', 'tea', 'gift', 'clear', 'next', 'combo', 'tick', 'off', 'button', 'lose', 'boom', 'boomlet'] as const;
 type SoundName = typeof SOUNDS[number];
 const MUSIC_VOL = 0.32;
 
@@ -265,7 +267,7 @@ export class Game20DoMinTicker extends Component {
     update(dt: number): void { this.owner?.tick(Math.min(dt, 1 / 15)); }
 }
 
-const SHUT = 0, OPEN = 1, FLAG = 2, BUG = 3;            // BUG: only in `vis`, a virus shown after losing
+const SHUT = 0, OPEN = 1, FLAG = 2, BUG = 3, BOOM = 4;  // only in `vis` / `wave`: BUG = bomb shown after losing, BOOM = it blows up (and stays, on a burnt pit)
 type Phase = 'loading' | 'start' | 'tutorial' | 'playing' | 'crash' | 'result';
 type Mode = 'open' | 'flag' | 'scan';
 
@@ -287,7 +289,7 @@ export class DoMin implements GameModule {
     private rowG: Graphics[] = []; private caps: Label[] = [];
     private hud!: Node; private hudOp!: UIOpacity; private crtG!: Graphics;
     private lMachine!: Label; private lClock!: Label; private lPoints!: Label; private lLeft!: Label; private lMsg!: Label;
-    private escG!: Graphics; private escLabel!: Label; private aim!: Graphics;
+    private aim!: Graphics;
     private btn: Record<Mode, { node: Node; g: Graphics; l: Label; w: number }> = {} as Record<Mode, { node: Node; g: Graphics; l: Label; w: number }>;
     private overlay: Node | null = null;
 
@@ -305,7 +307,7 @@ export class DoMin implements GameModule {
     private skinId: SkinId = 'ivory';
     private bugId: BugId = 'virus';                     // drawn at random for every round, never the same twice in a row
     private machine = 1; private points = 0; private left = 0; private cleaned = 0; private taps = 0;
-    private mode: Mode = 'open'; private esc = false; private f5 = 0;
+    private mode: Mode = 'open'; private f5 = 0;
     private combo = 0; private bestCombo = 0; private lastOpen = -99;
     private playT = 0; private clock = 0; private shownSec = -1;
     private busy = 0;                                   // > 0: machine cleaned / sliding in, no input, the clock stands still
@@ -446,12 +448,6 @@ export class DoMin implements GameModule {
         this.lLeft = put(makeText(this.hud, '', 31 * U, GREEN, 0, 1), b, yc + 7 * U);
         this.lMsg = put(makeText(this.hud, '', 17.5 * U, CREAM, 0, -1), a, yc - 20 * U);
 
-        // ESC key lying next to the monitor, below Core's pause button
-        const ey = Math.min(this.top - 100 * U, H / 2 - this.ctx.reservedTopLeft.height - 25 * U);
-        const en = makeNode('esc', this.hud, 48 * U, 40 * U); en.setPosition(-W / 2 + 39 * U, ey);
-        this.escG = en.addComponent(Graphics);
-        this.escLabel = makeText(en, 'ESC', 20 * U, INK); this.escLabel.node.setPosition(0, 2 * U);
-
         const y = this.bottom + 42 * U, gap = 8 * U, full = W - 28 * U - gap * 2, ws: Record<Mode, number> = { open: full * 0.39, flag: full * 0.37, scan: full * 0.24 };
         let x = -W / 2 + 14 * U;
         for (const m of ['open', 'flag', 'scan'] as Mode[]) {
@@ -470,7 +466,8 @@ export class DoMin implements GameModule {
     }
     private pickMode(m: Mode): void {
         if (this.phase !== 'playing' || this.paused || this.busy > 0) return;
-        if (m === 'scan' && (this.f5 <= 0 || this.mode === 'scan')) m = 'open';
+        if (m === 'scan' && this.f5 <= 0) { this.play('unflag', 0.7); this.say('mNoF5'); return; }      // an empty button must not look broken
+        if (m === 'scan' && this.mode === 'scan') m = 'open';
         if (m === this.mode) return;
         this.play('button');
         this.mode = m;
@@ -488,10 +485,6 @@ export class DoMin implements GameModule {
             l.color = col(none ? '#4A3520' : INK);
             l.string = m === 'scan' ? (none ? 'F5' : `F5 ×${this.f5}`) : this.ctx.t(m);
         }
-        const g = this.escG, w = 46 * U;
-        g.clear();
-        if (this.esc) drawKey(g, SKINS.ivory, 0, 0, w, 1, 1, true); else { g.lineWidth = 2 * U; g.strokeColor = col('#FFFFFF', 70); g.roundRect(-w / 2 + 2 * U, -w / 2 + 2 * U, w - 4 * U, w - 4 * U, 7 * U); g.stroke(); }
-        this.escLabel.color = this.esc ? col(INK) : col('#FFFFFF', 110);
     }
     private refreshHud(): void {
         if (!this.lMachine) return;
@@ -590,11 +583,11 @@ export class DoMin implements GameModule {
         this.combo = 0; this.lastOpen = -99;
         this.refreshHud();
     }
-    /** Under the numbered keys: this machine's snacks and, from the second machine on, ESC or F5. */
+    /** Under the numbered keys: this machine's snacks and, from the second machine on, sometimes F5. (ESC was removed, user 2026-12-27.) */
     private hideGifts(m: number): void {
         this.gifts.clear();
         const kinds: Gift[] = pickFoods();
-        if (m > 1) kinds.push(Math.random() < 0.6 ? 'f5' : 'esc');
+        if (m > 1 && Math.random() < T.f5Share) kinds.push('f5');
         kinds.forEach((k, i) => { if (i < this.spec.spots.length) this.gifts.set(this.spec.spots[i], k); });
     }
     /** Letter on a closed key, number on an opened one. */
@@ -618,7 +611,7 @@ export class DoMin implements GameModule {
             const i = y * s.w + x, w = this.vis[i];
             if (s.v[i] === HOLE || w === OPEN) continue;
             const px = this.cx(i), py = this.cy(i);
-            if (w === BUG) { box(g, i === this.hitAt ? HIT_COL[this.bugId] : k.pit, px, py, c, c, c * 0.13); drawBug(g, px, py, c, this.bugId); continue; }
+            if (w === BUG) { box(g, i === this.hitAt ? HIT_COL[this.bugId] : k.pit, px, py, c, c, c * 0.13); if (this.burnt.has(i)) drawBurn(g, px, py, c); drawBug(g, px, py, c, this.bugId); continue; }
             const down = this.lit.indexOf(i) >= 0;
             drawKey(g, k, px, py, c, x, y, w === FLAG, down);
             if (w !== FLAG) continue;
@@ -627,6 +620,8 @@ export class DoMin implements GameModule {
         }
     }
     private hitAt = -1;
+    private burnt = new Set<number>();                  // pits where a bomb has gone off
+    private boomAt = 0;
     private touchRow(i: number): void { this.dirty.add(Math.floor(i / this.spec.w)); }
     private flush(): void { if (this.dirty.size) { this.dirty.forEach((y) => this.drawRow(y)); this.dirty.clear(); } }
     private cover(on: boolean): void {
@@ -718,15 +713,13 @@ export class DoMin implements GameModule {
         this.chordUsed = true;
         this.reveal(shut, shut.length >= 3 ? 2 : 1);
     }
-    /** Open keys the player chose. A virus among them: ESC catches one, otherwise the round is over. */
+    /** Open keys the player chose. A bomb among them: the round is over. */
     private reveal(list: number[], steps: number): void {
         const bad = list.filter((j) => this.spec.v[j] === VIRUS);
         for (const j of bad) {
-            if (this.cfg.god || this.esc) {
-                if (!this.cfg.god) { this.esc = false; this.drawButtons(); }
+            if (this.cfg.god) {
                 this.st[j] = this.vis[j] = FLAG; this.setCap(j); this.touchRow(j);
-                this.play('shield'); this.say('mSaved'); this.shakeT = 0.25; this.combo = 0;
-                this.float(j, 'ESC!', GREEN);
+                this.play('shield'); this.shakeT = 0.25; this.combo = 0;
             } else { this.lose(j); return; }
         }
         const n = this.spread(list.filter((j) => this.st[j] === SHUT));
@@ -775,6 +768,7 @@ export class DoMin implements GameModule {
         this.mode = 'open';
         if (!area.some((j) => this.st[j] === SHUT)) { this.drawButtons(); return; }
         this.f5--; this.play('scan');
+        this.say(area.some((j) => this.spec.v[j] === VIRUS) ? 'mScanned' : 'mScanClear');
         for (const j of area) {
             this.st[j] = this.vis[j] = this.spec.v[j] === VIRUS ? FLAG : SHUT;
             this.setCap(j); this.touchRow(j);
@@ -785,9 +779,8 @@ export class DoMin implements GameModule {
     }
     private collect(i: number, kind: Gift): void {
         this.gifts.delete(i);
-        const food = kind !== 'esc' && kind !== 'f5' ? kind : null, sec = food ? FOODS[food].sec : 0;
+        const food = kind !== 'f5' ? kind : null, sec = food ? FOODS[food].sec : 0;
         if (food) { this.addTime(sec); this.say(FOOD_MSG[food], { n: sec }); this.play(food === 'tea' || food === 'soda' ? 'tea' : 'gift'); }
-        else if (kind === 'esc') { this.esc = true; this.say('mEsc'); this.play('gift'); }
         else { this.f5 = Math.min(T.f5Max, this.f5 + 1); this.say('mF5'); this.play('gift'); }
         this.drawButtons(); this.showClock();
         // the special key jumps out of the board
@@ -799,7 +792,7 @@ export class DoMin implements GameModule {
             const l = makeText(n, ` ${this.ctx.t('sec', { n: sec })} `, 26 * U, GREEN);
             l.enableOutline = true; l.outlineColor = col(SCREEN); l.outlineWidth = 4 * U;
             l.node.setPosition(0, -44 * U);
-        } else { drawKey(g, SKINS.ivory, 0, 0, 52 * U, 1, 1, true); makeText(n, kind === 'esc' ? 'ESC' : 'F5', 24 * U, INK).node.setPosition(0, 2 * U); }
+        } else { drawKey(g, SKINS.ivory, 0, 0, 52 * U, 1, 1, true); makeText(n, 'F5', 24 * U, INK).node.setPosition(0, 2 * U); }
         n.setScale(0.3, 0.3, 1);
         tween(n).to(0.22, { scale: new Vec3(1.25, 1.25, 1), position: new Vec3(n.position.x, n.position.y + 30 * U, 0) }, { easing: 'backOut' }).delay(0.65)
             .to(0.25, { scale: new Vec3(0, 0, 1) }).call(() => n.destroy()).start();
@@ -817,11 +810,15 @@ export class DoMin implements GameModule {
         this.refreshHud();
     }
     private lose(at: number): void {
-        this.phase = 'crash'; this.hitAt = at; this.crashT = T.crash; this.shakeT = 0.5;
+        this.phase = 'crash'; this.hitAt = at; this.crashT = T.crash;
         this.updateMusic();
-        this.play('virus');
+        this.play('virus', 0.5);
         const s = this.spec, d = (i: number) => at < 0 ? Math.random() * 6 : Math.hypot(this.cx(i) - this.cx(at), this.cy(i) - this.cy(at)) / this.cell;
-        for (let i = 0; i < s.v.length; i++) if (s.v[i] === VIRUS && this.st[i] !== FLAG) this.wave.push({ i, at: this.clock + (i === at ? 0 : 0.25 + d(i) * 0.09), to: BUG });
+        for (let i = 0; i < s.v.length; i++) if (s.v[i] === VIRUS && this.st[i] !== FLAG) {
+            if (i === at) this.wave.push({ i, at: this.clock, to: BUG }, { i, at: this.clock + T.fuse, to: BOOM });
+            else this.wave.push({ i, at: this.clock + T.fuse + Math.min(1.35, T.spreadFrom + d(i) * T.spread + Math.random() * 0.08), to: BOOM });
+        }
+        this.swell(at);
         for (let y = 0; y < s.h; y++) this.dirty.add(y);          // wrong flags get their cross
         this.say(this.byTime ? 'lostTime' : 'lostVirus', {}, 9);
         this.lMsg.color = col(RED);
@@ -868,18 +865,74 @@ export class DoMin implements GameModule {
         const later: typeof this.wave = [];
         for (const w of this.wave) {
             if (w.at > this.clock) { later.push(w); continue; }
-            this.vis[w.i] = w.to;
+            this.vis[w.i] = w.to === BOOM ? BUG : w.to;
+            if (w.to === BOOM) this.blast(w.i, w.i === this.hitAt);
             this.setCap(w.i); this.touchRow(w.i);
             if (w.to === OPEN && this.phase === 'playing') {
                 popped++;
                 if (this.fx.children.length < 18) this.pop(w.i);
                 const k = this.gifts.get(w.i);
                 if (k) this.collect(w.i, k);
-            } else if (w.to === BUG) this.click(0.5);
+            }
         }
         this.wave = later;
         if (popped) this.click();
         this.flush();
+    }
+    /** The bomb under the finger puffs up just before it goes off. */
+    private swell(i: number): void {
+        const c = this.cell, n = makeNode('swell', this.fx, c, c);
+        n.setPosition(this.cx(i), this.board!.position.y + this.cy(i));
+        drawBug(n.addComponent(Graphics), 0, 0, c, this.bugId);
+        tween(n).to(T.fuse * 0.35, { scale: new Vec3(1.3, 1.15, 1) }).to(T.fuse * 0.25, { scale: new Vec3(1.15, 1.35, 1) }).to(T.fuse * 0.4, { scale: new Vec3(1.7, 1.7, 1) }).call(() => n.destroy()).start();
+    }
+    /** Cartoon explosion on one pit: flash, ring, smoke, sparks. `big` = the one that was hit; the others are light. */
+    private blast(i: number, big: boolean): void {
+        const c = this.cell, x = this.cx(i), y = this.board!.position.y + this.cy(i), k = big ? 1 : 0.5;
+        this.burnt.add(i);
+        // closed keys next to the big one are thrown up and drop back (under the fire)
+        if (big) for (const j of this.nb[i]) if (this.vis[j] === SHUT && this.spec.v[j] !== VIRUS) this.hop(j);
+        const piece = (name: string, draw: (g: Graphics) => void, px = x, py = y): Node => {
+            const n = makeNode(name, this.fx, c, c);
+            n.setPosition(px, py); draw(n.addComponent(Graphics));
+            return n;
+        };
+        const at = (s: number) => new Vec3(s, s, 1);
+        // smoke first: it lies under the flash
+        const puffs = big ? 7 : 3;
+        for (let q = 0; q < puffs; q++) {
+            const a = (q + Math.random() * 0.6) / puffs * Math.PI * 2, far = c * k * (0.75 + Math.random() * 0.5), r = c * k * (0.3 + Math.random() * 0.16);
+            const n = piece('smoke', (g) => { dot(g, q % 2 ? '#6B625C' : '#8C827A', 0, 0, r); dot(g, q % 2 ? '#857B73' : '#A89E95', -r * 0.25, r * 0.28, r * 0.55); });
+            n.setScale(0.3, 0.3, 1);
+            tween(n).to(0.2, { scale: at(1), position: new Vec3(x + Math.cos(a) * far, y + Math.sin(a) * far, 0) }, { easing: 'quadOut' })
+                .to(big ? 0.55 : 0.38, { scale: at(0), position: new Vec3(x + Math.cos(a) * far * 1.15, y + Math.sin(a) * far + c * 0.6 * k, 0) }, { easing: 'quadIn' }).call(() => n.destroy()).start();
+        }
+        const ring = piece('ring', (g) => { g.lineWidth = c * 0.09; g.strokeColor = col('#FFE9A8'); g.circle(0, 0, c * 0.5); g.stroke(); });
+        ring.setScale(0.3, 0.3, 1);
+        tween(ring).to(big ? 0.26 : 0.18, { scale: at(big ? 4 : 1.9) }, { easing: 'quadOut' }).call(() => ring.destroy()).start();
+        const flash = piece('flash', (g) => { const r = c * (big ? 1.5 : 0.78); burst(g, '#F0642D', r, 11); burst(g, '#FFB347', r * 0.76, 11); burst(g, '#FFE36B', r * 0.54, 9); dot(g, '#FFFFFF', 0, 0, r * 0.24); });
+        flash.setScale(0.2, 0.2, 1); flash.angle = Math.random() * 60;
+        tween(flash).to(0.09, { scale: at(1.12) }, { easing: 'quadOut' }).to(0.08, { scale: at(0.95) }).to(big ? 0.22 : 0.14, { scale: at(0) }, { easing: 'quadIn' }).call(() => flash.destroy()).start();
+        const sparks = big ? 10 : 4;
+        for (let q = 0; q < sparks; q++) {
+            const a = (q + Math.random()) / sparks * Math.PI * 2, far = c * (big ? 1.8 + Math.random() * 1.3 : 0.9 + Math.random() * 0.4), r = c * (big ? 0.085 : 0.06);
+            const n = piece('spark', (g) => dot(g, q % 2 ? '#FFE36B' : '#FF8A3D', 0, 0, r));
+            tween(n).to(big ? 0.5 : 0.3, { scale: at(0), position: new Vec3(x + Math.cos(a) * far, y + Math.sin(a) * far - c * 0.3, 0) }, { easing: 'quadOut' }).call(() => n.destroy()).start();
+        }
+        if (big) {
+            this.shakeT = 0.62;
+            this.play('boom');
+        } else {
+            this.shakeT = Math.max(this.shakeT, 0.17);
+            if (this.clock - this.boomAt > 0.07) this.play('boomlet', 0.55 + Math.random() * 0.25);
+        }
+        this.boomAt = this.clock;
+    }
+    private hop(j: number): void {
+        const c = this.cell, s = this.spec, x = this.cx(j), y = this.board!.position.y + this.cy(j), n = makeNode('hop', this.fx, c, c), side = (Math.random() - 0.5) * 50;
+        n.setPosition(x, y);
+        drawKey(n.addComponent(Graphics), this.skin(), 0, 0, c, j % s.w, Math.floor(j / s.w));
+        tween(n).to(0.17, { position: new Vec3(x, y + c * 0.5, 0), angle: side, scale: new Vec3(1.15, 1.15, 1) }, { easing: 'quadOut' }).to(0.2, { position: new Vec3(x, y, 0), angle: 0, scale: new Vec3(1, 1, 1) }, { easing: 'quadIn' }).call(() => n.destroy()).start();
     }
     /** The key cap flies off. */
     private pop(i: number): void {
@@ -897,11 +950,11 @@ export class DoMin implements GameModule {
         this.fx.children.slice().forEach((n) => this.kill(n));
         this.phase = 'playing';
         this.letGo(); this.cover(false);
-        this.points = 0; this.cleaned = 0; this.taps = 0; this.playT = 0; this.hitAt = -1; this.byTime = false; this.pending = false; this.shakeT = 0;
+        this.points = 0; this.cleaned = 0; this.taps = 0; this.playT = 0; this.hitAt = -1; this.burnt.clear(); this.byTime = false; this.pending = false; this.shakeT = 0;
         this.combo = this.bestCombo = 0; this.lastOpen = -99;
         const others = BUG_IDS.filter((b) => b !== this.bugId);
         this.bugId = BUG_IDS.indexOf(this.cfg.bug) >= 0 ? this.cfg.bug : others[Math.floor(Math.random() * others.length)];
-        this.mode = 'open'; this.esc = this.cfg.gift; this.f5 = this.cfg.gift ? 3 : 0;
+        this.mode = 'open'; this.f5 = this.cfg.gift ? 3 : 0;
         this.saidLow = this.saidNight = this.flagsUsed = this.chordUsed = false;
         this.left = this.cfg.time || T.time0 + (this.cfg.board > 1 ? 60 : 0);
         this.lMsg.color = col(CREAM);

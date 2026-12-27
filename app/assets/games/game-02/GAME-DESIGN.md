@@ -35,6 +35,8 @@
 
 ## C. Lối chơi
 
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (nền giấy trơn, chưa hiện màu và chấm để không ai soi trước). Code: `showWait` / `endWait`.
+
 13. **Vòng chơi**: nhìn nền → tìm chấm trùng màu → chạm. Đúng → vòng tiếp ngay. [Chốt]
 14. **Điều khiển**: chạm, một tay.
 15. **Hướng màn hình**: **dọc** [Chốt]

@@ -51,6 +51,8 @@
 
 ## C. Lối chơi
 
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (địch chưa ra; giữ tay kéo tiếp được luôn). Code: `showWait` / `endWait`.
+
 13. **Vòng chơi**: kéo để né đạn/thiên thạch, phi thuyền tự bắn mục tiêu phía trước, nhặt vật phẩm.
 14. **Điều khiển**: kéo ngón tay ở bất kỳ đâu, phi thuyền đi theo quãng kéo × 1,2 (ngón tay không che phi thuyền). **Bay được từ sát mép dưới tới 65% chiều cao màn hình** **[ND]**. Phi thuyền 81 U (nhỏ hơn thiết kế 10%) **[ND]**. Trên máy tính: phím mũi tên / WASD.
     **Bắn tự động 4 viên/giây, chỉ khi có địch / thiên thạch ngay phía trước** **[Đề xuất, duyệt]**.

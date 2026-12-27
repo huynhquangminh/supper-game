@@ -5,6 +5,30 @@
 
 ## Nhật ký
 
+### 2026-12-27
+- **Game 15 Rượt Đuổi** (người dùng): hộp máu đổi từ trái tim sang **hộp y tế vuông**; thêm **vật phẩm tăng tốc 2 giây** (Claude đề xuất ×1,6, lần đầu giây 8, rồi 9–13 s một lần, mỗi lúc 1 cái); thêm **vân bánh xe lăn** trên xe người chơi. Đã code.
+- **Game 15** (người dùng): thêm **khiên hất tung** từ 200 điểm: viền trước đầu xe 5 giây, xe CS chạm viền bị hất văng rồi nổ (+5). Claude đề xuất: ra 2 s sau mốc 200, rồi 15–20 s một lần. Đã code.
+
+### 2026-12-27
+- **Game 16**: tốc độ chạy xe người chơi giảm 10% (2,2 → 1,98 ô/s) cho dễ lái đúng hướng để bắn (người dùng).
+
+### 2026-12-27
+- **Game 17** (người dùng chọn từ đề xuất của Claude): **thanh nộ** (đầy thì giữ ngón tay để chém xoay, hạ tối đa 5 kẻ địch) và **khán giả phản ứng** (liên hoàn cao thì reo hò + thỉnh thoảng ném bình máu nhỏ, bị chém nhiều thì la ó); rìu của Lực Sĩ Rìu đổi thành **một lưỡi vuông**; Cung Thủ tối đa 3. Số liệu: Claude đề xuất.
+- **Game 17** (người dùng): bỏ nhân vật Sừng Trâu, thay bằng **Lực Sĩ Rìu** (mở sẵn, rìu hai lưỡi, khăn đỏ). Ai đang chọn Sừng Trâu sẽ về Tân Binh.
+
+### 2026-12-27 (game 20)
+- **Bỏ phím ESC** (người dùng). F5 giữ lại, vẫn chạy đúng; trước đây bấm lúc chưa có thì im lặng nên tưởng hỏng, giờ có lời nhắc.
+- **Trúng bom thì nổ** (người dùng): quả giẫm trúng nổ to, các quả còn lại nổ nhẹ lan dần tại ô của nó; thêm âm thanh `boom`, `boomlet`. Bom đã cắm cờ không nổ [Đề xuất].
+
+### 2026-12-27 (game 19: vũ khí, tiếng cười)
+- **Thêm lao cho Cổ trang** (người dùng chọn trong 4 món Claude gợi ý) và **shotgun cho Hiện đại** (người dùng ghi "sockgun", Claude hiểu là shotgun). Có hình, đường bay, tiếng riêng; luật bắn như cũ, chùm đạn shotgun chỉ để nhìn.
+- **Bắn trượt thì địch cười** "hehe" / "haha" / "kaka" trên đầu (người dùng); Claude: ở ngã ba cả hai tên cùng cười. Lệnh thử mới `?xtArm=<vũ khí>`. Đã code.
+
+### 2026-12-27 (bước chờ "Chạm để chơi")
+- **12 game chờ người chơi chạm rồi mới bắt đầu** (người dùng: vào ván ngay dễ giật mình): game 2, 4, 5, 6, 9, 10, 11, 14, 15, 16, 17, 19. Áp dụng cho Chơi, sau Cách chơi và Chơi lại; cảnh chơi đứng yên, chữ "Chạm để chơi" / "Tap to play" + một dòng nhắc điều khiển, font và màu riêng từng game. Cú chạm bắt đầu không tính là thao tác; game kéo thì giữ tay kéo tiếp được. Soi Màu che màu và chấm tới khi chạm.
+- Không cần: game 1, 3, 13, 18 (đã chờ người chơi), 7, 8 (đếm 3-2-1). Chưa làm: 12 Làm Toán, 20 Dò Mìn.
+- `roundStarted` chỉ gửi khi chạm: tạm dừng rồi thoát lúc đang chờ thì không hỏi "Ván này sẽ không được tính điểm".
+
 ### 2026-12-26 (xếp lại thứ tự game + mốc mở khóa)
 - **Xếp lại thứ tự 20 game trên con phố** (người dùng, từ đề xuất của Claude rồi đổi 4 cặp): Chim Đập Tường → Đu Dây → Rượt Đuổi → Soi Màu → Xạ Thủ → Ghép Tranh → Phi Thuyền → Xe Đôi → Tí Rơi Tháp → Bóng Đổi Màu → Dò Mìn → Lăn Bi → Đấu Trường → Làm Toán → Lái Xee → Tăng Mê Cung → Né Gai → Đẩy Thùng → Bóng Màu → Môtô. Lý do: đưa game cuốn và khác kiểu nhau lên đầu, tách các game trùng lối chơi. Mã game, bundle, thư mục, kỷ lục giữ nguyên; chỉ đổi `order` + luật mở khóa trong `GameCatalog.ts`.
 - **Mốc mở khóa mới** (người dùng chốt; điểm ở game đó để mở game kế): Chim Đập Tường 25 · Đu Dây 12 · Rượt Đuổi 70 · Soi Màu 30 · Xạ Thủ 50 · Ghép Tranh 60 · Phi Thuyền 150 · Xe Đôi 60 · Tí Rơi Tháp 70 · Bóng Đổi Màu 40 · Dò Mìn 45 · Lăn Bi 60 · Đấu Trường 45 · Làm Toán 90 · Lái Xee 100 · Tăng Mê Cung 50 · Né Gai 40 · Đẩy Thùng 50 · Bóng Màu 40. Môtô ở cuối nên không có mốc.

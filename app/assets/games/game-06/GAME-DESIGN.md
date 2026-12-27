@@ -31,6 +31,8 @@
 
 ## C. Lối chơi (bước 1)
 
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (chướng ngại chưa trôi; giữ tay kéo tiếp được luôn). Code: `showWait` / `endWait`.
+
 13. Chướng ngại trôi từ trên xuống mép dưới (bóng như bay lên); bóng đứng ở ~25% từ đáy. **[ND]**
 14. **Điều khiển**: kéo ngang ở bất kỳ đâu trên màn hình, bóng đi theo **độ dời** của ngón tay (ngón tay không che bóng). **[Đề xuất]**
 15. Dọc. **[ND]**

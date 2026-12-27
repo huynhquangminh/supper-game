@@ -160,6 +160,7 @@ function withAlpha(c: Color, a: number): Color { return new Color(c.r, c.g, c.b,
 
 const STRINGS = {
     vi: {
+        waitTap: 'Chạm để chơi', waitHint: 'Kéo bóng vào đoạn cùng màu vòng ngoài',
         title1: 'Bóng', title2: 'Màu', best: 'Kỷ lục: {score}', play: 'Chơi', howTo: 'Cách chơi',
         tut1Title: '1 · Kéo ngang', tut1: 'Các thanh trôi xuống. Kéo bóng tới đoạn cùng màu vòng ngoài để đi qua.',
         tut2Title: '2 · Lõi thành vòng', tut2: 'Qua thanh: màu lõi nở ra thành vòng ngoài, lõi nhận màu mới. Nhìn lõi để chuẩn bị trước!',
@@ -170,6 +171,7 @@ const STRINGS = {
         unlocked: 'Đã mở khóa {game}!',
     },
     en: {
+        waitTap: 'Tap to play', waitHint: 'Drag the ball to the color of its ring',
         title1: 'Ball', title2: 'Color', best: 'Best: {score}', play: 'Play', howTo: 'How to play',
         tut1Title: '1 · Drag sideways', tut1: 'Bars fall towards you. Drag the ball to the piece that matches its outer ring.',
         tut2Title: '2 · Core becomes ring', tut2: 'After each bar the core grows into the outer ring and a new core appears. Watch the core to get ready!',
@@ -353,6 +355,7 @@ export class BallColor implements GameModule {
     private overlay: Node | null = null;
 
     // state
+    private waitN: Node | null = null; private waitL: Label | null = null; private waitT = 0;      // "Tap to play"
     private phase: Phase = 'loading';
     private paused = false;
     private time = 0;
@@ -460,7 +463,7 @@ export class BallColor implements GameModule {
 
         // drag anywhere (relative): the finger never hides the ball
         const touch = makeNode('touch', root, W, H);
-        touch.on(Node.EventType.TOUCH_START, () => { if (this.phase === 'playing' && !this.paused) this.moves++; });
+        touch.on(Node.EventType.TOUCH_START, () => { if (this.phase !== 'playing' || this.paused) return; if (this.waitN) this.endWait(); this.moves++; });
         touch.on(Node.EventType.TOUCH_MOVE, (e: EventTouch) => this.onDrag(e.getUIDelta().x));
     }
 
@@ -649,9 +652,37 @@ export class BallColor implements GameModule {
         this.clearOverlay();
         this.resetField();
         this.phase = 'playing';
-        this.play('start');
-        this.ctx.roundStarted();
         this.fillSpawns();
+        this.showWait();
+    }
+
+    // ---------------------------------------------------------------- "Tap to play" (user 2026-12-27)
+
+    /** The round is on screen but nothing moves until the first touch, after Play, How to play and Play again. */
+    private showWait(): void {
+        if (this.waitN?.isValid) this.waitN.destroy();
+        const { U, W } = this, w = Math.min(W - 40 * U, 330 * U), h = 96 * U;
+        const n = makeNode('wait', this.ctx.root, w, h);
+        n.setPosition(0, this.H * 0.04);
+        const g = n.addComponent(Graphics);
+        g.fillColor = withAlpha(C.ink, 0.88); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = C.pink; g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.stroke();
+        this.waitL = makeText(n, this.ctx.t('waitTap'), Math.round(28 * U), C.text, 'xb');
+        this.waitL.node.setPosition(0, 15 * U);
+        makeText(n, this.ctx.t('waitHint'), Math.round(14 * U), C.soft, 'sb').node.setPosition(0, -24 * U);
+        this.waitN = n; this.waitT = 0;
+    }
+    private pulseWait(dt: number): void {
+        this.waitT += dt;
+        const k = 1 + 0.05 * Math.sin(this.waitT * 5);
+        this.waitL?.node.setScale(k, k, 1);
+    }
+    /** First touch: this is the real start of the round. */
+    private endWait(): void {
+        this.waitN?.destroy();
+        this.waitN = null; this.waitL = null;
+        this.ctx.roundStarted();
+        this.play('start');
         this.showHint();
     }
 
@@ -702,7 +733,8 @@ export class BallColor implements GameModule {
     tick(dt: number): void {
         if (this.paused || this.phase === 'loading' || this.phase === 'menu') return;
         this.time += dt;
-        if (this.phase === 'playing') {
+        if (this.waitN) this.pulseWait(dt);
+        else if (this.phase === 'playing') {
             this.playedMs += dt * 1000;
             this.roundT += dt;
             if (this.hintNode && this.roundT > T.hintShow) {

@@ -186,6 +186,7 @@ const INK = '#1E2622', GREEN = '#3FA34D', PAPER = '#FFF8E7', RED = '#E5484D', YE
 
 const STRINGS = {
     vi: {
+        waitTap: 'Chạm để chơi', waitHint: 'Kéo lên, xuống để giữ thăng bằng',
         title1: 'MÔTÔ', title2: '', sub: 'LEO DỐC · BAY ĐÈO', play: 'Chơi', howTo: 'Cách chơi', best: 'Kỷ lục:',
         info: '{m} m · {k} km/h', hint: 'Chạm giữ, kéo lên/xuống để xoay thanh hướng\nLên dốc kéo xuống · xuống dốc kéo lên',
         tut1: 'Chạm giữ, kéo lên/xuống: xoay thanh hướng', tut2: 'Lên dốc xe tự ngóc đầu, xuống dốc xe chúi: kéo thanh ngược lại để giữ xe',
@@ -200,6 +201,7 @@ const STRINGS = {
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', watchAd: 'Xem QC',
     },
     en: {
+        waitTap: 'Tap to play', waitHint: 'Drag up or down to keep your balance',
         title1: 'MOTO', title2: 'HILL', sub: 'CLIMB · JUMP · FLIP', play: 'Play', howTo: 'How to play', best: 'Best:',
         info: '{m} m · {k} km/h', hint: 'Hold and drag up/down to turn the aim ray\nUphill pull down · downhill pull up',
         tut1: 'Hold and drag up/down: turn the aim ray', tut2: 'Uphill the nose rises, downhill it dips: pull the ray the other way',
@@ -616,6 +618,7 @@ export class LeoNui implements GameModule {
     private overlay: Node | null = null;
 
     // round
+    private waitN: Node | null = null; private waitL: Label | null = null; private waitT = 0;      // "Tap to play"
     private phase: Phase = 'loading';
     private paused = false;
     private bikeId: BikeId = 'cao';
@@ -707,7 +710,7 @@ export class LeoNui implements GameModule {
     resume(): void {
         this.paused = false;
         this.touching = false;
-        if (this.phase === 'play' && this.sfxOn) this.engine.play();
+        if (this.phase === 'play' && !this.waitN && this.sfxOn) this.engine.play();
         this.playMusic();
     }
     /** "Change character" on the result screen: goes through requestRestart (so Core counts ads the same), but restart() then opens the start screen. */
@@ -722,7 +725,7 @@ export class LeoNui implements GameModule {
     onAudioChanged(a: AudioState): void {
         this.sfxOn = a.sfx;
         if (!a.sfx) this.engine.stop();
-        else if (this.phase === 'play' && !this.paused) this.engine.play();
+        else if (this.phase === 'play' && !this.waitN && !this.paused) this.engine.play();
         this.musicOn = a.music;
         if (!a.music) this.music.stop(); else this.playMusic();
     }
@@ -886,6 +889,36 @@ export class LeoNui implements GameModule {
         this.showStart();
         this.playMusic();
     }
+    // ---------------------------------------------------------------- "Tap to play" (user 2026-12-27)
+
+    /** The round is on screen but nothing moves until the first touch, after Play, How to play and Play again. */
+    private showWait(): void {
+        if (this.waitN?.isValid) this.waitN.destroy();
+        const { U, W } = this, w = Math.min(W - 40 * U, 330 * U), h = 96 * U;
+        const n = makeNode('wait', this.ctx.root, w, h);
+        n.setPosition(0, this.H * 0.16);
+        const g = n.addComponent(Graphics);
+        g.fillColor = new Color(30, 38, 34, 225); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = col(YELLOW); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.stroke();
+        this.waitL = makeText(n, this.ctx.t('waitTap'), Math.round(32 * U), YELLOW, 0, 'display');
+        this.waitL.node.setPosition(0, 15 * U);
+        makeText(n, this.ctx.t('waitHint'), Math.round(14 * U), PAPER, 0, 'bold').node.setPosition(0, -24 * U);
+        this.waitN = n; this.waitT = 0;
+    }
+    private pulseWait(dt: number): void {
+        this.waitT += dt;
+        const k = 1 + 0.05 * Math.sin(this.waitT * 5);
+        this.waitL?.node.setScale(k, k, 1);
+    }
+    /** First touch: this is the real start of the round. */
+    private endWait(): void {
+        this.waitN?.destroy();
+        this.waitN = null; this.waitL = null;
+        this.ctx.roundStarted();
+        this.play('start', 0.8);
+        if (this.sfxOn && this.engine.clip) this.engine.play();
+    }
+
     private beginPlaying(): void {
         this.overlay?.destroy(); this.overlay = null;
         this.hudOp.opacity = 255;
@@ -893,9 +926,7 @@ export class LeoNui implements GameModule {
         this.touching = false;
         this.rounds++;
         this.ctx.storage.set(KEY_ROUNDS, this.rounds);
-        this.ctx.roundStarted();
-        this.play('start', 0.8);
-        if (this.sfxOn && this.engine.clip) this.engine.play();
+        this.showWait();
         this.updateHud(true);
     }
 
@@ -903,6 +934,7 @@ export class LeoNui implements GameModule {
 
     private press(e: EventTouch): void {
         if (this.phase !== 'play' || this.paused) return;
+        if (this.waitN) this.endWait();
         this.touching = true;
         this.lastTouchY = e.getUILocation().y;
         this.actions++;
@@ -919,6 +951,7 @@ export class LeoNui implements GameModule {
     }
     private release(): void { this.touching = false; }
     private onKeyDown(e: EventKeyboard): void {
+        if (this.waitN) { if (!this.paused && e.keyCode !== KeyCode.ESCAPE && e.keyCode !== KeyCode.MOBILE_BACK) this.endWait(); return; }
         if (e.keyCode === KeyCode.ARROW_UP || e.keyCode === KeyCode.KEY_W) { if (!this.keyUp) this.actions++; this.keyUp = true; }
         if (e.keyCode === KeyCode.ARROW_DOWN || e.keyCode === KeyCode.KEY_S) { if (!this.keyDown) this.actions++; this.keyDown = true; }
     }
@@ -931,7 +964,8 @@ export class LeoNui implements GameModule {
 
     tick(dt: number): void {
         if (this.paused) return;
-        if (this.phase === 'play') {
+        if (this.waitN) this.pulseWait(dt);
+        else if (this.phase === 'play') {
             this.playT += dt;
             this.stepAim(dt);
             // two physics sub-steps per frame (steep crests at speed)
@@ -1659,7 +1693,7 @@ export class LeoNui implements GameModule {
         const m = Math.floor(this.meters() + this.cfg.start);
         const info = this.ctx.t('info', { m: m.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'), k: this.phase === 'play' ? kmh : 0 });
         if (force || this.infoLabel.string !== info) this.infoLabel.string = info;
-        const hint = this.phase === 'play' && this.playT < T.hintTime && this.rounds <= T.hintRounds;
+        const hint = this.phase === 'play' && !this.waitN && this.playT < T.hintTime && this.rounds <= T.hintRounds;
         const ho = hint ? 255 : 0;
         if (this.hintOp.opacity !== ho) this.hintOp.opacity = ho;
     }

@@ -43,6 +43,8 @@
 
 ## C. Lối chơi
 
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (xe chưa chạy, chưa có tiếng máy). Code: `showWait` / `endWait`.
+
 13. ⭐ Vòng chơi: xe tự chạy → gặp đỉnh dốc thì bay → chỉnh tia vào vùng xanh → đáp → bốc đầu khi đường bằng.
 14. ⭐ **Điều khiển**: chạm giữ **bất kỳ đâu**, kéo lên/xuống để xoay tia (0,45°/đơn vị kéo, tối đa ±60°). Đầu xe xoay theo tia (lò xo + giảm chấn, **cố ý vượt quá** nên giật mạnh dễ lật). **Thả tay: tia tự về hướng thẳng** (người dùng 2026-11-28) — trên đường = song song mặt đường, đang bay = nằm ngang. Máy tính: ↑/W, ↓/S.
 15. ⭐ Dọc. Nút tạm dừng của Core đè góc trên trái (khung full màn hình); điểm ở giữa phía trên.

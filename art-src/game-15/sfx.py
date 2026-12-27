@@ -2,7 +2,8 @@
 siren  : seamless 2 s loop, two-tone police siren (volume follows the nearest police car)
 boom   : explosion (police car wrecked / bomb)
 hit    : metal crunch (player car loses 50 HP)
-pickup : two bright notes (health box / bomb crate)
+pickup : two bright notes (medical box / bomb crate)
+boost  : rising whoosh (speed boost item, added 2026-12-27)
 drop   : small thump + fuse hiss (a bomb dropped behind the car)
 bump   : dull knock (player bounces off an obstacle)
 lose   : big crash + falling tone (busted)
@@ -112,3 +113,5 @@ write('bump', mix([math.sin(2 * math.pi * 80 * (i / SR)) * math.exp(-(i / SR) * 
 write('lose', mix(boom(1.2), seq(silence(0.35), tone(392, 0.7, 98, power=1.2, kind='tri'))), 0.85)
 write('button', mix(noise(0.03, power=4, lp=0.3), tone(1200, 0.04, power=3)), 0.5)
 print('ok', OUT)
+# added last so the random sequence of the sounds above stays the same
+write('boost', mix(noise(0.5, power=1.6, lp=0.55, attack=0.05), tone(220, 0.5, 880, power=1.4, kind='tri')), 0.65)

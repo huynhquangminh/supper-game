@@ -13,7 +13,7 @@
 | Tên VI / EN | **Dò Mìn** (người dùng 2026-12-26) / **Bomb Sweep** (người dùng 2026-12-26) |
 | Trạng thái | **Bước 1 đã code 2026-12-26**, chờ chơi thử |
 | Code | `scripts/DoMin.ts` (game) · `scripts/BoardGen.ts` (sinh bàn, không dùng `cc`, chạy thử được bằng Node) · `scripts/Art.ts` (hình vẽ) |
-| Lệnh thử | `?dmGod=1` (trúng bom chỉ cắm cờ, đồng hồ đứng) · `?dmBoard=N` (bắt đầu từ máy N) · `?dmShow=1` (phím có bom in dấu `*`) · `?dmTime=N` (số giây lúc đầu) · `?dmGift=1` (có sẵn ESC + 3 F5) · `?dmSkin=ivory\|sticker\|clear\|rgb` · `?dmBug=bom\|eye\|red` |
+| Lệnh thử | `?dmGod=1` (trúng bom chỉ cắm cờ, đồng hồ đứng) · `?dmBoard=N` (bắt đầu từ máy N) · `?dmShow=1` (phím có bom in dấu `*`) · `?dmTime=N` (số giây lúc đầu) · `?dmGift=1` (có sẵn 3 F5) · `?dmSkin=ivory\|sticker\|clear\|rgb` · `?dmBug=bom\|eye\|red` |
 
 ## A. Ý tưởng & thể loại
 
@@ -23,7 +23,7 @@
 4. Chỉ dùng luật dò mìn nói chung. **Không dùng tên "Minesweeper", không chép hình, âm thanh, mặt cười, số LED đỏ, bộ màu số của bản Windows.**
 5. Điểm riêng: quét dây chuyền + combo, tiền giờ chạy lùi, mỗi máy một hình bàn phím, phím đặc biệt, đồ ăn quán net cộng giờ.
 
-**Không bạo lực**: không có cảnh nổ. "Mìn" có **3 hình, mỗi ván bốc ngẫu nhiên một hình**, không trùng ván liền trước (người dùng 2026-12-26): **bom virus** xanh có gai, ngòi cháy · **virus một mắt** tím hồng · **bom đỏ**. Chỉ khác hình, luật như nhau. Hình gốc: `art-src/game-20/virus.py`; icon và ảnh bìa dùng bom virus xanh.
+**Không bạo lực**: bom nổ kiểu hoạt hình (người dùng 2026-12-27), không có người, không ai bị thương. "Mìn" có **3 hình, mỗi ván bốc ngẫu nhiên một hình**, không trùng ván liền trước (người dùng 2026-12-26): **bom virus** xanh có gai, ngòi cháy · **virus một mắt** tím hồng · **bom đỏ**. Chỉ khác hình, luật như nhau. Hình gốc: `art-src/game-20/virus.py`; icon và ảnh bìa dùng bom virus xanh.
 
 ## B. Bối cảnh & hình ảnh
 
@@ -39,7 +39,7 @@
 14. **Điều khiển**: chạm = gõ phím; **giữ 0,3 giây = cắm / gỡ cờ**; có nút đổi "Gõ phím / Cắm cờ". Trượt tay ra khỏi phím thì không tính. Phím đã cắm cờ không gõ trúng được.
 15. Dọc.
 16. Chơi → máy số 1. **Vùng đầu tiên được mở sẵn**, nên không có lần chạm đầu may rủi.
-17. **Thua khi gõ trúng bom** (không có ESC) **hoặc hết giờ**. Không có thắng.
+17. **Thua khi gõ trúng bom** **hoặc hết giờ**. Không có thắng.
 18. [Đề xuất] Người mới 1–2 phút, người giỏi 8–10 phút.
 19. **Điểm** [Đề xuất]: sạch máy n được `5 + 5n` điểm (10, 15, 20… tối đa 50); từ combo 4 trở đi mỗi lần mở +1.
 20. **Vật phẩm** (người dùng chốt 2026-12-26): giấu dưới phím sạch có số, mở ra là nhặt.
@@ -55,12 +55,11 @@
 
     **Mỗi màn tối đa 2 món, tổng không quá 20 giây.** [Đề xuất] Màn nào cũng có ít nhất 1 món (70% có 2 món). Sửa ở `FOODS`, `FOOD_MAX`, `FOOD_SEC_MAX` trong `DoMin.ts`. Hình: `art-src/game-20/food.py`, không dùng nhãn hiệu thật.
 
-    **Phím đặc biệt** (tính riêng, từ máy 2 mỗi máy 1 phím) [Đề xuất]:
+    **Phím F5** (tính riêng, từ máy 2, khoảng 60% số máy có 1 phím [Đề xuất]; bấm lúc chưa có thì màn hình nhắc "Chưa có F5! Mở phím để nhặt."). **Đã bỏ phím ESC** (người dùng 2026-12-27):
 
-    | Phím | Tác dụng | Tỉ lệ |
+    | Phím | Tác dụng | Tỉ lệ máy có |
     |---|---|---|
     | F5 | soi vùng 3×3: phím sạch mở ra, bom tự cắm cờ; giữ tối đa 3 | 60% |
-    | ESC | đỡ 1 lần trúng bom (quả đó tự cắm cờ); giữ tối đa 1 | 40% |
 
 21. **Bàn nào cũng giải được bằng suy luận** (người dùng duyệt), không phải đoán: `BoardGen.ts` cho máy tự chơi thử từng bàn bằng cách nghĩ của người (xét từng số, so hai số cạnh nhau, đếm số bom còn lại), bàn nào bí thì bỏ.
 22. Không vật lý.
@@ -95,7 +94,7 @@
     | 8+ | bốc ngẫu nhiên trong các hình 9 cột, lật trái phải | 96–108 | 19% tăng dần tới 20,5% |
 
 26. [Đề xuất] Người mới 10–30, bình thường 50–100, giỏi 250+.
-27. "Suýt nữa": thua thì hiện hết bom, cờ cắm sai có dấu ×.
+27. **Giẫm trúng bom** (người dùng 2026-12-27: hiện các bom kèm nổ nhẹ tại các ô): quả vừa gõ phồng lên 0,24 giây rồi nổ to (chớp lửa, vòng sáng, khói, tia lửa, phím bên cạnh bật lên, bàn phím rung), sau đó các quả còn lại nổ nhẹ lan dần từ gần ra xa; ô nào nổ xong vẫn thấy bom trên nền cháy sém. Bom đã cắm cờ đúng thì không nổ. "Suýt nữa": thua thì hiện hết bom, cờ cắm sai có dấu ×.
 28. Màn "Cách chơi" 6 dòng ở lần đầu (dòng 2 người dùng duyệt nguyên văn 2026-12-26: "Quanh số 1 chỉ còn 1 phím chưa mở? Phím đó là bom. Cứ suy luận là ra, không cần đoán mò."); dòng cuối trên CRT nhắc giữ tay để cắm cờ, rồi nhắc chạm vào số khi đủ cờ.
 
 **Đã bỏ** (người dùng 2026-12-26): virus lây lan, cúp điện, phím kẹt.
@@ -118,12 +117,12 @@ Mỗi hàng phím là một Graphics, chỉ vẽ lại hàng có thay đổi; ch
 
 ## G. Âm thanh
 
-Tự tổng hợp bằng `art-src/game-20/sfx.py`: key1–3 (phím cơ), flag, unflag, virus, shield, scan, tea (đá chạm ly), gift, clear, next, combo, tick, off (tắt màn hình), button, lose. **Nhạc nền** `music.wav`: 34,3 giây lặp liền mạch, Rê thứ, 112 nhịp/phút: piano điện, bass tròn, giai điệu kiểu máy 8-bit, tiếng gõ phím làm nhịp. Dừng khi tạm dừng, khi thua, ở màn kết quả, khi tắt Nhạc nền.
+Tự tổng hợp bằng `art-src/game-20/sfx.py`: key1–3 (phím cơ), flag, unflag, virus, shield, scan, tea (đá chạm ly), gift, clear, next, combo, tick, off (tắt màn hình), button, lose, boom (quả giẫm trúng), boomlet (các quả nổ lan). **Nhạc nền** `music.wav`: 34,3 giây lặp liền mạch, Rê thứ, 112 nhịp/phút: piano điện, bass tròn, giai điệu kiểu máy 8-bit, tiếng gõ phím làm nhịp. Dừng khi tạm dừng, khi thua, ở màn kết quả, khi tắt Nhạc nền.
 
 ## H. Màn hình & chữ
 
 35. Màn bắt đầu → Cách chơi (lần đầu) → Chơi → Kết quả → Chơi lại / Về bản đồ.
-36. Trong ván: màn hình CRT ghi số máy, đồng hồ, điểm, số bom còn lại, lời chủ quán; ô ESC bên trái; dưới cùng 3 nút Gõ phím, Cắm cờ, F5.
+36. Trong ván: màn hình CRT ghi số máy, đồng hồ, điểm, số bom còn lại, lời chủ quán; dưới cùng 3 nút Gõ phím, Cắm cờ, F5.
 37. **Trên màn hình gọi là "bom" / "bombs", không gọi "virus"** (người dùng 2026-12-26: game là đặt bom). Chữ song ngữ: bảng `STRINGS` trong `DoMin.ts`.
 
 ## Bàn phím mở bằng QC

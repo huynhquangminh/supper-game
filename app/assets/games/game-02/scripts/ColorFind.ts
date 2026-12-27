@@ -179,6 +179,7 @@ const FAN = ['#FEDFE1', '#F8B500', '#C5C56A', '#B7282E', '#00A3AF', '#BBA1CB', '
 
 const STRINGS = {
     vi: {
+        waitTap: 'Chạm để chơi',
         title: 'Soi Màu', hint: 'Chạm vào chấm trùng màu nền', best: 'Kỷ lục · {score}', play: 'Chơi',
         howTo: 'Cách chơi', level: 'Cấp {n}', round: 'Vòng {i}/{n}', find: 'Tìm chấm cùng màu nền',
         tut1: 'Tìm chấm trùng màu nền và chạm vào nó.', tut2: 'Hết giờ hoặc chạm sai là kết thúc ván.',
@@ -195,6 +196,7 @@ const STRINGS = {
         c2l3: 'Chạm sai 1 chấm là kết thúc. Điểm được cộng khi chọn xong cả 2.', continue: 'Tiếp tục',
     },
     en: {
+        waitTap: 'Tap to play',
         title: 'Color Spot', hint: 'Tap the dot that matches the background', best: 'Best · {score}', play: 'Play',
         howTo: 'How to play', level: 'Level {n}', round: 'Round {i}/{n}', find: 'Find the dot matching the background',
         tut1: 'Find the dot that matches the background and tap it.', tut2: 'Run out of time or tap a wrong dot and the game ends.',
@@ -435,6 +437,7 @@ export class ColorFind implements GameModule {
     private readonly ticker: Game02ColorFindTicker;
     private screen: Node | null = null;
     private modal: Node | null = null;
+    private waitL: Label | null = null; private waitT = 0;      // "Tap to play": set = waiting for the first touch
     private phase: Phase = 'start';
     private paused = false;
 
@@ -804,6 +807,20 @@ export class ColorFind implements GameModule {
         this.buildPlayScreen();
         this.phase = 'playing';
         this.startMusic();
+        this.showWait();
+    }
+
+    /** "Tap to play" (user 2026-12-27): plain paper, no colour and no dots yet, so nobody can study the answer; the clock waits. */
+    private showWait(): void {
+        this.dots = [];
+        this.timeTotal = this.timeLeft = LEVELS[this.level].time * TIME_MUL;
+        this.updateHud();
+        this.waitT = 0;
+        this.waitL = makeText(this.fxLayer!, this.t('waitTap'), this.u(32), P.ink, { serif: true });
+        this.waitL.node.setPosition(0, (this.areaTop + this.areaBottom) / 2);
+    }
+    private endWait(): void {
+        this.waitL?.node.destroy(); this.waitL = null;
         this.ctx.roundStarted();
         this.newRound();
     }
@@ -1244,6 +1261,7 @@ export class ColorFind implements GameModule {
 
     private onTouch(e: EventTouch, touch: Node): void {
         if (this.phase !== 'playing' || this.paused) return;
+        if (this.waitL) { this.endWait(); return; }
         const loc = e.getUILocation();
         const p = touch.getComponent(UITransform)!.convertToNodeSpaceAR(new Vec3(loc.x, loc.y, 0));
         let best: Dot | null = null, bestDist = Infinity;
@@ -1333,6 +1351,7 @@ export class ColorFind implements GameModule {
     tick(dt: number): void {
         if (this.phase !== 'playing' || this.paused) return;
         if (this.musicOn) this.rampMusic(dt);
+        if (this.waitL) { this.waitT += dt; const k = 1 + 0.05 * Math.sin(this.waitT * 5); this.waitL.node.setScale(k, k, 1); return; }
         this.playedMs += dt * 1000;
         this.timeLeft -= dt;
         this.updateTimer();

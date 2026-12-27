@@ -45,6 +45,8 @@
 
 ## C. Lối chơi
 
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (cú chạm bắt đầu không đổi làn). Code: `showWait` / `endWait`.
+
 13. ⭐ **Vòng chơi** → Đường cuộn xuống liên tục (xe như chạy lên). Vật cản xuất hiện ở mép trên, trôi xuống. Chạm để xe đổi làn tránh. **[ND]**
 14. ⭐ **Điều khiển** → **[ND]** Màn hình chia đôi theo chiều dọc:
     - Chạm **nửa trái** → xe trái đổi sang làn kia (2 làn trái, bật qua lại).

@@ -32,6 +32,8 @@
 
 ## C. Lối chơi (bước 1)
 
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (cú chạm bắt đầu không làm nhảy; giữ tay kéo tiếp được luôn). Code: `showWait` / `endWait`.
+
 13. Né bóng, nhảy lấy sao.
 14. **Điều khiển** **[ND + Đề xuất]**:
     - **Chạm nhanh** (không kéo) bất kỳ đâu → **nhảy** (chỉ khi đứng trên sàn; chạm sớm trước khi chạm đất ~0,12 s vẫn tính).

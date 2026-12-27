@@ -65,6 +65,18 @@ export function heart(g: Graphics, c: string, x: number, y: number, r: number): 
     dot(g, c, x - r * 0.45, y + r * 0.25, r * 0.53); dot(g, c, x + r * 0.45, y + r * 0.25, r * 0.53);
     poly(g, c, [x - r * 0.93, y + r * 0.02, x + r * 0.93, y + r * 0.02, x, y - r]);
 }
+/** Spiky explosion shape around (0, 0). */
+export function burst(g: Graphics, c: string, r: number, n: number): void {
+    const p: number[] = [];
+    for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, q = i % 2 ? r * 0.62 : r * (i % 4 ? 0.88 : 1); p.push(Math.cos(a) * q, Math.sin(a) * q); }
+    poly(g, c, p);
+}
+/** Soot in a pit after its bomb went off. */
+export function drawBurn(g: Graphics, x: number, y: number, s: number): void {
+    const p: number[] = [];
+    for (let i = 0; i < 18; i++) { const a = i * Math.PI / 9, q = s * (i % 2 ? 0.33 : 0.48); p.push(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+    poly(g, '#0B0907', p, 150);
+}
 export function drawFlag(g: Graphics, x: number, y: number, s: number, c = '#FFF6E3'): void {
     line(g, c, s * 0.09, [x - s * 0.15, y - s * 0.25, x - s * 0.15, y + s * 0.3]);
     poly(g, c, [x - s * 0.13, y + s * 0.32, x + s * 0.27, y + s * 0.32, x + s * 0.16, y + s * 0.17, x + s * 0.27, y + s * 0.02, x - s * 0.13, y + s * 0.02]);

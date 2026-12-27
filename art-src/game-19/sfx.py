@@ -1,7 +1,7 @@
 """Synthesize Xạ Thủ (game-19) sounds and music (original, nothing sampled). 22.05 kHz mono 16-bit WAV. Needs numpy.
 
 Shared   : button, step (one hop), helmet (steel hat shot off), miss, lose, unlock
-Shots    : shot_pistol (silenced), shot_revolver, shot_ak, shot_sniper | shot_bow, shot_crossbow | shot_star, shot_kunai
+Shots    : shot_pistol (silenced), shot_revolver, shot_ak, shot_sniper, shot_shotgun | shot_bow, shot_crossbow, shot_spear | shot_star, shot_kunai
 Per genre (user 2026-12-26: the three genres must sound different), prefix gun_ / bow_ / nin_:
   start  : jingle when a round begins     hit / head : body shot / head shot
   boss   : a boss appears                 win        : boss beaten        music : background loop, 8 bars, seamless
@@ -224,4 +224,7 @@ def music_nin():
 save('gun_music', music_gun(), 0.62, True)
 save('bow_music', music_bow(), 0.62, True)
 save('nin_music', music_nin(), 0.62, True)
+# added later, at the end: the random numbers of the sounds above stay the same
+save('shot_shotgun', mix((0, bang(125, 1.5, 0.7, 0.13, 38), 1), (0.012, bang(160, 0.9, 0.4, 0.08), 0.6), (0.3, cock(0.8), 0.32), (0.4, cock(0.95), 0.36)), 0.92)
+save('shot_spear', mix((0, whoosh(0.34, 350, 2600), 1), (0.02, sine(150, 85, 0.16, 0.05), 0.45), (0.04, whoosh(0.22, 1500, 5000), 0.35)), 0.65)
 print('ok', OUT, len(os.listdir(OUT)))

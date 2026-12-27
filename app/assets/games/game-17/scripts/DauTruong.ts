@@ -118,6 +118,12 @@ const T = {
     itemFrom: 5,              // user: items appear from 5 points
     itemLife: 8, itemBlink: 2, pickR: 22,
     shieldTime: 10,
+    rageMax: 100, rageHit: 10,          // [Đề xuất] each hit fills 10% of the rage bar (user 2026-12-27: thanh nộ)
+    holdTime: 0.35, spinR: 74, spinMax: 5,   // hold a finger still 0.35 s = spin slash; kills up to 5 enemies within 74 px (user: tối đa 5)
+    comboGap: 2,                        // kills less than 2 s apart = combo
+    cheerEvery: 4,                      // [Đề xuất] the crowd roars at combo 4, 8, 12...
+    giftChance: 0.5, potionSmall: 15,   // [Đề xuất] then throws a small potion half of the time
+    booHits: 3, booWindow: 6, booCd: 8, // [Đề xuất] 3 hits taken within 6 s = boos (at most every 8 s)
     inv: 0.8,                 // [Đề xuất] seconds without damage after a hit
     playerSpeed: 240,         // max walking speed (design px/s)
     dragGain: 1,              // player moves 1:1 with the finger
@@ -156,7 +162,8 @@ const ENEMIES: Record<EnemyKind, EnemySpec> = {
 /** Archers (user 2026-12-20; numbers [Đề xuất]). */
 /** From 90 points (user 2026-12-20): every 5 points one more level-2 enemy, every 10 points one more level-3, right away. */
 const LATE = { from: 90, l2Every: 5, l3Every: 10 };
-const ARCHER = { from: 40, chance: 0.22, max: 2, edge: 0.86, pause: 0.5, aim: 0.75, after: 0.5, arrowSpeed: 330, points: 2 };
+const ARCHER = { from: 40, chance: 0.22, max: 3,   // max 3: user 2026-12-27
+    edge: 0.86, pause: 0.5, aim: 0.75, after: 0.5, arrowSpeed: 330, points: 2 };
 /** Level 1 kinds drawn at random; level 2 / 3 come by count (user 2026-12-19): every 10 level-1 -> 2 level-2, every 20 level-1 -> 1 level-3. */
 const ENEMY_IDS: EnemyKind[] = ['ngu', 'gay', 'giao', 'rieu'];
 const LEVEL3: EnemyKind[] = ['khonglo', 'chuy'];
@@ -180,7 +187,8 @@ const CROWD = ['#E5484D', '#F6C64F', '#6CC0B3', '#EFE6D2', '#8F5CF0', '#C46B3C']
 
 const STRINGS = {
     vi: {
-        heroesTitle: 'ĐẤU SĨ CỦA BẠN · CHẠM ĐỂ CHỌN', watchAd: 'Xem QC', hTan: 'Tân Binh', hSung: 'Sừng Trâu', hBach: 'Bách Phu Trưởng', hVoDich: 'Nhà Vô Địch',
+        waitTap: 'Chạm để chơi', waitHint: 'Kéo để đi, chạm để chém',
+        heroesTitle: 'ĐẤU SĨ CỦA BẠN · CHẠM ĐỂ CHỌN', watchAd: 'Xem QC', hTan: 'Tân Binh', hRiu: 'Lực Sĩ Rìu', hBach: 'Bách Phu Trưởng', hVoDich: 'Nhà Vô Địch',
         title: 'ĐẤU TRƯỜNG', play: 'Chơi', howTo: 'Cách chơi', best: 'KỶ LỤC', hp: 'MÁU', bestSmall: 'Kỷ lục {n}',
         drag1: 'KÉO TAY Ở ĐÂY', drag2: 'Kéo để đi · Chạm để chém',
         how1: 'Kéo tay ở đâu cũng được: đấu sĩ đi theo và tự quay mặt theo hướng kéo',
@@ -195,11 +203,13 @@ const STRINGS = {
         hit1: 'TRÚNG RỒI!', hit2: 'THÊM NHÁT NỮA!', kill2a: 'TUYỆT!', kill2b: 'ĐẸP LẮM!', kill3a: 'QUÁ ĐỈNH!', kill3b: 'VÔ ĐỊCH!',
         rowKills: 'Hạ {n} kẻ địch', rowTime: 'Trụ được {n} giây',
         newBest: 'Kỷ lục mới!', bestLine: 'Kỷ lục',
+        rage: 'NỘ', rageFull: 'ĐẦY NỘ! GIỮ NGÓN TAY ĐỂ CHÉM XOAY', spin: 'CHÉM XOAY!', combo: 'LIÊN HOÀN ×{n}', crowdCheer: 'KHÁN GIẢ REO HÒ!', crowdBoo: 'KHÁN GIẢ LA Ó!',
         changePick: 'Đổi nhân vật', again: 'Chơi lại', toMap: 'Về bản đồ', trialAgain: 'Xem QC chơi thử thêm 1 ván',
         trialNote: 'Ván chơi thử không tính hạng\nvà không tính mở khóa.', unlocked: 'Đã mở khóa {game}!', rank: 'Hạng tạm thời (3 ngày)',
     },
     en: {
-        heroesTitle: 'YOUR GLADIATOR · TAP TO PICK', watchAd: 'Watch ad', hTan: 'Recruit', hSung: 'Bull Horn', hBach: 'Centurion', hVoDich: 'Champion',
+        waitTap: 'Tap to play', waitHint: 'Drag to move, tap to strike',
+        heroesTitle: 'YOUR GLADIATOR · TAP TO PICK', watchAd: 'Watch ad', hTan: 'Recruit', hRiu: 'Axe Brawler', hBach: 'Centurion', hVoDich: 'Champion',
         title: 'ARENA BRAWL', play: 'Play', howTo: 'How to play', best: 'BEST', hp: 'HP', bestSmall: 'Best {n}',
         drag1: 'DRAG HERE', drag2: 'Drag to move · Tap to slash',
         how1: 'Drag anywhere: your gladiator follows and turns the way you drag',
@@ -214,19 +224,20 @@ const STRINGS = {
         hit1: 'HIT!', hit2: 'ONE MORE!', kill2a: 'GREAT!', kill2b: 'NICE ONE!', kill3a: 'AWESOME!', kill3b: 'CHAMPION!',
         rowKills: '{n} foes down', rowTime: 'Survived {n} s',
         newBest: 'New best!', bestLine: 'Best',
+        rage: 'RAGE', rageFull: 'RAGE FULL! HOLD A FINGER TO SPIN', spin: 'SPIN SLASH!', combo: 'COMBO ×{n}', crowdCheer: 'THE CROWD ROARS!', crowdBoo: 'THE CROWD BOOS!',
         changePick: 'Change hero', again: 'Play again', toMap: 'Back to map', trialAgain: 'Watch an ad to try again',
         trialNote: "Trial rounds don't count for\nranking or unlocking.", unlocked: '{game} unlocked!', rank: 'Temporary rank (3 days)',
     },
 };
 const KEY_TUT = 'tutSeen';
 
-type ItemKind = 'potion' | 'shield';
+type ItemKind = 'potion' | 'shield' | 'gift';   // gift = small potion thrown by the crowd (user 2026-12-27)
 /** Items (user 2026-12-19): Vùng Khiên from 5 points; Bình Máu whenever HP < 50 (own timer). Giày Gió dropped (user). At most one of each on the sand. */
 interface Item { kind: ItemKind; x: number; y: number; t: number; node: Node; op: UIOpacity }
 const HP_FULL = '#6CC58A', HP_MID = '#F6C64F';
 /** art-src/game-17/sfx.py. hit = "bịch bịch" (user 2026-12-19). */
 const MUSIC_VOL = 0.16;   // the file is mastered louder than the other games' loops
-const SOUNDS = ['hit', 'swing', 'smoke', 'hurt', 'fight', 'button', 'lose', 'pickup', 'block'] as const;
+const SOUNDS = ['hit', 'swing', 'smoke', 'hurt', 'fight', 'button', 'lose', 'pickup', 'block', 'cheer', 'boo', 'rage', 'spin'] as const;
 type SoundName = typeof SOUNDS[number];
 
 // ---------------------------------------------------------------- fonts
@@ -485,26 +496,25 @@ const HERO_ENEMY: Record<EnemyKind, HeroSpec> = {
     },
 };
 
-/** Sừng Trâu (Bull Horn), open from the start. */
-const HERO_SUNG_TRAU: HeroSpec = {
-    pivot: [132, 168],
+/** Lực Sĩ Rìu (Axe Brawler), open from the start (user 2026-12-27: replaces Sừng Trâu). Single squared axe blade, red bandana. */
+const HERO_LUC_SI_RIU: HeroSpec = {
+    pivot: [131, 160],
     shapes: [
-        R('legL', 86, 186, 12, 36, 0, '#3A2A22'),
-        R('legR', 104, 186, 12, 36, 0, '#3A2A22'),
-        R('body', 78, 138, 46, 50, 4, '#C46B3C'),
-        R('body', 78, 170, 46, 7, 0, '#3A2A22'),
-        P('body', 'M76 136 Q101 130 126 136 L124 148 Q101 142 78 148 Z', '#6B4A33'),
-        P('body', 'M84 108 Q62 110 54 90 Q66 98 84 99 Z', '#EFE6D2'),
-        P('body', 'M116 108 Q138 110 146 90 Q134 98 116 99 Z', '#EFE6D2'),
+        R('legL', 86, 186, 12, 36, 0, '#4A3A2A'),
+        R('legR', 104, 186, 12, 36, 0, '#4A3A2A'),
+        R('body', 78, 138, 46, 50, 4, '#D9A441'),
+        L('body', 'M80 140 L122 176', '#7A4A2B', 5),
+        R('body', 78, 170, 46, 7, 0, '#7A4A2B'),
+        P('body', 'M84 104 L71 97 L73 112 Z', '#C0392B'),
         R('body', 83, 100, 34, 38, 5, '#F2C9A0'),
-        P('body', 'M83 116 L83 104 Q83 96 91 96 L109 96 Q117 96 117 104 L117 116 Z', '#9A6A3A'),
-        R('body', 99, 116, 4, 10, 0, '#9A6A3A'),
-        R('body', 104, 121, 9, 4, 1, '#1B2030'),
-        P('weapon', 'M126 156 L126 82 L132 70 L138 82 L138 156 Z', '#EEF3F8'),
-        L('weapon', 'M132 82 L132 150', '#B9C4D2', 2),
-        R('weapon', 117, 154, 30, 7, 3, '#E0A93B'),
-        R('weapon', 129, 161, 6, 11, 0, '#5A2A1E'),
-        C('weapon', 132, 168, 6, '#C46B3C', 3),
+        P('body', 'M83 124 L117 124 L117 130 Q100 142 83 130 Z', '#5A3A22'),
+        R('body', 83, 100, 34, 9, 4, '#C0392B'),
+        R('body', 102, 114, 10, 4, 1, '#1B2030'),
+        R('weapon', 128, 74, 6, 100, 2, '#8B5A35'),
+        P('weapon', 'M134 76 L158 72 L158 100 L134 96 Z', '#D3DEF3'),   // one straight, squared blade (user 2026-12-27)
+        L('weapon', 'M156 74 L156 98', '#F4F7FB', 2),
+        R('weapon', 126, 80, 10, 18, 2, '#E0A93B'),
+        C('weapon', 131, 160, 6, '#D9A441', 3),
     ],
 };
 /** Bách Phu Trưởng (Centurion), unlocked with a rewarded ad. */
@@ -563,12 +573,12 @@ const HERO_VO_DICH: HeroSpec = {
 };
 
 /** Player characters (canvas "4 nhân vật"): 2 open, 2 unlocked with a rewarded ad (CLAUDE.md rule 6). Look only. The player picks one on the start screen and keeps it for the next rounds (user 2026-12-24, instead of a random draw). */
-type HeroId = 'tan' | 'sung' | 'bach' | 'vodich';
-const HERO_IDS: HeroId[] = ['tan', 'sung', 'bach', 'vodich'];
-const FREE_HEROES: HeroId[] = ['tan', 'sung'];
+type HeroId = 'tan' | 'riu' | 'bach' | 'vodich';
+const HERO_IDS: HeroId[] = ['tan', 'riu', 'bach', 'vodich'];
+const FREE_HEROES: HeroId[] = ['tan', 'riu'];
 const HEROES: Record<HeroId, { spec: HeroSpec; nameKey: string }> = {
     tan: { spec: HERO_TAN_BINH, nameKey: 'hTan' },
-    sung: { spec: HERO_SUNG_TRAU, nameKey: 'hSung' },
+    riu: { spec: HERO_LUC_SI_RIU, nameKey: 'hRiu' },
     bach: { spec: HERO_BACH_PHU, nameKey: 'hBach' },
     vodich: { spec: HERO_VO_DICH, nameKey: 'hVoDich' },
 };
@@ -629,8 +639,8 @@ function drawItem(g: Graphics, kind: ItemKind, S: number): void {
     g.lineJoin = Graphics.LineJoin.ROUND; g.lineCap = Graphics.LineCap.ROUND;
     // soft shadow on the sand
     g.fillColor = new Color(27, 32, 48, 60); g.ellipse(0, -15 * S, 13 * S, 4 * S); g.fill();
-    if (kind === 'potion') {
-        const k = S * 1.25;
+    if (kind === 'potion' || kind === 'gift') {
+        const k = S * (kind === 'gift' ? 0.85 : 1.25);
         g.fillColor = col('#D9EEF5'); g.circle(0, -4 * k, 10.5 * k); g.fill();
         g.fillColor = col(RED);
         g.moveTo(-9.5 * k, -4 * k);
@@ -766,6 +776,7 @@ export class DauTruong implements GameModule {
     private overlay: Node | null = null;
 
     // round
+    private waitN: Node | null = null; private waitL: Label | null = null; private waitT = 0;      // "Tap to play"
     private phase: Phase = 'loading';
     private paused = false;
     private player!: Fighter;
@@ -789,7 +800,17 @@ export class DauTruong implements GameModule {
     private bonus5 = 0; private bonus10 = 0;   // score steps already rewarded with extra enemies (LATE)
     private lastOutcome: RoundOutcome | null = null;
     private heroId: HeroId = 'tan';
-    private shown = { score: -1, hp: -1, chip: '' };
+    private shown = { score: -1, hp: -1, chip: '', rage: -1 };
+    private rage = 0;
+    private rageG!: Graphics;
+    private rageLabel!: Label;
+    private rageFullLabel!: Label;
+    private combo = 0; private lastKillT = -99;
+    private hitTimes: number[] = [];
+    private booT = 0;
+    private crowdG!: Graphics;
+    private crowdT = 0; private crowdMode: 'cheer' | 'boo' = 'cheer';
+    private crowdDots: { a: number; r: number; ph: number; c: number }[] = [];
     private hpShown = T.hpMax;     // bar slides to the real value
     private items: Item[] = [];
     private itemT = 0;
@@ -913,6 +934,9 @@ export class DauTruong implements GameModule {
         this.arena = makeNode('arena', root, W, H);
         this.arena.setPosition(0, this.acY);
         this.drawArena(makeNode('floor', this.arena, W, H).addComponent(Graphics));
+        // crowd reaction layer (user 2026-12-27): dots jumping on the stands, drawn only while the crowd reacts
+        this.crowdG = makeNode('crowdFx', this.arena, W, H).addComponent(Graphics);
+        for (let i = 0; i < 90; i++) this.crowdDots.push({ a: Math.random() * Math.PI * 2, r: rnd(T.wallR + 6, T.crowdR - 5), ph: Math.random() * Math.PI * 2, c: i % CROWD.length });
         this.itemLayer = makeNode('items', this.arena, W, H);
         this.actors = makeNode('actors', this.arena, W, H);
         this.fxLayer = makeNode('fx', this.arena, W, H);
@@ -1070,8 +1094,11 @@ export class DauTruong implements GameModule {
         };
         touch.on(Node.EventType.TOUCH_START, (e: EventTouch) => {
             if (this.phase !== 'playing' || this.paused) return;
+            const first = !!this.waitN;
+            if (first) this.endWait();
             const p = local(e);
-            this.touches.set(e.getID(), { t: Date.now(), x: p.x, y: p.y, lx: p.x, ly: p.y, moved: false });
+            // t = 0: the starting tap does not strike, the same finger can go on dragging
+            this.touches.set(e.getID(), { t: first ? 0 : Date.now(), x: p.x, y: p.y, lx: p.x, ly: p.y, moved: false });
             if (this.dragId === null) this.dragId = e.getID();
         });
         touch.on(Node.EventType.TOUCH_MOVE, (e: EventTouch) => {
@@ -1107,6 +1134,7 @@ export class DauTruong implements GameModule {
         this.keys = { l: false, r: false, u: false, d: false };
     }
     private onKeyDown(e: EventKeyboard): void {
+        if (this.waitN) { if (!this.paused && e.keyCode !== KeyCode.ESCAPE && e.keyCode !== KeyCode.MOBILE_BACK) this.endWait(); return; }
         if (e.keyCode === KeyCode.SPACE) { this.slash(); return; }
         this.setKey(e.keyCode, true);
     }
@@ -1134,7 +1162,16 @@ export class DauTruong implements GameModule {
         this.scoreLabel.node.setPosition(W / 2 - 16 * U, this.top - 32 * U);
         this.chipLabel = makeText(this.hud, '', Math.round(11 * U), '#9CC4FF', 0, 'semi');
         this.chipLabel.node.getComponent(UITransform)!.setAnchorPoint(0, 0.5);
-        this.chipLabel.node.setPosition(x0, this.top - 76 * U);
+        this.chipLabel.node.setPosition(x0, this.top - 106 * U);
+        // thanh nộ (user 2026-12-27) under the HP bar
+        this.rageLabel = makeText(this.hud, this.ctx.t('rage'), Math.round(10 * U), '#FFB86B', 0, 'display');
+        this.rageLabel.node.getComponent(UITransform)!.setAnchorPoint(0, 0.5);
+        this.rageLabel.node.setPosition(x0, this.top - 72 * U);
+        this.rageG = makeNode('rage', this.hud, W, 20 * U).addComponent(Graphics);
+        this.rageFullLabel = makeText(this.hud, this.ctx.t('rageFull'), Math.round(10 * U), GOLD, 0, 'display');
+        this.rageFullLabel.node.getComponent(UITransform)!.setAnchorPoint(0, 0.5);
+        this.rageFullLabel.node.setPosition(x0, this.top - 89 * U);
+        this.rageFullLabel.node.addComponent(UIOpacity).opacity = 0;
         this.bestLabel = makeText(this.hud, '', Math.round(12 * U), MUTED, 0, 'semi');
         this.bestLabel.node.getComponent(UITransform)!.setAnchorPoint(1, 0.5);
         this.bestLabel.node.setPosition(W / 2 - 16 * U, this.top - 62 * U);
@@ -1143,6 +1180,7 @@ export class DauTruong implements GameModule {
     private refreshHudTexts(): void {
         if (!this.hpLabel) return;
         this.hpLabel.string = this.ctx.t('hp');
+        this.rageLabel.string = this.ctx.t('rage'); this.rageFullLabel.string = this.ctx.t('rageFull');
         this.bestLabel.string = this.ctx.t('bestSmall', { n: this.bestScore() });
         this.shown.hp = -1;
     }
@@ -1173,6 +1211,19 @@ export class DauTruong implements GameModule {
         }
         const chip = this.shieldT > 0 ? this.ctx.t('chipShield', { n: Math.ceil(this.shieldT) }) : '';
         if (chip !== this.shown.chip) { this.shown.chip = chip; this.chipLabel.string = chip; }
+        const rk = Math.round(this.rage);
+        if (rk !== this.shown.rage) {
+            this.shown.rage = rk;
+            const g = this.rageG;
+            g.clear();
+            const x0 = -this.W / 2 + this.ctx.reservedTopLeft.width + 32 * U, w = 166 * U, h = 11 * U, y = this.top - 72 * U - h / 2;
+            g.fillColor = col(INK); g.roundRect(x0, y, w, h, 4 * U); g.fill();
+            g.fillColor = col(HP_OFF); g.roundRect(x0 + 2 * U, y + 2 * U, w - 4 * U, h - 4 * U, 3 * U); g.fill();
+            const f = clamp(this.rage / T.rageMax, 0, 1);
+            if (f > 0) { g.fillColor = col(f >= 1 ? GOLD : '#FF9F1C'); g.roundRect(x0 + 2 * U, y + 2 * U, Math.max(4 * U, (w - 4 * U) * f), h - 4 * U, 3 * U); g.fill(); }
+        }
+        const rf = this.rageFullLabel.node.getComponent(UIOpacity)!;
+        rf.opacity = this.rage >= T.rageMax ? 150 + Math.round(105 * Math.abs(Math.sin(this.playT * 5))) : 0;
     }
 
     // ---------------------------------------------------------------- round flow
@@ -1210,7 +1261,9 @@ export class DauTruong implements GameModule {
         for (const a of this.arrows) { Tween.stopAllByTarget(a.node); if (a.node.isValid) a.node.destroy(); }
         this.arrows = [];
         this.releaseDrag();
-        this.shown = { score: -1, hp: -1, chip: '' };
+        this.shown = { score: -1, hp: -1, chip: '', rage: -1 };
+        this.rage = 0; this.combo = 0; this.lastKillT = -99; this.hitTimes = []; this.booT = 0; this.crowdT = 0;
+        if (this.crowdG) this.crowdG.clear();
         this.hpShown = T.hpMax;
         for (const it of this.items) { Tween.stopAllByTarget(it.op); it.node.destroy(); }
         this.items = [];
@@ -1223,14 +1276,42 @@ export class DauTruong implements GameModule {
         this.phase = 'start'; this.updateMusic();
         this.showStart();
     }
+    // ---------------------------------------------------------------- "Tap to play" (user 2026-12-27)
+
+    /** The round is on screen but nothing moves until the first touch, after Play, How to play and Play again. */
+    private showWait(): void {
+        if (this.waitN?.isValid) this.waitN.destroy();
+        const { U, W } = this, w = Math.min(W - 40 * U, 330 * U), h = 96 * U;
+        const n = makeNode('wait', this.ctx.root, w, h);
+        n.setPosition(0, -this.H * 0.24);
+        const g = n.addComponent(Graphics);
+        g.fillColor = new Color(27, 32, 48, 230); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.fill();
+        g.lineWidth = 3 * U; g.strokeColor = col(GOLD); g.roundRect(-w / 2, -h / 2, w, h, 20 * U); g.stroke();
+        this.waitL = makeText(n, this.ctx.t('waitTap'), Math.round(27 * U), GOLD, 0, 'display');
+        this.waitL.node.setPosition(0, 15 * U);
+        makeText(n, this.ctx.t('waitHint'), Math.round(14 * U), CREAM, 0, 'semi').node.setPosition(0, -24 * U);
+        this.waitN = n; this.waitT = 0;
+    }
+    private pulseWait(dt: number): void {
+        this.waitT += dt;
+        const k = 1 + 0.05 * Math.sin(this.waitT * 5);
+        this.waitL?.node.setScale(k, k, 1);
+    }
+    /** First touch: this is the real start of the round. */
+    private endWait(): void {
+        this.waitN?.destroy();
+        this.waitN = null; this.waitL = null;
+        this.ctx.roundStarted();
+        this.hintOp.opacity = 255;
+        this.banner(this.ctx.t('fight'), GOLD);
+        this.play('fight', 0.8);
+    }
+
     private beginPlaying(): void {
         this.overlay?.destroy(); this.overlay = null;
         this.hudOp.opacity = 255;
         this.phase = 'playing'; this.updateMusic();
-        this.hintOp.opacity = 255;
-        this.banner(this.ctx.t('fight'), GOLD);
-        this.play('fight', 0.8);
-        this.ctx.roundStarted();
+        this.showWait();
     }
 
     // ---------------------------------------------------------------- loop
@@ -1248,6 +1329,7 @@ export class DauTruong implements GameModule {
             animateFighter(this.player, dt, S);
             return;
         }
+        if (this.waitN) { this.pulseWait(dt); animateFighter(this.player, dt, S); return; }
         this.playT += dt;
         this.invT = Math.max(0, this.invT - dt);
         this.slashCd = Math.max(0, this.slashCd - dt);
@@ -1271,6 +1353,9 @@ export class DauTruong implements GameModule {
         this.stepEnemies(dt);
         this.stepArrows(dt);
         this.stepItems(dt);
+        this.checkHold();
+        this.stepCrowd(dt);
+        this.booT = Math.max(0, this.booT - dt);
         this.sortDepth();
         this.updateHud();
     }
@@ -1351,6 +1436,7 @@ export class DauTruong implements GameModule {
         e.kx = (e.x >= this.player.x ? 1 : -1) * 16 * S;   // knock-back, applied over a few frames
         this.star(e.x - e.face * 4 * S, e.y + 34 * S);
         this.drawBar(e);
+        this.addRage(T.rageHit);
         if (e.hp <= 0) this.knockOut(e);
         else if (ENEMIES[e.kind].lv >= 2) this.cheer(this.ctx.t(Math.random() < 0.5 ? 'hit1' : 'hit2'), e, 15, GOLD);   // canvas "Chữ cổ vũ"
     }
@@ -1360,6 +1446,7 @@ export class DauTruong implements GameModule {
         this.enemies.splice(this.enemies.indexOf(e), 1);
         this.points += e.kind === 'cung' ? ARCHER.points : spec.lv;
         this.kills++;
+        this.countCombo();
         this.play('smoke', 0.8);
         this.floatText(this.ctx.t('plus', { n: e.kind === 'cung' ? ARCHER.points : spec.lv }), e.x, e.y + 64 * S, GOLD, Math.round(22 * S));
         if (spec.lv === 2) this.cheer(this.ctx.t(Math.random() < 0.5 ? 'kill2a' : 'kill2b'), e, 19, '#FFB86B');
@@ -1558,9 +1645,9 @@ export class DauTruong implements GameModule {
     private pickItem(it: Item): void {
         const S = this.S, p = this.player;
         this.pickups++;
-        if (it.kind === 'potion') {
+        if (it.kind === 'potion' || it.kind === 'gift') {
             const before = this.hp;
-            this.hp = Math.min(T.hpMax, this.hp + T.potionHeal);
+            this.hp = Math.min(T.hpMax, this.hp + (it.kind === 'gift' ? T.potionSmall : T.potionHeal));
             this.floatText(this.ctx.t('plusHp', { n: this.hp - before }), p.x, p.y + 70 * S, HP_FULL, Math.round(18 * S));
         } else {
             this.shieldT = T.shieldTime;
@@ -1573,6 +1660,97 @@ export class DauTruong implements GameModule {
         this.items.splice(this.items.indexOf(it), 1);
         Tween.stopAllByTarget(it.node);
         it.node.destroy();
+    }
+
+    // ---------------------------------------------------------------- rage, combo, crowd (user 2026-12-27)
+
+    private addRage(n: number): void {
+        if (this.rage >= T.rageMax) return;
+        this.rage = Math.min(T.rageMax, this.rage + n);
+        if (this.rage >= T.rageMax) {
+            this.play('rage');
+            const p = this.player;
+            this.floatText(this.ctx.t('rage') + '!', p.x, p.y + 80 * this.S, GOLD, Math.round(16 * this.S));
+        }
+    }
+    /** Rage full + a finger held still for T.holdTime = spin slash. */
+    private checkHold(): void {
+        if (this.rage < T.rageMax) return;
+        const now = Date.now();
+        for (const rec of this.touches.values()) {
+            if (!rec.moved && rec.t > 0 && (now - rec.t) / 1000 >= T.holdTime) { rec.moved = true; this.spin(); return; }
+        }
+    }
+    /** Spin slash: a full circle around the player, knocks out up to T.spinMax enemies in reach (closest first). */
+    private spin(): void {
+        const S = this.S, p = this.player;
+        this.rage = 0;
+        this.invT = Math.max(this.invT, 0.4);
+        this.slashes++;
+        Tween.stopAllByTarget(p.weapon);
+        p.weapon.angle = 0;
+        tween(p.weapon).to(0.28, { angle: -360 }).call(() => { p.weapon.angle = 0; }).start();
+        // white ring
+        const n = makeNode('spin', this.fxLayer, 200 * S, 200 * S);
+        n.setPosition(p.x, p.y + 26 * S);
+        const g = n.addComponent(Graphics);
+        g.lineWidth = 10 * S; g.strokeColor = new Color(255, 255, 255, 230); g.circle(0, 0, T.spinR * 0.8 * S); g.stroke();
+        g.lineWidth = 2 * S; g.strokeColor = col(INK); g.circle(0, 0, T.spinR * 0.8 * S + 5 * S); g.stroke();
+        n.setScale(0.3, 0.3, 1);
+        const op = n.addComponent(UIOpacity);
+        tween(n).to(0.2, { scale: new Vec3(1.15, 1.15, 1) }).start();
+        tween(op).delay(0.15).to(0.2, { opacity: 0 }).call(() => n.destroy()).start();
+        const near = this.enemies.filter((e) => Math.hypot(e.x - p.x, (e.y - p.y) * 1.3) <= T.spinR * S)
+            .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, T.spinMax);
+        for (const e of near) { this.star(e.x, e.y + 34 * S); this.knockOut(e); }
+        this.floatText(this.ctx.t('spin'), p.x, p.y + 84 * S, GOLD, Math.round(20 * S));
+        this.play('spin');
+        if (near.length) this.play('hit');
+        this.shake(7 * S);
+    }
+    private countCombo(): void {
+        this.combo = this.playT - this.lastKillT <= T.comboGap ? this.combo + 1 : 1;
+        this.lastKillT = this.playT;
+        const p = this.player;
+        if (this.combo >= 3) this.floatText(this.ctx.t('combo', { n: this.combo }), p.x, p.y + 96 * this.S, '#FFB86B', Math.round(15 * this.S));
+        if (this.combo > 0 && this.combo % T.cheerEvery === 0) this.crowdReact('cheer');
+    }
+    /** The stands come alive (dots jump) with a roar or boos; a roar may come with a small potion thrown onto the sand. */
+    private crowdReact(mode: 'cheer' | 'boo'): void {
+        this.crowdMode = mode;
+        this.crowdT = 1.6;
+        this.play(mode === 'cheer' ? 'cheer' : 'boo', 0.8);
+        this.banner(this.ctx.t(mode === 'cheer' ? 'crowdCheer' : 'crowdBoo'), mode === 'cheer' ? GOLD : '#B7B0D6', 0.55);
+        if (mode === 'cheer' && Math.random() < T.giftChance && !this.items.some((it) => it.kind === 'gift')) this.throwGift();
+    }
+    private stepCrowd(dt: number): void {
+        if (this.crowdT <= 0) return;
+        this.crowdT -= dt;
+        const g = this.crowdG, S = this.S;
+        g.clear();
+        if (this.crowdT <= 0) return;
+        const t = this.playT;
+        for (const d of this.crowdDots) {
+            const jump = Math.abs(Math.sin(t * 12 + d.ph)) * 4 * S;
+            const x = Math.cos(d.a) * d.r * S, y = Math.sin(d.a) * d.r * S + jump;
+            g.fillColor = this.crowdMode === 'cheer' ? col(CROWD[d.c]) : col('#5A5468');
+            g.circle(x, y, 3.2 * S); g.fill();
+        }
+    }
+    /** Small potion thrown from the stands, lands on the sand near the player, picked up like the others. */
+    private throwGift(): void {
+        const S = this.S, p = this.player;
+        const a0 = Math.random() * Math.PI * 2, from = new Vec3(Math.cos(a0) * T.crowdR * 0.95 * S, Math.sin(a0) * T.crowdR * 0.95 * S, 0);
+        let x = p.x + rnd(-60, 60) * S, y = p.y + rnd(-50, 50) * S;
+        const r = Math.hypot(x, y), R = T.floorR * 0.75 * S;
+        if (r > R) { x *= R / r; y *= R / r; }
+        const node = makeNode('gift', this.itemLayer, 40 * S, 40 * S);
+        node.setPosition(from);
+        drawItem(node.addComponent(Graphics), 'gift', S);
+        const op = node.addComponent(UIOpacity);
+        const mid = new Vec3((from.x + x) / 2, (from.y + y) / 2 + 70 * S, 0);
+        tween(node).to(0.3, { position: mid }, { easing: 'quadOut' }).to(0.3, { position: new Vec3(x, y, 0) }, { easing: 'quadIn' })
+            .call(() => { if (this.phase === 'playing') this.items.push({ kind: 'gift', x, y, t: T.itemLife, node, op }); else node.destroy(); }).start();
     }
 
     /** From 90 points: each new multiple of 5 brings a level-2 enemy, each multiple of 10 a Gã Khổng Lồ (user 2026-12-20). */
@@ -1685,6 +1863,10 @@ export class DauTruong implements GameModule {
         }
         this.hp = Math.max(0, this.hp - spec.dmg);
         this.invT = T.inv;
+        this.combo = 0;
+        this.hitTimes.push(this.playT);
+        this.hitTimes = this.hitTimes.filter((t) => this.playT - t <= T.booWindow);
+        if (this.hitTimes.length >= T.booHits && this.booT <= 0) { this.booT = T.booCd; this.hitTimes = []; this.crowdReact('boo'); }
         this.floatText(this.ctx.t('minusHp', { n: spec.dmg }), p.x, p.y + 66 * this.S, '#FF6B6B', Math.round(13 * this.S));   // user: smaller (was 18)
         this.lastHitName = this.ctx.t(spec.nameKey);
         this.play('hurt');
@@ -1759,9 +1941,9 @@ export class DauTruong implements GameModule {
         tween(l.node).by(0.7, { position: new Vec3(0, 30 * this.S, 0) }).start();
         tween(op).delay(0.35).to(0.35, { opacity: 0 }).call(() => l.node.destroy()).start();
     }
-    private banner(s: string, c: string): void {
+    private banner(s: string, c: string, k = 1): void {
         const S = this.S;
-        const l = outlined(makeText(this.fxLayer, ` ${s} `, Math.round(44 * S), c, 0, 'display'), 4 * S, 4 * S);
+        const l = outlined(makeText(this.fxLayer, ` ${s} `, Math.round(44 * S * k), c, 0, 'display'), 4 * S * k, 4 * S * k);
         l.node.setPosition(0, 0);
         l.node.setScale(0.4, 0.4, 1);
         const op = l.node.addComponent(UIOpacity);

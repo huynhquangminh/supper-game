@@ -45,6 +45,8 @@
 
 ## C. Lối chơi
 
+> **"Chạm để chơi"** (người dùng 2026-12-27): sau Chơi, Cách chơi và Chơi lại, cảnh chơi đứng yên chờ chạm rồi mới bắt đầu (cú chạm bắt đầu không bẻ lái). Code: `showWait` / `endWait`.
+
 13. Giữ xe trên đường đang cuộn lên, xe nhanh dần.
 14. **Điều khiển** **[ND]**: **chạm giữ nửa trái** màn hình → rẽ trái; **nửa phải** → rẽ phải; **không chạm** → đi thẳng. Giữ cả hai bên = đi thẳng **[Đề xuất]**. Máy tính: ←/→ hoặc A/D.
     - **Không có nút Trái / Phải trên màn hình** (ND bỏ 2026-11-28): vùng chạm là cả nửa màn hình.
