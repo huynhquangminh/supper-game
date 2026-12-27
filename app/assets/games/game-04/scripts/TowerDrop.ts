@@ -113,6 +113,9 @@ const T = {
     bg2At: 56, bg3At: 220,   // user 2026-11-22
     bgParallax: 0.3,
     // moving platforms (user 2026-12-15): from 50 points some platforms slide gently left / right
+    // long platforms rationed (user 2026-12-27): from 50 points only 1 long platform after 12–20 short / medium ones.
+    // long = 3 tiles or more (48 px) [Đề xuất]; short / medium = up to 2.5 tiles (40 px)
+    longFrom: 50, longMin: 48, longEvery: [12, 20] as [number, number],
     moveFrom: 50, moveP: 0.45, moveAmp: [8, 14] as [number, number], movePeriod: [3.2, 4.6] as [number, number],
 };
 
@@ -184,6 +187,8 @@ const KEY_TUTORIAL = 'tutorialSeen';
 const SOUNDS = ['land', 'coin', 'pearl', 'heart', 'hurt', 'gameover', 'button'] as const;
 type SoundName = typeof SOUNDS[number];
 const BGS = ['bg_workshop', 'bg_tower', 'bg_steam'];
+/** Light background music (art-src/game-04/music.py, user 2026-12-27), follows Core's music switch. Kept low. */
+const MUSIC_VOL = 0.13;
 
 /** Drives TowerDrop.tick() every frame (a GameModule is a plain class, not a Component). */
 @ccclass('Game04TowerDropTicker')
@@ -301,6 +306,9 @@ export class TowerDrop implements GameModule {
     private readonly ticker: Game04TowerDropTicker;
     private readonly audio: AudioSource;
     private sfxOn: boolean;
+    private readonly music: AudioSource;
+    private musicOn: boolean;
+    private musicPlaying = false;
     private snd: Partial<Record<SoundName, AudioClip>> = {};
     private bgFrames: (SpriteFrame | null)[] = [null, null, null];
     private readonly cfg = {
@@ -337,6 +345,7 @@ export class TowerDrop implements GameModule {
     private lastPlat: Plat | null = null;   // the lowest platform generated so far (the "one above" the next)
     private tier = 0;
     private heartIn = 25;
+    private longIn = 16;          // short / medium platforms left before the next long one (from T.longFrom)
     private score = 0;
     private lives = T.lives;
     private livesLost = 0;
@@ -362,6 +371,11 @@ export class TowerDrop implements GameModule {
         this.stakeY = this.top - PIX.top_stakes.h;
         this.sfxOn = ctx.audio.sfx;
         this.audio = ctx.root.addComponent(AudioSource);
+        this.musicOn = ctx.audio.music;
+        const mn = new Node('musicAudio');
+        mn.parent = ctx.root;
+        this.music = mn.addComponent(AudioSource);
+        this.music.loop = true; this.music.playOnAwake = false; this.music.volume = MUSIC_VOL;
         this.ticker = ctx.root.addComponent(Game04TowerDropTicker);
         this.ticker.owner = this;
         this.buildScene();
@@ -373,21 +387,41 @@ export class TowerDrop implements GameModule {
         Promise.all([this.loadSounds(), this.loadBackgrounds(), this.loadFonts()]).then(() => {
             if (this.phase === 'loading') this.toStart();
         });
+        this.loadMusic();
     }
-    pause(): void { this.paused = true; }
-    resume(): void { this.paused = false; }
+    pause(): void { this.paused = true; this.updateMusic(); }
+    resume(): void { this.paused = false; this.updateMusic(); }
     restart(): void {
         this.paused = false;
         this.newRound();
         this.beginPlaying();
     }
-    onAudioChanged(a: AudioState): void { this.sfxOn = a.sfx; }
+    onAudioChanged(a: AudioState): void { this.sfxOn = a.sfx; this.musicOn = a.music; this.updateMusic(); }
     onLanguageChanged(): void {
         if (this.phase === 'start') this.showStart();
         else if (this.phase === 'tutorial') this.showTutorial();
         else if (this.phase === 'result' && this.lastOutcome) this.showResult(this.lastOutcome);
     }
-    destroy(): void { this.ticker.owner = null; }
+    destroy(): void { this.ticker.owner = null; this.music.stop(); }
+
+    /** Background music, loaded on the side so it never delays the start screen. */
+    private loadMusic(): void {
+        this.ctx.bundle?.load('sounds/music', AudioClip, (err: Error | null, c: AudioClip) => {
+            if (err || !c || !this.music.isValid || !this.ticker.owner) return;
+            this.music.clip = c;
+            this.updateMusic();
+        });
+    }
+    /** Plays on the start / how-to screens and while playing (also while dying); stops on the result screen. */
+    private updateMusic(): void {
+        const wanted = this.musicOn && this.phase !== 'loading' && this.phase !== 'result';
+        const want = wanted && !this.paused && !!this.music.clip;
+        if (want === this.musicPlaying) return;
+        this.musicPlaying = want;
+        if (want) this.music.play();
+        else if (wanted) this.music.pause();
+        else this.music.stop();
+    }
 
     // ---------------------------------------------------------------- setup
 
@@ -478,7 +512,7 @@ export class TowerDrop implements GameModule {
         this.fx.destroyAllChildren();
         this.plats.forEach((p) => p.node.destroy());
         this.plats = [];
-        this.made = 0; this.lastSpike = false; this.lastPlat = null; this.heartIn = rndi(T.heartEvery[0], T.heartEvery[1]);
+        this.made = 0; this.lastSpike = false; this.lastPlat = null; this.heartIn = rndi(T.heartEvery[0], T.heartEvery[1]); this.longIn = rndi(T.longEvery[0], T.longEvery[1]);
         this.score = this.cfg.start; this.lives = T.lives; this.livesLost = 0;
         this.coins = 0; this.pearls = 0; this.heartsTaken = 0; this.passed = 0;
         this.playedMs = 0; this.inv = 0; this.vy = 0; this.moveT = 0; this.face = 1;
@@ -526,7 +560,16 @@ export class TowerDrop implements GameModule {
         this.lastSpike = spike;
         const walker = !spike && !safe && Math.random() < walkerP;
         const half = (r: [number, number]) => 8 * rndi(r[0] / 8, r[1] / 8);
-        const w = spike ? 16 * rndi(T.wSpike[0], T.wSpike[1]) : half(walker ? T.wWalker : T.wNormal);
+        let w = spike ? 16 * rndi(T.wSpike[0], T.wSpike[1]) : half(walker ? T.wWalker : T.wNormal);
+        if (this.score >= T.longFrom) {
+            if (!spike && this.longIn <= 0) {
+                w = half([T.longMin, T.wNormal[1]]);                    // the long one
+                this.longIn = rndi(T.longEvery[0], T.longEvery[1]);
+            } else {
+                if (w >= T.longMin) w = spike ? 16 * rndi(T.wSpike[0], 2) : half([walker ? T.wWalker[0] : T.wNormal[0], T.longMin - 8]);
+                this.longIn--;
+            }
+        }
         const x = this.pickX(w);
         const kind: Kind = spike ? 'spike' : Math.random() < 0.5 ? 'stone' : 'grass';
         const p = this.addPlat(x, y, w, kind);
@@ -630,7 +673,7 @@ export class TowerDrop implements GameModule {
 
     private toStart(): void {
         this.newRound();
-        this.phase = 'start';
+        this.phase = 'start'; this.updateMusic();
         this.showStart();
     }
 
@@ -775,7 +818,7 @@ export class TowerDrop implements GameModule {
 
     private beginPlaying(): void {
         this.overlay?.destroy(); this.overlay = null;
-        this.phase = 'playing';
+        this.phase = 'playing'; this.updateMusic();
         this.showWait();
     }
 
@@ -967,7 +1010,7 @@ export class TowerDrop implements GameModule {
     }
 
     private endRound(): void {
-        this.phase = 'result';
+        this.phase = 'result'; this.updateMusic();
         const outcome = this.ctx.roundEnded({
             score: this.score,
             durationMs: Math.round(this.playedMs),

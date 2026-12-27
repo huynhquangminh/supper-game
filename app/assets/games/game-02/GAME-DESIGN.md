@@ -159,7 +159,7 @@ Nhạc cụ Nhật: koto, shamisen, chuông gió fūrin, mõ gỗ, trống taiko
 
 ## I. Gắn với MixMapG
 
-38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **70 điểm Rượt Đuổi**; đạt **30 điểm** ở game này → mở Xạ Thủ.
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **130 điểm Rượt Đuổi** (2026-12-27, trước 70); đạt **45 điểm** ở game này → mở Xạ Thủ (2026-12-27, trước 30).
 39. **Dữ liệu chống gian lận**: `durationMs`, số vòng qua, cấp cao nhất, thời gian từng vòng. Server kiểm: tổng điểm ≤ Σ(cấp + thời gian vòng) theo số vòng đã qua; mỗi vòng ≥ ~0,25s.
 40. **Lưu trên máy** (`ctx.storage`): đã xem hướng dẫn chế độ 1, chế độ 2.
 41. **Lệnh GameHost mới**: rung máy (để sau, cần duyệt).

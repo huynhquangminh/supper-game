@@ -364,6 +364,8 @@ function pick<K>(w: [K, number][], r: number): K {
 const DIFF_MUL = 1.1;
 /** More ships and meteors at every tier: +20 % (user 2026-12-04). Max ships on screen x COUNT_MUL, spawn gaps / COUNT_MUL. */
 const COUNT_MUL = 1.2;
+/** Extra enemy ships (not meteors), user 2026-12-27: tier 2 +30 %, tier 3 and up +15 %. Max ships x, spawn gap /. */
+function enemyMul(tier: number): number { return tier <= 1 ? 1 : tier === 2 ? 1.3 : 1.15; }
 /** Movement speed multiplier: +6 % per tier up to tier 7, then +3 % per tier, capped at tier 13 (minute 8). */
 function speedMul(tier: number): number {
     const t = Math.min(tier, 13);
@@ -1455,9 +1457,9 @@ export class GalaxyShooter implements GameModule {
         let maxEnemies = Math.min(12, 3 + Math.min(tier, 13) - 1);
         let gap = Math.max(0.6, 1.6 - 0.12 * (Math.min(tier, 13) - 1));
         if (tier >= 2) { maxEnemies = Math.max(6, maxEnemies); gap = Math.min(1.2, gap); }
-        maxEnemies = Math.min(15, Math.round(maxEnemies * COUNT_MUL));
+        maxEnemies = Math.min(18, Math.round(maxEnemies * COUNT_MUL * enemyMul(tier)));   // cap 15 -> 18 so the +15 % still counts at high tiers
         if (this.enemyT <= 0) {
-            this.enemyT = gap / DIFF_MUL / COUNT_MUL * this.rnd(0.8, 1.2);
+            this.enemyT = gap / DIFF_MUL / COUNT_MUL / enemyMul(tier) * this.rnd(0.8, 1.2);
             if (this.enemies.length < maxEnemies) {
                 const kind = pick(enemyWeights(tier), Math.random());
                 if (kind === 'gunner' && tier >= 3 && Math.random() < 0.35 && this.enemies.length + 3 <= maxEnemies + 1) {

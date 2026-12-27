@@ -134,7 +134,7 @@ Nhân vật và thể loại **chọn riêng nhau**. Chạm = chọn, dùng ngay
 
 ## I. Gắn với Core / GameHost
 
-38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **30 điểm Soi Màu**; đạt **50 điểm** ở game này → mở Ghép Tranh.
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **45 điểm Soi Màu** (2026-12-27, trước 30); đạt **55 điểm** ở game này → mở Ghép Tranh (2026-12-27, trước 50).
 39. Gửi kèm: số phát bắn, tầng, số phát trúng đầu, số trùm đã hạ.
 40. Lưu trên máy: thể loại / nhân vật đã mở và đang chọn, đã xem cách chơi.
 41. Không cần lệnh GameHost mới.

@@ -77,6 +77,7 @@
     | Thanh có bọ/sâu | 2,5 ô | 3,5 ô |
     | Thanh gai | 1 ô | 3 ô (chỉ ô nguyên) |
     | Thanh xuất phát | 4 ô | 4 ô |
+    **Từ 50 điểm (người dùng 2026-12-27)**: phải qua **12–20 thanh ngắn/vừa** mới có **1 thanh dài**. **[Đề xuất]** thanh dài = từ 3 ô trở lên; ngắn/vừa = tối đa 2,5 ô (thanh gai tối đa 2 ô); thanh gai cũng tính vào số thanh ngắn/vừa, thanh dài không bao giờ là thanh gai. Code: `T.longFrom`, `T.longMin`, `T.longEvery` trong `TowerDrop.ts`.
     **Luật "luôn có đường xuống"** **[ND, chốt]**: mỗi thanh mới thò ra ngoài thanh ngay trên nó **ít nhất 1 ô (16 px)** ở ít nhất một bên còn chỗ (không bị tường chặn).
     **Khoảng cách dọc** giữa hai thanh: ngẫu nhiên **40–52 px** **[ND, chốt]**.
 22. **Vật lý** → Tự viết đơn giản (trọng lực + va chạm hộp), không dùng engine vật lý của Cocos. **[Đề xuất]**
@@ -155,7 +156,7 @@
 
 ## I. Gắn với MixMapG
 
-38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **60 điểm Xe Đôi**; đạt **70 điểm** ở game này → mở Bóng Đổi Màu.
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **65 điểm Xe Đôi** (2026-12-27, trước 60); đạt **70 điểm** ở game này → mở Bóng Đổi Màu.
 39. **Chống gian lận** → `durationMs`, số thanh đã vượt, số xu/ngọc nhặt, số mạng mất. Điểm tối đa hợp lý ~1,5 điểm/giây ở tốc độ trần. **[Đề xuất]**
 40. **Lưu trên máy** → đã xem hướng dẫn chưa.
 41. **Lệnh GameHost mới** → Không cần cho MVP.
@@ -182,3 +183,6 @@
 ## Chỉnh 2026-12-24 (người dùng)
 
 - Màn bắt đầu: dòng tên phụ ("TÍ RƠI THÁP" / "TOWER DROP") đặt trên viên nền tối, thấp hơn 12 đơn vị, để không lẫn vào đồng hồ của nền (`showStart` trong `TowerDrop.ts`).
+
+## Cập nhật 2026-12-27 (người dùng)
+- **Nhạc nền nhẹ** (người dùng báo thiếu): tự tổng hợp `art-src/game-04/music.py` → `sounds/music.wav`, kiểu chiptune nhẹ hợp hình pixel (Fa trưởng, 100 nhịp/phút, vòng lặp 38,4 s: bass tam giác, hộp nhạc rải hợp âm, giai điệu nhẹ ở nửa sau, trống nhỏ). Phát ở màn bắt đầu, cách chơi và trong ván; ngưng khi tạm dừng, tắt ở màn kết quả; theo công tắc Nhạc nền của Core. Âm lượng `MUSIC_VOL = 0.13` (nhỏ hơn các game khác một chút). Kiểu nhạc Claude chọn, chờ người dùng nghe.

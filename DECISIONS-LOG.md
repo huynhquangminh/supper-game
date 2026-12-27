@@ -6,6 +6,13 @@
 ## Nhật ký
 
 ### 2026-12-27
+- **Game 15 sửa lỗi** (Claude, khi chơi thử): tạm dừng / app xuống nền quá ~4,5 s rồi chơi tiếp thì vệt bánh xe vẽ vào nét đã bị xóa → lỗi mỗi khung hình, phần sau của vòng lặp (camera, xe CS, va chạm, vật phẩm) không chạy. Đã thêm kiểm tra `isValid`.
+- **Tí Rơi Tháp (game 4)** (người dùng): thêm **nhạc nền nhẹ** tự tổng hợp (`art-src/game-04/music.py`, chiptune Fa trưởng 100 nhịp/phút, 38,4 s), theo công tắc Nhạc nền. Kiểu nhạc Claude chọn, chờ người dùng nghe. Đã code.
+- **Tí Rơi Tháp (game 4)** (người dùng): từ 50 điểm, 12–20 thanh ngắn/vừa mới có 1 thanh dài (Claude đề xuất: dài = từ 3 ô, ngắn/vừa ≤ 2,5 ô). Đã code.
+- **Mốc mở khóa** (người dùng): Xe Đôi → Tí Rơi Tháp **65** (trước 60). Đã sửa `GameCatalog.ts`.
+- **Phi Thuyền (game 10)** (người dùng): mốc mở Xe Đôi **220** (trước 150); thêm máy bay địch: bậc 2 +30 %, từ bậc 3 +15 % (Claude hiểu là mỗi bậc so với hiện tại, không cộng dồn; trần 15 → 18 máy bay). Đã code.
+- **Mốc mở khóa** (người dùng): Rượt Đuổi → Soi Màu **130** (trước 70); Soi Màu → Xạ Thủ **45** (trước 30); Xạ Thủ → Ghép Tranh **55** (trước 50). Đã sửa `GameCatalog.ts`.
+- **Ghép Tranh (game 7)** (người dùng): từ lưới 3×3 mỗi cấp thêm 20 giây (Claude hiểu là cộng thêm vào +6 s cũ → +26 s). Đã code.
 - **Game 15 Rượt Đuổi** (người dùng): hộp máu đổi từ trái tim sang **hộp y tế vuông**; thêm **vật phẩm tăng tốc 2 giây** (Claude đề xuất ×1,6, lần đầu giây 8, rồi 9–13 s một lần, mỗi lúc 1 cái); thêm **vân bánh xe lăn** trên xe người chơi. Đã code.
 - **Game 15** (người dùng): thêm **khiên hất tung** từ 200 điểm: viền trước đầu xe 5 giây, xe CS chạm viền bị hất văng rồi nổ (+5). Claude đề xuất: ra 2 s sau mốc 200, rồi 15–20 s một lần. Đã code.
 

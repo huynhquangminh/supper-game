@@ -1,6 +1,6 @@
 # GAME-DESIGN — game-07 · Trượt Tranh
 > **Tên chốt (người dùng 2026-12-15): Ghép Tranh · Tile Slide** (trước là "Trượt Tranh"). Nơi khác trong file có thể còn tên cũ.
-> **Thời gian (người dùng 2026-12-15)**: từ lưới 3×3 trở đi mỗi cấp thêm 4 giây nữa (tổng +6 s so với bảng gốc, trước là +2 s). Code: `EXTRA_FROM_3X3 = 6` trong `TileSlide.ts`.
+> **Thời gian (người dùng 2026-12-27)**: từ lưới 3×3 trở đi mỗi cấp thêm 20 giây nữa (tổng **+26 s** so với bảng gốc; trước là +6 s: +2 s ngày 04/12, +4 s ngày 15/12). Code: `EXTRA_FROM_3X3 = 26` trong `TileSlide.ts`.
 
 > Điền theo `GAME-DESIGN-TEMPLATE.md`. Bản 1: 2026-11-24 (ý tưởng + thiết kế màn hình). **Bản 2: 2026-11-24** (người dùng chốt: bắt đầu 2×2, mỗi bậc lặp 2 lần, điểm = số mảnh + giây còn lại, trộn ngẫu nhiên; danh sách nhóm tranh). **Chưa code**.
 > **[ND]** = người dùng đã nói · **[Đề xuất]** = Claude đề xuất, chờ duyệt · `?` = chưa trả lời.
@@ -125,7 +125,7 @@ Màn bắt đầu → (Cách chơi lần đầu) → [Giới thiệu cấp → C
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **50 điểm Xạ Thủ**; đạt **60 điểm** ở game này → mở Phi Thuyền.
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **55 điểm Xạ Thủ** (2026-12-27, trước 50); đạt **60 điểm** ở game này → mở Phi Thuyền.
 39. Gửi kèm điểm: thời gian chơi, số lần chạm (`actions`), cấp cao nhất, tổng số bước, số giây giữ xem tranh, seed trộn của từng cấp.
 40. Lưu trên máy: `tutorialSeen`.
 

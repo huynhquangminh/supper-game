@@ -1084,7 +1084,8 @@ export class RuotDuoi implements GameModule {
         const moved = Math.hypot(L.x - prev.L.x, L.y - prev.L.y);
         if (moved < 5 * U) return;
         if (moved > 40 * U) { this.trackPrev = { L, R }; return; }
-        if (!this.trackG || this.trackN >= 30) {
+        // the chunk may already have faded out and been destroyed (e.g. after a pause longer than its 4.5 s life)
+        if (!this.trackG || !this.trackG.isValid || this.trackN >= 30) {
             const n = makeNode('tracks', this.layers.marks, 10, 10);
             this.trackG = n.addComponent(Graphics);
             this.trackG.lineCap = Graphics.LineCap.BUTT;

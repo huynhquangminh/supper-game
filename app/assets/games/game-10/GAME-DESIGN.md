@@ -120,7 +120,8 @@ Tự tổng hợp bằng `art-src/game-10/sfx.py` (chỉ thư viện chuẩn Pyt
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **60 điểm Ghép Tranh**; đạt **150 điểm** ở game này → mở Xe Đôi.
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **60 điểm Ghép Tranh**; đạt **220 điểm** ở game này → mở Xe Đôi (người dùng 2026-12-27, trước 150).
+39. **Thêm máy bay địch** (người dùng 2026-12-27): bậc 2 **+30 %**, từ bậc 3 trở đi **+15 %** (số máy bay tối đa trên màn × hệ số, khoảng cách ra máy bay ÷ hệ số; không đổi thiên thạch). Trần số máy bay cùng lúc nâng 15 → 18 để bậc cao vẫn tăng được. Code: `enemyMul()` trong `GalaxyShooter.ts`.
 39. Gửi kèm điểm: thời gian chơi, số lần chạm/phím, `extra`: bậc, số địch hạ, thiên thạch phá, số viên đã bắn, số lần trúng, số vật phẩm, mẫu phi thuyền. Điểm hợp lý tối đa ~3 điểm/giây.
 40. Lưu trên máy: đã xem Cách chơi (`tutorialSeen`), mẫu phi thuyền ván trước (`lastShip`), nền đầu ván trước (`lastBg`).
 - Lệnh thử trên Preview: `?gsTier=N` (bắt đầu ở bậc N), `?gsAmmo=N` (số đạn đầu ván), `?gsGod=1` (không mất máu), `?gsBg=1..7` (nền đầu ván: 5 = Mưa Sao Băng, 6 = Dải Ngân Hà, 7 = Hành Tinh Đỏ).

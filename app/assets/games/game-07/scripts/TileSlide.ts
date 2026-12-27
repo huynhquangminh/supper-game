@@ -123,8 +123,8 @@ const PIC_NAMES: Record<'vi' | 'en', string[]> = {
         'Flute on the buffalo', 'Kites over golden rice', "Grandma's house",
         'School gate', 'Soldiers help the farmers', 'Ô ăn quan (pebble game)', 'Tug of war', 'Map of Vietnam'],
 };
-/** Extra seconds on every level from the 3×3 grid on: +2 s (user 2026-12-04) then +4 s more (user 2026-12-15) = 6. */
-const EXTRA_FROM_3X3 = 6;
+/** Extra seconds on every level from the 3×3 grid on: +2 s (user 2026-12-04), +4 s (user 2026-12-15), +20 s (user 2026-12-27) = 26. */
+const EXTRA_FROM_3X3 = 26;
 function levelSpec(level: number, timeMul: number): LevelSpec {
     if (level <= 10) {
         const t = TIERS[Math.floor((level - 1) / 2)];

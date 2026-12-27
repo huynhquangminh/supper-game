@@ -99,7 +99,7 @@ Xem bảng `STRINGS` trong `scripts/RuotDuoi.ts` (vi / en).
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **12 điểm Đu Dây**; đạt **70 điểm** ở game này → mở Soi Màu.
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **12 điểm Đu Dây**; đạt **130 điểm** ở game này → mở Soi Màu (người dùng 2026-12-27, trước 70).
 39. Gửi kèm điểm: thời gian chơi, số lần chạm cần lái, `kills`, `hits`, `pickups`, `maxCops`. Điểm tối đa hợp lý ≈ 1/giây + 5 × số xe nổ.
 - `ctx.info.devMode` (và `?rdGod=1`): không thua — hết máu thì hồi lại 100 và hiện "Chế độ dev: không thua".
 

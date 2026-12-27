@@ -81,12 +81,12 @@ XómGem — 1 project Cocos Creator 3.8.8 (TypeScript), thư mục app/
 |---|---|---|
 | 1 | Chim Đập Tường (`game-01`) | 25 |
 | 2 | Đu Dây (`game-13`) | 12 |
-| 3 | Rượt Đuổi (`game-15`) | 70 |
-| 4 | Soi Màu (`game-02`) | 30 |
-| 5 | Xạ Thủ (`game-19`) | 50 |
+| 3 | Rượt Đuổi (`game-15`) | 130 |
+| 4 | Soi Màu (`game-02`) | 45 |
+| 5 | Xạ Thủ (`game-19`) | 55 |
 | 6 | Ghép Tranh (`game-07`) | 60 |
-| 7 | Phi Thuyền (`game-10`) | 150 |
-| 8 | Xe Đôi (`game-05`) | 60 |
+| 7 | Phi Thuyền (`game-10`) | 220 |
+| 8 | Xe Đôi (`game-05`) | 65 |
 | 9 | Tí Rơi Tháp (`game-04`) | 70 |
 | 10 | Bóng Đổi Màu (`game-03`) | 40 |
 | 11 | Dò Mìn (`game-20`) | 45 |

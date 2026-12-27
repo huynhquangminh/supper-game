@@ -189,7 +189,7 @@ Từ dưới lên:
 
 ## I. Gắn với MixMapG
 
-38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **150 điểm Phi Thuyền**; đạt **60 điểm** ở game này → mở Tí Rơi Tháp.
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **220 điểm Phi Thuyền** (2026-12-27, trước 150); đạt **65 điểm** ở game này → mở Tí Rơi Tháp (người dùng 2026-12-27, trước 60).
 39. **Chống gian lận** → `durationMs`, số lần chạm trái/phải, số vật đã vượt. Điểm tối đa hợp lý ~2,5 điểm/giây ở tốc độ trần.
 40. **Lưu trên máy** → đã xem hướng dẫn.
 41. **Lệnh GameHost mới** → Không cần.
