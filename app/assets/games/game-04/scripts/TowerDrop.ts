@@ -117,6 +117,8 @@ const T = {
     // long = 3 tiles or more (48 px) [Đề xuất]; short / medium = up to 2.5 tiles (40 px)
     longFrom: 50, longMin: 48, longEvery: [12, 20] as [number, number],
     moveFrom: 50, moveP: 0.45, moveAmp: [8, 14] as [number, number], movePeriod: [3.2, 4.6] as [number, number],
+    // from 90 points platforms move more (user 2026-12-27): more of them slide, and wider [Đề xuất: 70 %, 12–20 px]
+    moveMoreFrom: 90, moveMoreP: 0.7, moveMoreAmp: [12, 20] as [number, number],
 };
 
 /** Difficulty = speed + number of enemies (user 2026-11-22). speed = s for a platform to cross the field.
@@ -142,7 +144,14 @@ const TI_SCALE = 0.9;
 /** User 2026-12-06: the start of a round felt slow -> the first two tiers (0–35 points) another +20 % faster.
  *  Keeps the curve rising: 4.8 s, 4.5 s, then 4.5 s (tier 3, unchanged) and faster. */
 const START_BOOST = 1.2, START_BOOST_UNTIL = 36;
+/** From 50 points everything another +10 % faster (user 2026-12-27): crossing time / 1.1. */
+const MID_BOOST = 1.1, MID_BOOST_FROM = 50;
 function tierValues(score: number): { speed: number; walker: number; trap: number } {
+    const v = baseTierValues(score);
+    if (score >= MID_BOOST_FROM) v.speed /= MID_BOOST;
+    return v;
+}
+function baseTierValues(score: number): { speed: number; walker: number; trap: number } {
     const t = TIERS[tierIndex(score)];
     if (t.from < START_BOOST_UNTIL) return { speed: t.speed / SPEED_BOOST / START_BOOST, walker: t.walker, trap: t.trap };
     if (t.from < 220) return { speed: t.speed / SPEED_BOOST, walker: t.walker, trap: t.trap };
@@ -574,9 +583,11 @@ export class TowerDrop implements GameModule {
         const kind: Kind = spike ? 'spike' : Math.random() < 0.5 ? 'stone' : 'grass';
         const p = this.addPlat(x, y, w, kind);
         this.lastPlat = p;
-        if (!safe && this.score >= T.moveFrom && Math.random() < T.moveP) {
+        const more = this.score >= T.moveMoreFrom;
+        if (!safe && this.score >= T.moveFrom && Math.random() < (more ? T.moveMoreP : T.moveP)) {
             // centre of the swing kept so the platform never leaves the field
-            const amp = Math.min(rnd(T.moveAmp[0], T.moveAmp[1]), (WL - w) / 2);
+            const ar = more ? T.moveMoreAmp : T.moveAmp;
+            const amp = Math.min(rnd(ar[0], ar[1]), (WL - w) / 2);
             if (amp >= 4) {
                 const baseX = Math.max(amp, Math.min(WL - w - amp, x));
                 p.move = { baseX, amp, speed: Math.PI * 2 / rnd(T.movePeriod[0], T.movePeriod[1]), phase: Math.random() * Math.PI * 2 };

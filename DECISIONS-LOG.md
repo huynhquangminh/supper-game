@@ -6,6 +6,12 @@
 ## Nhật ký
 
 ### 2026-12-27
+- **Ghép Tranh (game 7)**: người dùng **duyệt** bộ 29 tranh (24 tranh vẽ lại theo nét họa sĩ + 5 tranh round 4).
+- **Ghép Tranh (game 7)** (người dùng): 24 tranh cũ **vẽ lại theo nét họa sĩ**, cùng nội dung (`art-src/game-07/redraw/`); 3 tranh đề tài Đông Hồ vẽ theo lối khắc gỗ; bản đồ giữ hình cũ + vân chì. Bản phẳng cũ ở `art-src/game-07/pics/flat/`. Thay cho bước "lớp vân chì" làm trước đó cùng ngày.
+- **Ghép Tranh (game 7)** (người dùng): thêm 5 tranh vuông từ ảnh người dùng gửi (Hồ Gươm, Ngọa Hổ Tàng Long, Sài Gòn, Lăng Bác, Mục đồng Đông Hồ) — Claude hỏi về bản quyền, người dùng chọn dùng thẳng ảnh. Nắn phẳng + phóng lên 720 (`art-src/game-07/pics/round4/prep.py`); ảnh gốc nhỏ nên hơi mờ. Kho: vuông 16, 3:4 6, 4:5 7.
+- **Tí Rơi Tháp (game 4)** (người dùng): từ 50 điểm nhanh thêm 10 %; từ 90 điểm thanh di chuyển nhiều hơn (Claude đề xuất: 70 % thanh trượt, biên độ 12–20 px). Đã code.
+- **Lăn Bi (game 8)** (người dùng): từ màn 12 phải ăn **2 chìa khóa** mới mở lỗ đích. Đã code.
+- **Lăn Bi (game 8)** (người dùng): màn 1–12 bớt 25 % thời gian, từ màn 13 bớt 10 % (Claude xếp màn 12 vào nhóm −25 %). Đã code.
 - **Game 15 sửa lỗi** (Claude, khi chơi thử): tạm dừng / app xuống nền quá ~4,5 s rồi chơi tiếp thì vệt bánh xe vẽ vào nét đã bị xóa → lỗi mỗi khung hình, phần sau của vòng lặp (camera, xe CS, va chạm, vật phẩm) không chạy. Đã thêm kiểm tra `isValid`.
 - **Tí Rơi Tháp (game 4)** (người dùng): thêm **nhạc nền nhẹ** tự tổng hợp (`art-src/game-04/music.py`, chiptune Fa trưởng 100 nhịp/phút, 38,4 s), theo công tắc Nhạc nền. Kiểu nhạc Claude chọn, chờ người dùng nghe. Đã code.
 - **Tí Rơi Tháp (game 4)** (người dùng): từ 50 điểm, 12–20 thanh ngắn/vừa mới có 1 thanh dài (Claude đề xuất: dài = từ 3 ô, ngắn/vừa ≤ 2,5 ô). Đã code.

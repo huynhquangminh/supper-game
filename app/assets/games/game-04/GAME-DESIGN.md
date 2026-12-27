@@ -186,3 +186,5 @@
 
 ## Cập nhật 2026-12-27 (người dùng)
 - **Nhạc nền nhẹ** (người dùng báo thiếu): tự tổng hợp `art-src/game-04/music.py` → `sounds/music.wav`, kiểu chiptune nhẹ hợp hình pixel (Fa trưởng, 100 nhịp/phút, vòng lặp 38,4 s: bass tam giác, hộp nhạc rải hợp âm, giai điệu nhẹ ở nửa sau, trống nhỏ). Phát ở màn bắt đầu, cách chơi và trong ván; ngưng khi tạm dừng, tắt ở màn kết quả; theo công tắc Nhạc nền của Core. Âm lượng `MUSIC_VOL = 0.13` (nhỏ hơn các game khác một chút). Kiểu nhạc Claude chọn, chờ người dùng nghe.
+- **Từ 50 điểm nhanh thêm 10 %** (người dùng): thời gian thanh trôi hết màn chia thêm 1,1 (`MID_BOOST`).
+- **Từ 90 điểm thanh di chuyển nhiều hơn** (người dùng): **[Đề xuất]** 70 % thanh trượt qua lại (trước 45 %), biên độ 12–20 px (trước 8–14 px), chu kỳ giữ nguyên (`T.moveMoreFrom/P/Amp`).

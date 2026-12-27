@@ -155,5 +155,17 @@ Kho sau khi thêm: vuông 7, 3:4 6, 4:5 6. Người dùng muốn thêm hộp D�
 | pic22 | Ô ăn quan dưới gốc đa | vuông |
 | pic23 | Kéo co ngày hội (sân đình, cờ đuôi nheo) | vuông |
 | pic24 | Bản đồ Việt Nam có **Quần đảo Hoàng Sa** và **Quần đảo Trường Sa** (bờ biển từ Natural Earth 1:50m, đảo theo tọa độ thật; tạo bằng `gen_map.py`, chữ Be Vietnam Pro) | 4:5 |
-Kho hiện tại: **vuông 11, 3:4 6, 4:5 7** (tổng 24 tranh).
 
+**Tranh thêm 2026-12-27 (người dùng gửi ảnh, chọn "dùng thẳng ảnh"; người dùng xác nhận có quyền dùng)** (ảnh gốc + `prep.py` ở `art-src/game-07/pics/round4/`: nắn phối cảnh từ 4 góc tấm tranh, cắt 3,5 % mép, phóng lên 720×720). ⚠️ Ảnh gốc nhỏ (phần tranh ~170–380 px) nên tranh hơi mờ; có file gốc nét hơn thì thay `new1..5.png` rồi chạy lại `prep.py`.
+| Ảnh | Tranh | Kho |
+|---|---|---|
+| pic25 | Hà Nội – Hồ Gươm (Tháp Rùa, cành lá đỏ) | vuông |
+| pic26 | Ngọa Hổ Tàng Long (hổ + rồng, núi mây thủy mặc) | vuông |
+| pic27 | Sài Gòn (chữ SAIGON, chợ Bến Thành, xích lô) | vuông |
+| pic28 | Lăng Chủ tịch Hồ Chí Minh (ảnh gốc bị cắt đáy: lấy hình vuông giữa) | vuông |
+| pic29 | Mục đồng Đông Hồ (em bé thổi sáo trên lưng trâu, nền giấy dó) | vuông |
+Kho hiện tại: **vuông 16, 3:4 6, 4:5 7** (tổng 29 tranh).
+
+**Lối vẽ chì màu cho 24 tranh cũ (người dùng 2026-12-27: "chỉnh các tranh trước đó theo lối vẽ này")**: Claude không vẽ lại chi tiết như tranh round 4 được (tranh vẽ bằng code), nên chạy một lớp xử lý phong cách lên PNG: nét mực run nhẹ như vẽ tay, vân chì màu tô chéo (giấy lộ qua khe), đổ bóng nhẹ gần nét, màu ấm hơn, viền tối nhẹ kiểu tấm gạch in. Script `art-src/game-07/stylize.py` (chạy trên bản phẳng ở `art-src/game-07/pics/flat/`, ghi vào `textures/`). Muốn quay lại bản phẳng: chép `pics/flat/*.png` về `textures/`. SVG gốc không đổi.
+
+**Vẽ lại 24 tranh theo nét họa sĩ (người dùng 2026-12-27, chọn "vẽ lại luôn cả 24 tranh")**: cùng nội dung tranh cũ, vẽ lại bằng code (`art-src/game-07/redraw/`: `lib.py` bộ công cụ vẽ, `scenes.py` 23 tranh, `render.py` xuất PNG + lớp vân chì nhẹ; SVG ở `redraw/svg/`). Bầu trời chuyển màu, đồi núi nhiều lớp, cây có sáng tối, người đúng tỉ lệ. Lợn đàn, Đám cưới chuột, Em bé ôm gà vẽ theo lối khắc gỗ Đông Hồ trên nền giấy điệp (như tranh Mục đồng). Tranh 24 Bản đồ giữ hình cũ (bờ biển thật + Hoàng Sa, Trường Sa) chỉ thêm vân chì. ⚠️ Vẫn là tranh vẽ bằng code: chi tiết chưa bằng 5 tranh round 4. Bản cũ: `pics/flat/` (phẳng). **Người dùng duyệt 2026-12-27** (cả 29 tranh).

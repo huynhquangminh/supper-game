@@ -161,3 +161,7 @@ Màn bắt đầu → (Cách chơi lần đầu) → Lấy mốc phẳng 3-2-1 �
 - Bậc 9–14 theo bảng mục D (lưới 5×7 → 9×13, p 0 → 1, vòng lặp 0 → 8, 2 sao bạc + vàng). Mỗi bi đi về lỗ sao cho chuyến dài hơn là ngắn nhất. Thời gian = 8 + 1,2 × đường dài hơn + 0,6 × đường ngắn hơn + 0,3 × ngã rẽ (+ đường vòng lấy chìa), làm tròn lên bội số 5, rồi × 0,765. Mô phỏng 300 mê cung/bậc: màn 17 trung bình ~38 s, màn 27–28 ~55 s.
 - Sau màn 28: lặp bậc 14, mỗi màn bớt 1 giây (tối thiểu 45 s trước khi nhân 0,765).
 - Lệnh thử: `?lbLevel=17` vào thẳng cấp độ 2 (không có màn giới thiệu), `?lbLevel=15` để xem màn "CẤP ĐỘ 2".
+
+## Cập nhật 2026-12-27 (người dùng)
+- **Bớt thời gian**: màn 1–12 **−25 %**, từ màn 13 **−10 %** (nhân thêm sau `TIME_MUL` 0,765, trước khi trừ giây theo `timeCut`; Claude hiểu màn 12 thuộc nhóm −25 %). Code: `levelTimeMul()` trong `TiltMaze.ts`.
+- **2 chìa khóa từ màn 12** (người dùng): từ màn 12 mỗi mê cung có **2 chìa**, phải ăn đủ cả 2 lỗ đích mới mở (màn 3–11 vẫn 1 chìa). Ăn chìa thứ nhất: chữ "Chìa khóa 1/2", nắp khóa vẫn đóng; chìa thứ hai: nắp bật, "ĐÍCH ĐÃ MỞ!". Lần đầu gặp màn 2 chìa có nhắc "Ăn đủ 2 chìa khóa để mở lỗ đích!". Chìa đặt ở 2 ngõ cụt khác nhau (cách nhau nếu được); thời gian cộng thêm quãng đi lấy cả 2 chìa (như luật cũ cho 1 chìa). Code: `KEY2_FROM = 12`, `Maze.keys` trong `TiltMaze.ts`.

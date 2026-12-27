@@ -22,7 +22,7 @@ const { ccclass } = _decorator;
  * From maze 5 (user 2026-12-15): each maze's clock is cut by 2 s (mazes 5–9), 3 s (10–14), 4 s (15–19)… = +1 s every
  * 5 mazes, never below a floor from the path length (minSeconds); one-ball mazes put the exit hole in a hard spot (a deep dead end inside
  * the board, far from the start, not a corner) and the next start sits in the column under the previous hole.
- * The key (from maze 3) opens both holes.
+ * The key (from maze 3) opens both holes; from maze 12 there are 2 keys and both are needed (user 2026-12-27).
  * Sounds (2026-11-24, user asked; synthesized by art-src/game-08/sfx.py): rolling loop (volume follows the ball's
  * speed), wall knock, star chimes (silver / gold / bonus), exit hole plunk + landing thud, tick-tock in the last
  * 5 seconds, alarm bell when time is up, round start, button click.
@@ -125,7 +125,7 @@ const STRINGS = {
         points: 'ĐIỂM', mazes: '{n} màn · +{s} giây', starPts: 'sao +{n}', newBest: 'KỶ LỤC MỚI!', yourBest: 'Cao nhất: {score}',
         rank: 'Hạng tạm thời: #{rank} (3 ngày)', again: 'CHƠI LẠI', toMap: 'VỀ BẢN ĐỒ', trialAgain: 'XEM QC CHƠI THỬ THÊM',
         trialNote: 'Ván chơi thử – không tính hạng', unlocked: 'Đã mở khóa {game}!',
-        keyHint: 'Ăn chìa khóa để mở lỗ đích!', exitOpen: 'ĐÍCH ĐÃ MỞ!',
+        keyHint: 'Ăn chìa khóa để mở lỗ đích!', key2Hint: 'Ăn đủ 2 chìa khóa để mở lỗ đích!', keyCount: 'Chìa khóa {n}/2', exitOpen: 'ĐÍCH ĐÃ MỞ!',
         ballsHome: 'Bi về đích: {n}/2', l2Kicker: 'QUA 16 MÀN · LÊN', l2Title: 'CẤP ĐỘ 2', l2Sub: 'Thêm 1 viên bi!',
         l2Line1: '• Cả 2 bi lăn cùng lúc theo độ nghiêng, va vào nhau thì nảy.',
         l2Line2: '• Có 2 lỗ đích, mỗi lỗ nhận 1 bi. Bi rơi trước nằm chờ trong lỗ.',
@@ -146,7 +146,7 @@ const STRINGS = {
         points: 'POINTS', mazes: '{n} mazes · +{s} s', starPts: 'stars +{n}', newBest: 'NEW BEST!', yourBest: 'Best: {score}',
         rank: 'Temporary rank: #{rank} (3 days)', again: 'PLAY AGAIN', toMap: 'BACK TO MAP', trialAgain: 'WATCH AD, TRY AGAIN',
         trialNote: 'Trial round – not ranked', unlocked: '{game} unlocked!',
-        keyHint: 'Grab the key to open the exit!', exitOpen: 'EXIT OPEN!',
+        keyHint: 'Grab the key to open the exit!', key2Hint: 'Grab both keys to open the exit!', keyCount: 'Key {n}/2', exitOpen: 'EXIT OPEN!',
         ballsHome: 'Balls home: {n}/2', l2Kicker: '16 MAZES CLEARED · UP TO', l2Title: 'LEVEL 2', l2Sub: 'One more ball!',
         l2Line1: '• Both balls roll together with the tilt and bounce off each other.',
         l2Line2: '• Two exit holes, one ball each. The first ball waits in its hole.',
@@ -309,12 +309,14 @@ interface Maze {
     junctions: number;          // cells with 3+ openings
     deadEnds: Cell[];           // off the main path, farthest from it first
     stars: StarSpot[];
-    key: Cell | null;           // from maze KEY_FROM: the exit stays shut until the ball picks up this key
+    keys: Cell[];               // from maze KEY_FROM: the exit stays shut until the ball(s) pick up ALL these keys
     seconds: number;
     minSeconds: number;         // floor for the per-maze time cut (TIME_CUT_FROM)
 }
 /** Key + locked exit from this maze on (user 2026-12-04). */
 const KEY_FROM = 3;
+/** Two keys (both needed) from this maze on (user 2026-12-27). */
+const KEY2_FROM = 12;
 /** From this maze on (user 2026-12-15): the clock is cut by 2 s at mazes 5–9, 3 s at 10–14, 4 s at 15–19… (+1 s every
  *  TIME_CUT_STEP mazes); one-ball exits in hard spots. */
 const TIME_CUT_FROM = 5;
@@ -337,8 +339,10 @@ function openings(m: Maze, x: number, y: number): Cell[] {
 /** Every maze's time x TIME_MUL: −10 % after play-testing (user 2026-11-28), then −15 % (user 2026-12-04) = 0.765,
  *  rounded to whole seconds. */
 const TIME_MUL = 0.9 * 0.85;
+/** On top of TIME_MUL (user 2026-12-27): mazes 1–12 −25 %, from maze 13 −10 %. */
+function levelTimeMul(no: number): number { return no <= 12 ? 0.75 : 0.9; }
 
-function buildMaze(n: number, tier: Tier, startLeft: boolean, bonus: number, fixedSeconds: number, withKey = false, two = false,
+function buildMaze(n: number, tier: Tier, startLeft: boolean, bonus: number, fixedSeconds: number, keyCount = 0, two = false,
     hardGoal = false, startX = -1): Maze {
     // random maze every time (user 2026-12-04; was seeded by the maze number = same maze for everyone)
     const rnd = mulberry32(Math.floor(Math.random() * 0xFFFFFFFF) ^ (n * 7919));
@@ -382,7 +386,7 @@ function buildMaze(n: number, tier: Tier, startLeft: boolean, bonus: number, fix
         const [isR, x, y] = cand.splice(j, 1)[0];
         if (isR) right[x][y] = false; else down[x][y] = false;
     }
-    const m: Maze = { w, h, right, down, start, goal, starts, goals, path: [], junctions: 0, deadEnds: [], stars: [], key: null, seconds: 0, minSeconds: 0 };
+    const m: Maze = { w, h, right, down, start, goal, starts, goals, path: [], junctions: 0, deadEnds: [], stars: [], keys: [], seconds: 0, minSeconds: 0 };
     if (hardGoal && !two) {
         const g = pickHardGoal(m, start, rnd);
         if (g) { goal = g; goals = [g]; m.goal = g; m.goals = goals; }
@@ -436,16 +440,25 @@ function buildMaze(n: number, tier: Tier, startLeft: boolean, bonus: number, fix
     m.deadEnds = dead;
     // key: in a dead end off the main path, picked at random among the farther half (or the farthest other cell);
     // the stars then avoid its cell. Its detour (there and back) is added to the time below.
+    // 2 keys (user 2026-12-27): different cells, spread out when possible; each detour is added to the time.
     let keyDetour = 0;
-    if (withKey) {
-        const pool = dead.length ? dead.slice(0, Math.max(1, Math.ceil(dead.length / 2))) : rest;
-        if (pool.length) {
-            m.key = pool[Math.floor(rnd() * pool.length)];
-            keyDetour = dist.get(key(m.key)) ?? 0;
-        } else m.key = m.path[Math.floor(m.path.length / 2)];
-        if (m.key && goals.some((g) => g.x === m.key!.x && g.y === m.key!.y)) m.key = m.path[Math.floor(m.path.length / 2)];
+    const isGoal = (c: Cell) => goals.some((g) => g.x === c.x && g.y === c.y);
+    const taken = (c: Cell) => m.keys.some((k) => k.x === c.x && k.y === c.y);
+    for (let k = 0; k < keyCount; k++) {
+        const base = dead.length ? dead.slice(0, Math.max(keyCount, Math.ceil(dead.length / 2))) : rest;
+        const free = base.filter((c) => !taken(c) && !isGoal(c));
+        const far = free.filter((c) => m.keys.every((q) => Math.abs(q.x - c.x) + Math.abs(q.y - c.y) > 2));
+        const pool = far.length ? far : free;
+        let cell: Cell | null = pool.length ? pool[Math.floor(rnd() * pool.length)] : null;
+        if (cell) keyDetour += dist.get(key(cell)) ?? 0;
+        else {
+            // no dead end left: a cell on the main path (not a start / exit, not used yet)
+            const onMain = m.path.filter((c, i) => i > 0 && i < m.path.length - 1 && !taken(c) && !isGoal(c));
+            cell = onMain.length ? onMain[Math.floor(onMain.length * (k + 1) / (keyCount + 1))] : null;
+        }
+        if (cell) m.keys.push(cell);
     }
-    const keyFree = (list: Cell[]) => m.key ? list.filter((p) => Math.abs(p.x - m.key!.x) + Math.abs(p.y - m.key!.y) > 1) : list;
+    const keyFree = (list: Cell[]) => list.filter((p) => m.keys.every((q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > 1));
     // stars: spread out (Manhattan distance > 2)
     const spots: Cell[] = [];
     const pick = (list: Cell[], count: number) => {
@@ -530,9 +543,10 @@ interface Board {
     walls: Seg[];
     wallR: number;           // half wall thickness
     starNodes: (Node | null)[];
-    keyNode: Node | null;    // key still lying in the maze (null = none / taken)
+    keyNodes: (Node | null)[];   // keys still lying in the maze (null = taken)
+    keysLeft: number;        // keys still to pick up before the exit opens
     lidNodes: Node[];        // padlocked lid over each exit hole while locked
-    locked: boolean;         // exits shut until the key is taken
+    locked: boolean;         // exits shut until every key is taken
     holes: { x: number; y: number; full: boolean }[];   // exit holes (container coordinates); full = a ball waits in it
     balls: { node: Node; g: Graphics; op: UIOpacity }[]; // one per start cell; shown / hidden with UIOpacity (CLAUDE.md)
     trailG: Graphics;
@@ -935,7 +949,7 @@ export class TiltMaze implements GameModule {
         this.stage.destroyAllChildren();
         this.board = null; this.oldBoard = null;
         this.mazeNo = this.startMaze;
-        this.keyHintShown = false; this.timePoints = 0; this.score = 0; this.mazesCleared = 0; this.starPoints = 0; this.starsTaken = { silver: 0, gold: 0, bonus: 0 };
+        this.keyHintShown = false; this.key2HintShown = false; this.timePoints = 0; this.score = 0; this.mazesCleared = 0; this.starPoints = 0; this.starsTaken = { silver: 0, gold: 0, bonus: 0 };
         this.wallHits = 0; this.actions = 0; this.playedMs = 0;
         this.keys = { l: false, r: false, u: false, d: false };
         this.board = this.makeBoard(this.mazeNo, 0, 0);
@@ -1013,7 +1027,8 @@ export class TiltMaze implements GameModule {
         this.phase = 'playing';
         this.phaseT = 0;
         this.updateHud();
-        if (m.key && !this.keyHintShown) { this.keyHintShown = true; this.showKeyHint(); }
+        if (m.keys.length >= 2 && !this.key2HintShown) { this.key2HintShown = true; this.keyHintShown = true; this.showKeyHint('key2Hint'); }
+        else if (m.keys.length && !this.keyHintShown) { this.keyHintShown = true; this.showKeyHint('keyHint'); }
     }
 
     /** Every ball of the current maze on its start cell, shown, still. */
@@ -1177,10 +1192,11 @@ export class TiltMaze implements GameModule {
                 if (Math.hypot(sx - bs.x, sy - bs.y) < r + b.cs * 0.2) this.takeStar(b, i);
             });
             // key
-            if (b.keyNode && b.maze.key) {
-                const kx = b.ox + (b.maze.key.x + 0.5) * b.cs, ky = b.oy - (b.maze.key.y + 0.5) * b.cs;
-                if (Math.hypot(kx - bs.x, ky - bs.y) < r + b.cs * 0.2) this.takeKey(b);
-            }
+            b.maze.keys.forEach((kc, i) => {
+                if (!b.keyNodes[i]) return;
+                const kx = b.ox + (kc.x + 0.5) * b.cs, ky = b.oy - (kc.y + 0.5) * b.cs;
+                if (Math.hypot(kx - bs.x, ky - bs.y) < r + b.cs * 0.2) this.takeKey(b, i);
+            });
         }
         this.updateHud();
     }
@@ -1234,19 +1250,28 @@ export class TiltMaze implements GameModule {
         tween(lop).delay(0.4).to(0.3, { opacity: 0 }).call(() => ln.destroy()).start();
     }
 
-    /** Key picked up: it flies to the exit, the lid pops off, the hole opens (user 2026-12-04). */
-    private takeKey(b: Board): void {
-        const kn = b.keyNode!;
+    /** Key picked up: it flies to the exit; when it was the last one the lid pops off and the hole opens (user 2026-12-04).
+     *  From maze 12 there are 2 keys (user 2026-12-27): the first one only shows "Key 1/2". */
+    private takeKey(b: Board, i: number): void {
+        const kn = b.keyNodes[i]!;
         const hx = b.holes[0].x, hy = b.holes[0].y;
-        b.keyNode = null;
-        b.locked = false;
+        b.keyNodes[i] = null;
+        b.keysLeft--;
+        const last = b.keysLeft <= 0;
+        if (last) b.locked = false;
         this.play('key');
         Tween.stopAllByTarget(kn);
         kn.setSiblingIndex(kn.parent!.children.length - 1);
+        if (!last && this.board === b && this.phase === 'playing') {
+            const tn = makeNode('keyCount', this.fx);
+            tn.setPosition(0, this.top - 200 * this.U);
+            bigText(tn, this.ctx.t('keyCount', { n: b.maze.keys.length - b.keysLeft }), Math.round(24 * this.U), C.yellow, 0, 0, Math.round(2 * this.U), 3 * this.U);
+            this.floatAway(tn, 1.0);
+        }
         tween(kn).to(0.45, { position: new Vec3(hx, hy, 0), scale: new Vec3(0.6, 0.6, 1) }, { easing: 'quadInOut' })
             .call(() => {
                 kn.destroy();
-                if (!b.node.isValid) return;
+                if (!b.node.isValid || !last) return;
                 this.play('unlock');
                 const lids = b.lidNodes;
                 b.lidNodes = [];
@@ -1266,13 +1291,13 @@ export class TiltMaze implements GameModule {
     }
 
     /** First maze with a key in a round: a short hint chip at the top. */
-    private showKeyHint(): void {
+    private showKeyHint(textKey: 'keyHint' | 'key2Hint'): void {
         const U = this.U;
         const chip = makeNode('keyHint', this.fx);
         chip.setPosition(0, this.top - 250 * U);
         const cg = chip.addComponent(Graphics);
         const kg = makeNode('icon', chip).addComponent(Graphics);
-        const cl = makeText(chip, this.ctx.t('keyHint'), Math.round(15 * U), C.ink, 'qb');
+        const cl = makeText(chip, this.ctx.t(textKey), Math.round(15 * U), C.ink, 'qb');
         cl.node.setPosition(12 * U, 0);
         const draw = () => {
             if (!cl.isValid) return;
@@ -1287,6 +1312,7 @@ export class TiltMaze implements GameModule {
         this.floatAway(chip, 3.2);
     }
     private keyHintShown = false;
+    private key2HintShown = false;
     private timePoints = 0;
 
     private setScore(s: number): void { this.score = s; this.updateHud(); }
@@ -1388,7 +1414,7 @@ export class TiltMaze implements GameModule {
         makeText(n, this.ctx.t('l2Kicker'), Math.round(14 * U), C.muted, 'qb').node.setPosition(0, top - 92 * U);
         bigText(n, this.ctx.t('l2Title'), Math.round(52 * U), C.yellow, 0, top - 136 * U, Math.round(2 * U), 6 * U);
         bigText(n, this.ctx.t('l2Sub'), Math.round(26 * U), C.white, 0, top - 186 * U, Math.round(1 * U), 0);
-        const demo = buildMaze(9002, { w: 6, h: 6, p: 0.2, loops: 1, stars: 2 }, true, 0, 0, false, true);
+        const demo = buildMaze(9002, { w: 6, h: 6, p: 0.2, loops: 1, stars: 2 }, true, 0, 0, 0, true);
         const holder = makeNode('demo', n);
         holder.setPosition(0, top - 362 * U);
         this.drawBoard(holder, demo, 0, 0, 250 * U, 250 * U, false);
@@ -1608,9 +1634,9 @@ export class TiltMaze implements GameModule {
         const prev = this.board?.maze;
         const tier = tierOf(no);
         const startX = hard && prev && prev.goals.length === 1 ? Math.floor((prev.goal.x + 0.5) / prev.w * tier.w) : -1;
-        const maze = buildMaze(no, tier, startLeft, bonus, this.fixedSeconds, no >= KEY_FROM, two, hard, startX);
+        const maze = buildMaze(no, tier, startLeft, bonus, this.fixedSeconds, no >= KEY2_FROM ? 2 : no >= KEY_FROM ? 1 : 0, two, hard, startX);
         if (this.fixedSeconds <= 0) {
-            maze.seconds = Math.max(5, Math.round(maze.seconds * TIME_MUL));
+            maze.seconds = Math.max(5, Math.round(maze.seconds * TIME_MUL * levelTimeMul(no)));
             // from maze 5 (user 2026-12-15; replaces "1 s less after maze 28"): −2 s (5–9), −3 s (10–14), −4 s (15–19)…,
             // never below the path-length floor
             const cut = timeCut(no);
@@ -1691,9 +1717,9 @@ export class TiltMaze implements GameModule {
         stroke(C.glassEdge, sw + 2 * U);
         stroke(C.glass, sw);
         stroke(new Color(255, 255, 255, 190), Math.max(1.2 * U, sw * 0.28), -0.8 * U, 0.8 * U);
-        // locked exit: padlocked lid over the hole until the key is picked up
+        // locked exit: padlocked lid over the hole until every key is picked up
         const lidNodes: Node[] = [];
-        if (maze.key) {
+        if (maze.keys.length) {
             for (const ho of holes) {
                 const lid = makeNode('lid', parent, cs, cs);
                 lid.setPosition(ho.x, ho.y);
@@ -1730,14 +1756,14 @@ export class TiltMaze implements GameModule {
             starNodes.push(n);
         }
         // key
-        let keyNode: Node | null = null;
-        if (maze.key) {
-            keyNode = makeNode('key', parent, cs, cs);
-            keyNode.setPosition(ox + (maze.key.x + 0.5) * cs, oy - (maze.key.y + 0.5) * cs);
+        const keyNodes: (Node | null)[] = maze.keys.map((kc) => {
+            const keyNode = makeNode('key', parent, cs, cs);
+            keyNode.setPosition(ox + (kc.x + 0.5) * cs, oy - (kc.y + 0.5) * cs);
             this.drawKey(keyNode.addComponent(Graphics), cs * 0.3);
             tween(keyNode).repeatForever(tween(keyNode).to(0.6, { scale: new Vec3(1.12, 1.12, 1) }, { easing: 'sineInOut' })
                 .to(0.6, { scale: new Vec3(1, 1, 1) }, { easing: 'sineInOut' })).start();
-        }
+            return keyNode;
+        });
         // ball(s) (+ motion trail under them); 2nd ball = copper
         const trailG = makeNode('trail', parent).addComponent(Graphics);
         const balls = maze.starts.map((s, i) => {
@@ -1748,7 +1774,7 @@ export class TiltMaze implements GameModule {
             node.setPosition(ox + (s.x + 0.5) * cs, oy - (s.y + 0.5) * cs);
             return { node, g: bg, op };
         });
-        return { node: parent, maze, cs, ox, oy, walls, wallR: sw / 2, starNodes, keyNode, lidNodes, locked: !!maze.key, holes, balls, trailG, chip: null };
+        return { node: parent, maze, cs, ox, oy, walls, wallR: sw / 2, starNodes, keyNodes, keysLeft: maze.keys.length, lidNodes, locked: maze.keys.length > 0, holes, balls, trailG, chip: null };
     }
 
     // ---------------------------------------------------------------- drawing

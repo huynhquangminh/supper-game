@@ -14,7 +14,7 @@ const { ccclass } = _decorator;
  * cut into a grid; like the toy, the grid holds ALL the pieces and there is one extra free slot above the top-left
  * cell (user 2026-11-24). Pieces are shuffled at random; slide them back before the time runs out.
  * Rules (user 2026-11-24): grids 2×2 → 3×3 → 3×4 → 4×4 → 4×5, every grid twice, largest grid 4×5 (level 11+ repeats
- * 4×5 with less time). Each level takes a random picture from the pool of its grid's shape (6 square, 5 × 3:4, 5 × 4:5). Level score = number of pieces + seconds left. Time up = round over.
+ * 4×5 with less time). Each level takes a random picture from the pool of its grid's shape (16 square, 6 × 3:4, 7 × 4:5). Level score = number of pieces + seconds left. Time up = round over.
  * Square grids use toy frame A (yellow), tall grids frame B (cream).
  * Shuffle: random walk of the free cell from the solved board (always solvable), free cell brought back to the slot,
  * at least 70 % of the pieces out of place (2×2: at least 2).
@@ -106,22 +106,25 @@ const TIERS: { C: number; R: number; time: number }[] = [
 /** Pictures (textures/picNN.png). Each level draws one at random from the pool matching its grid (user 2026-11-24). */
 const PICS = ['pic01', 'pic02', 'pic03', 'pic04', 'pic05', 'pic06', 'pic07', 'pic08', 'pic09', 'pic10',
     'pic11', 'pic12', 'pic13', 'pic14', 'pic15', 'pic16', 'pic17', 'pic18', 'pic19',
-    'pic20', 'pic21', 'pic22', 'pic23', 'pic24'];
+    'pic20', 'pic21', 'pic22', 'pic23', 'pic24',
+    'pic25', 'pic26', 'pic27', 'pic28', 'pic29'];   // round 4 (user 2026-12-27, art-src/game-07/pics/round4/prep.py)
 type PoolKey = 'sq' | 'p34' | 'p45';
 /** Indexes into PICS: square (2×2, 3×3, 4×4), 3:4 (3×4), 4:5 (4×5). */
-const POOLS: Record<PoolKey, number[]> = { sq: [0, 1, 2, 3, 6, 7, 17, 19, 20, 21, 22], p34: [4, 5, 10, 11, 12, 18], p45: [8, 9, 13, 14, 15, 16, 23] };
+const POOLS: Record<PoolKey, number[]> = { sq: [0, 1, 2, 3, 6, 7, 17, 19, 20, 21, 22, 24, 25, 26, 27, 28], p34: [4, 5, 10, 11, 12, 18], p45: [8, 9, 13, 14, 15, 16, 23] };
 function poolOf(C: number, R: number): PoolKey { return C === R ? 'sq' : (C === 3 ? 'p34' : 'p45'); }
 const PIC_NAMES: Record<'vi' | 'en', string[]> = {
     vi: ['Robot Bù Loong', 'Hộp sữa tuổi thơ', 'Rước đèn Trung thu', 'Lợn đàn', 'Toán 1 ngày xưa',
         'Chú Cuội cung trăng', 'Thánh Gióng', 'Đám cưới chuột', 'Thầy trò thỉnh kinh', 'Thả diều trên đê',
         'Phi hành gia và cún', 'Sơn Tinh, Thủy Tinh', 'Tiếng Việt 1 ngày xưa', 'Ngộ Không cưỡi mây', 'Em bé ôm gà', 'Cắm trại dưới sao',
         'Chăn trâu thổi sáo', 'Thả diều đồng lúa chín', 'Nhà ngoại',
-        'Cổng trường', 'Bộ đội giúp dân', 'Ô ăn quan', 'Kéo co ngày hội', 'Bản đồ Việt Nam'],
+        'Cổng trường', 'Bộ đội giúp dân', 'Ô ăn quan', 'Kéo co ngày hội', 'Bản đồ Việt Nam',
+        'Hà Nội – Hồ Gươm', 'Ngọa Hổ Tàng Long', 'Sài Gòn', 'Lăng Chủ tịch Hồ Chí Minh', 'Mục đồng Đông Hồ'],
     en: ['Bolt the robot', 'Childhood milk box', 'Mid-Autumn lanterns', 'Pig herd', 'Old maths book',
         'Cuội on the Moon', 'Saint Gióng', 'The mouse wedding', 'Journey to the West', 'Kites on the dyke',
         'Astronaut and pup', 'Mountain god, Sea god', 'Old reading book', 'Monkey King on a cloud', 'Child with a rooster', 'Camping under the stars',
         'Flute on the buffalo', 'Kites over golden rice', "Grandma's house",
-        'School gate', 'Soldiers help the farmers', 'Ô ăn quan (pebble game)', 'Tug of war', 'Map of Vietnam'],
+        'School gate', 'Soldiers help the farmers', 'Ô ăn quan (pebble game)', 'Tug of war', 'Map of Vietnam',
+        'Hanoi – Sword Lake', 'Crouching tiger, hidden dragon', 'Saigon', 'Ho Chi Minh Mausoleum', 'Đông Hồ buffalo boy'],
 };
 /** Extra seconds on every level from the 3×3 grid on: +2 s (user 2026-12-04), +4 s (user 2026-12-15), +20 s (user 2026-12-27) = 26. */
 const EXTRA_FROM_3X3 = 26;
