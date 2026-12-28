@@ -44,7 +44,7 @@
     | Xanh dương | `#3D7BFF` |
     | Tím | `#B26BFF` |
     Màu chính (vùng bản đồ, màn tải): ? (đề xuất `#3D7BFF`).
-12. **Phông chữ** → đang dùng trong code: **Fredoka SemiBold** cho số điểm, chữ "+1/+2" và chữ "BALL JUMP" (giống canvas) + **M PLUS Rounded 1c Bold** cho mọi câu chữ đã dịch (tiêu đề, nút, hướng dẫn, màn kết quả), vì Fredoka **không có dấu tiếng Việt**. Bản sao trong `fonts/` kèm `OFL-Fredoka.txt`, `OFL-MPLUSRounded1c.txt` (SIL OFL). **[ND duyệt 2026-12-12]**; canvas đã cập nhật cùng ngày (chữ: M PLUS Rounded 1c Bold, số + "BALL JUMP": Fredoka SemiBold).
+12. **Phông chữ** → đang dùng trong code: **Fredoka SemiBold** cho số điểm, chữ "+1/+2" và chữ "BALL JUMP" (giống canvas) + **M PLUS Rounded 1c Bold** cho mọi câu chữ đã dịch (tiêu đề, nút, hướng dẫn, màn kết quả), vì Fredoka **không có dấu tiếng Việt**. Bản sao trong `fonts/` kèm `OFL-Fredoka.txt`, `OFL-MPLUSRounded1c.txt` (SIL OFL). **[ND duyệt 2026-12-12]**; canvas đã cập nhật cùng ngày (chữ: M PLUS Rounded 1c Bold, số + "BALL JUMP": Fredoka SemiBold). **2026-12-28**: tiêu đề VI đổi thành "BÓNG ĐỔI MÀU", dùng M PLUS Rounded 1c Bold (Fredoka thiếu Đ, Ổ); tiêu đề EN "COLOR BOUNCE" giữ Fredoka SemiBold. Canvas chưa cập nhật tiêu đề mới.
 
 ## C. Lối chơi
 

@@ -5,6 +5,14 @@
 
 ## Nhật ký
 
+### 2026-12-28 (chuẩn bị bản 1.0.0)
+- (người dùng) `DEV_TOOLS_ENABLED = false`; `ADS_USE_TEST_IDS` giữ `true` để kiểm lại mã AdMob, đổi `false` trước khi nộp store; phiên bản **1.0.0** trong `AppConfig.ts` và `Info.plist` (build 1).
+- (người dùng) **Bóng Đổi Màu (game 3)**: tiêu đề VI "BALL JUMP" → "BÓNG ĐỔI MÀU". Claude dùng M PLUS Rounded 1c Bold (font chữ Việt đã duyệt của game này) vì Fredoka thiếu Đ, Ổ; bản EN giữ nguyên.
+- (người dùng) **Ghép Tranh (game 7)**: xác nhận có quyền dùng 5 tranh round 4 (Hồ Gươm, Ngọa Hổ Tàng Long, Sài Gòn, Lăng Bác, Mục đồng Đông Hồ).
+
+### 2026-12-28 (trang web)
+- (người dùng) Trang web chỉ giữ repo `xom-game` (bản trên máy: `~/Projects/xom-game`), bỏ repo `landing-page-supper-game`. Đã chuyển các sửa đổi sang (Nối số, Bomb Sweep, bỏ câu bạo lực); `og:image` dùng địa chỉ đầy đủ; bỏ câu "Mọi hình ảnh và âm thanh trong game do XómGem tự làm" vì Ghép Tranh có 5 tranh từ ảnh người dùng gửi, chưa rõ nguồn.
+
 ### 2026-12-27 (game 21: luật mới sau khi chơi thử)
 - **Nối số** (người dùng): **thu hồi 1 lần cho cả ván chơi**, không phải mỗi màn; số cho sẵn không bao giờ là số 1 hoặc số cuối; "giảm 2s mỗi màn" (Claude hiểu: mọi cỡ bớt thêm 2 giây, vẫn giảm 2 giây giữa các ván cùng cỡ); 4×4 thêm 1 ván hiện 4 số. Đã code.
 

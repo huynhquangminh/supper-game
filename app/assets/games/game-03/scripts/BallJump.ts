@@ -177,7 +177,7 @@ function colorsFor(score: number): number { return score >= T.level2At ? 5 : TIE
 
 const STRINGS = {
     vi: {
-        title: 'BALL JUMP', subtitle: 'Chạm đúng màu của bóng', tapToStart: 'Chạm để bắt đầu', best: 'Kỷ lục: {score}',
+        title: 'BÓNG ĐỔI MÀU', subtitle: 'Chạm đúng màu của bóng', tapToStart: 'Chạm để bắt đầu', best: 'Kỷ lục: {score}',
         levelUp: 'Cấp độ cao!', tierUp: 'Lên trình',
         tutTitle: 'Cách chơi', tut1: 'Chạm màn hình để bóng nảy lên', tut2: 'Chạm vào đoạn CÙNG MÀU với bóng', tut3: 'Chạm sai màu là thua',
         roundScore: 'Điểm ván này', newBest: 'Kỷ lục mới!', bestLine: 'Kỷ lục: {score}', rank: 'Hạng tạm thời: #{rank}',
@@ -214,8 +214,8 @@ function makeNode(name: string, parent: Node, w = 0, h = 0): Node {
     return n;
 }
 /** Game fonts (own copies in this bundle, SIL OFL), loaded in start():
- *  num  = Fredoka SemiBold (Latin only): score, "+1", "BALL JUMP" – same look as the design
- *  text = M PLUS Rounded 1c Bold (Latin + Vietnamese): every translated sentence (Fredoka has no Vietnamese) */
+ *  num  = Fredoka SemiBold (Latin only): score, "+1", English title "COLOR BOUNCE" – same look as the design
+ *  text = M PLUS Rounded 1c Bold (Latin + Vietnamese): every translated sentence and the Vietnamese title (Fredoka has no Đ, Ổ) */
 const FONTS: { num: TTFFont | null; text: TTFFont | null } = { num: null, text: null };
 function applyFont(l: Label, num: boolean): void {
     const f = num ? FONTS.num : FONTS.text;
@@ -436,7 +436,8 @@ export class BallJump implements GameModule {
         const n = makeNode('hint', this.ctx.root);
         const U = this.U;
         const fh = this.yT - this.yB;
-        makeText(n, this.ctx.t('title'), Math.round(34 * U), C.white, 0, true).node.setPosition(0, this.yB + fh * 0.9);
+        // Vietnamese title uses the text font: Fredoka has no Đ, Ổ (user 2026-12-28)
+        makeText(n, this.ctx.t('title'), Math.round(34 * U), C.white, 0, this.ctx.info.lang !== 'vi').node.setPosition(0, this.yB + fh * 0.9);
         makeText(n, this.ctx.t('subtitle'), Math.round(15 * U), C.muted).node.setPosition(0, this.yB + fh * 0.9 - 40 * U);
         makeText(n, this.ctx.t('tapToStart'), Math.round(20 * U), C.white).node.setPosition(0, this.startY - 70 * U);
         makeText(n, this.ctx.t('best', { score: this.ctx.info.bestScore }), Math.round(15 * U), C.muted).node.setPosition(0, this.startY - 100 * U);

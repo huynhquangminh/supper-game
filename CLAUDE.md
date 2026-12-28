@@ -111,7 +111,7 @@ Pha `'dev'` (10 điểm mỗi game, `DEV_UNLOCK_SCORE`) và `'top'` (luật top 
 - **QC có thưởng**: chơi thử 1 ván ở 3 game khóa kế tiếp (tối đa **5 lần/game/ngày**, đếm trên máy; ván chơi thử không tính điểm, không tính mở khóa) · "chơi thử thêm 1 ván" · ~~Cài đặt: xem 1 QC → 20 phút không QC xen giữa~~ (**tạm ẩn** 2026-12-15, `NO_ADS_ENABLED = false`, code còn giữ) · mở nhân vật trong game (lệnh `requestRewardedAd`, dùng chung đơn vị "choi-thu").
 - **Nhân vật mở bằng QC**: màn bắt đầu có hàng nhân vật (vòng viền = nhân vật đang chọn, khóa = mờ + ổ khóa + "Xem QC"); **chạm nhân vật đã mở = chọn, áp dụng ngay cho ván này và giữ cho các ván sau** (người dùng 2026-12-25, không bốc ngẫu nhiên nữa); mở bằng QC xong thì chọn luôn; chưa chọn lần nào = nhân vật đầu hàng; mở sẵn 2 cái đầu; lưu trong storage của game (khóa `selected`, game 17, 18 và 19 là `heroSel`). Màn kết quả có nút **"Đổi nhân vật"** cạnh "Về bản đồ" (2026-12-26; game 5, 14, 15, 16 "Đổi xe", game 10 "Đổi tàu", game 20 "Đổi bàn phím"): về màn bắt đầu của game, đi qua `requestRestart` + cờ `wantPick`, không hiện ở ván chơi thử; game 1 không cần. Game mới có hàng nhân vật phải có nút này. **Đã có** ở game 1, 5, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20. **Game 21 không có** (người dùng: sàn bốc ngẫu nhiên, không cần xem QC). **Các game còn lại chờ người dùng duyệt ảnh màn chờ**.
 - **AdMob** (cầu nối Objective-C tự viết, không plugin): `app/native/engine/ios/admob/` (`AdMobBridge.m`: cấu hình → (khi JS gọi) UMP → ATT → khởi động AdMob → tải sẵn QC; `AdAudio.mm` tắt tiếng Cocos khi QC chạy), gọi từ `AppDelegate.mm`, khai báo trong `CMakeLists.txt`. SDK **13.13.0 framework tĩnh** đặt tay ở `app/native/engine/ios/libs/` (chỉ link, không nhúng; `-force_load`; thiếu SDK vẫn build, chỉ không có QC). JS: `services/AdMobProvider.ts` qua `jsbBridgeWrapper` (sự kiện `admob.*`).
-- Mã: `config/AdConfig.ts` — `ADS_USE_TEST_IDS = true` (mã thử Google), `REAL_UNITS` đã điền (vao-game, choi-thu, kh-qc-20p). `Info.plist`: `GADApplicationIdentifier` mã thật `ca-app-pub-7529693328536425~6013587347`, `NSUserTrackingUsageDescription`, 50 `SKAdNetworkItems`.
+- Mã: `config/AdConfig.ts` — `ADS_USE_TEST_IDS = true` (mã thử Google; người dùng đang kiểm lại mã thật, **phải đổi `false` trước khi nộp store**), `REAL_UNITS` đã điền (vao-game, choi-thu, kh-qc-20p). `Info.plist`: `GADApplicationIdentifier` mã thật `ca-app-pub-7529693328536425~6013587347`, `NSUserTrackingUsageDescription`, 50 `SKAdNetworkItems`.
 - **Hỏi đồng ý quảng cáo / ATT** (chốt 2026-12-12): lần đầu, ngay sau M1 nhập tên, trước game đầu tiên: form UMP (chỉ EEA/Anh) → màn giải thích `AdConsentModal` (1 nút "Tiếp tục") → hộp ATT của iPhone → khởi động AdMob. Chỉ hỏi khi có mạng (`sys.getNetworkType()` + lỗi mạng của UMP); **không có mạng thì để dành** (khóa `ads.consentDone` chưa có) và hỏi lại khi mở app, từ game về con phố, hoặc app quay lại từ nền (`MapScreen.askAdConsent`, `AdsService.ensureConsent`). Trước khi hỏi xong không xin QC nào (QC vào game bỏ qua). Các lần mở sau: `admob.start` khởi động lặng lẽ. Sự kiện native mới: `admob.gatherConsent`, `admob.askAtt`, `admob.start`, `admob.consent`.
 - Cài đặt có **"Quyền riêng tư quảng cáo"** (chỉ hiện khi Google báo ở EEA/Anh, mở lại form UMP).
 - **Khai báo quyền riêng tư iOS** (2026-12-26): `app/native/engine/ios/PrivacyInfo.xcprivacy` (gộp 2 SDK Google + engine Cocos; nâng SDK thì gộp lại), câu ATT trong `vi.lproj` / `en.lproj/InfoPlist.strings`. App **chỉ iPhone** (`CMakeLists.txt`).
@@ -179,8 +179,8 @@ export class Player extends Component {
 - **Android hoãn**, đừng tự cài.
 - **Thử trên điện thoại qua HTTPS**: `bash tools/https-preview.sh [cổng]` (Cloudflare Quick Tunnel, mặc định 7456; cần cho cảm biến nghiêng game 8).
 - **Lệnh thử Core trên Preview**: `?reset`, `?devGame=N`, `?play=N` (mở tới vị trí N và vào thẳng game ở **vị trí** N trên phố, không phải mã game; `?devGame=N` cũng vậy), `?newPlayer`, `?update=optional|forced`, `?ads=fail|off|reset|privacy|consent`, `?figure=A|C|random`. Core giữ lại tham số riêng của game.
-- **Chế độ nhà phát triển**: công tắc trong Cài đặt (`settings.devMode`), bật thì mọi game mở "ảo" (game vẫn thua như thường, 2026-12-15) (`progress.isUnlocked` vs `isUnlockedReal`). Công tắc tổng `DEV_TOOLS_ENABLED` (`config/AppConfig.ts`, hiện `true`).
-- ⏰ **Mỗi lần build app**: đọc `RELEASE-CHECKLIST.md` và nhắc các mục. **Khi release ra người dùng thật**: `DEV_TOOLS_ENABLED = false`, `ADS_USE_TEST_IDS = false`, tăng `APP_VERSION` / `APP_BUILD` (hiện `0.1.0` / `1`). (`UNLOCK_PHASE` đã là `'launch'`.)
+- **Chế độ nhà phát triển**: công tắc trong Cài đặt (`settings.devMode`), bật thì mọi game mở "ảo" (game vẫn thua như thường, 2026-12-15) (`progress.isUnlocked` vs `isUnlockedReal`). Công tắc tổng `DEV_TOOLS_ENABLED` (`config/AppConfig.ts`, hiện `false` từ 2026-12-28, công tắc bị ẩn).
+- ⏰ **Mỗi lần build app**: đọc `RELEASE-CHECKLIST.md` và nhắc các mục. **Khi release ra người dùng thật**: `DEV_TOOLS_ENABLED = false` (đã đặt 2026-12-28), `ADS_USE_TEST_IDS = false` (**chưa**, đang `true`), tăng `APP_VERSION` / `APP_BUILD` (hiện `1.0.0` / `1`, khớp `Info.plist`). (`UNLOCK_PHASE` đã là `'launch'`.)
 
 ## 11. Danh sách game
 
@@ -192,7 +192,7 @@ Tất cả: dọc, đã code, danh mục trỏ bundle thật, có icon + ảnh b
 |---|---|---|---|---|---|---|
 | 1 | Chim Đập Tường · Wall Bird | game-01 · `BirdJump.ts` | Baloo 2 ExtraBold | `#F0A955` | — | — |
 | 2 | Soi Màu · Color Spot | game-02 · `ColorFind.ts` | Noto Serif JP 700/500, Noto Serif 700/600, Be Vietnam Pro 600/400 | `#C8372D` | LgPLhbesAcUMhWEkjeoHi8 | — |
-| 3 | Bóng Đổi Màu · Color Bounce | game-03 · `BallJump.ts` | Fredoka SemiBold (số, tiêu đề EN "COLOR BOUNCE"; tiêu đề VI chờ duyệt font: Fredoka thiếu Đ, Ổ) + M PLUS Rounded 1c Bold (chữ) | `#3D7BFF` | EvtkR1LZMTij52L3mcPWWB | `?ballStart=` |
+| 3 | Bóng Đổi Màu · Color Bounce | game-03 · `BallJump.ts` | Fredoka SemiBold (số, tiêu đề EN "COLOR BOUNCE"; Fredoka thiếu Đ, Ổ) + M PLUS Rounded 1c Bold (chữ, tiêu đề VI "BÓNG ĐỔI MÀU") | `#3D7BFF` | EvtkR1LZMTij52L3mcPWWB | `?ballStart=` |
 | 4 | Tí Rơi Tháp · Tower Drop | game-04 · `TowerDrop.ts` | Be Vietnam Pro 800/700/500 + Press Start 2P | `#2BA39A` | 7Urcb5Ko6ACcJvKcdmP6qk | `?td…` |
 | 5 | Xe Đôi · Dual Drive | game-05 · `TwoCar.ts` | Chakra Petch | `#2BC4E8` | Eq51ZCryc1kythRyez3aPK | `?cc…` |
 | 6 | Bóng Màu · Ball Color | game-06 · `BallColor.ts` | Lexend | `#FF4D8D` | AKHdnnaw1664tGfXwANWhE | `?bc…` |
@@ -223,14 +223,13 @@ Canvas: `https://claude.ai/artifact/<mã>`. Canvas Core: trang chủ con phố `
 
 ## 12. Chờ người dùng quyết
 
-- Game 21 Nối số: chơi thử bước 1 rồi duyệt các dòng [Đề xuất] trong GAME-DESIGN (công thức điểm, độ khó và thời gian từ 4×4, ngưỡng khen, tên EN; mốc 60 và âm thanh đã duyệt); có thêm combo không. Trang web đã sửa Làm Toán → Nối số ở thư mục `~/Projects/landing-page-supper-game` (đã bỏ câu "không có game nào bạo lực"), **người dùng tự đẩy** lên repo `xom-game` (repo đang chạy trang thật; remote của thư mục này là repo khác, `landing-page-supper-game`). Ảnh chụp Nối số để ở `store-assets/screenshots/raw/number-path-{vi,en}.png`, không dùng trong bộ 10 ảnh (người dùng 2026-12-27).
+- Game 21 Nối số: chơi thử bước 1 rồi duyệt các dòng [Đề xuất] trong GAME-DESIGN (công thức điểm, độ khó và thời gian từ 4×4, ngưỡng khen, tên EN; mốc 60 và âm thanh đã duyệt); có thêm combo không. Trang web: sửa ở `~/Projects/xom-game` (nhánh `main`, nối với trang thật); thư mục và repo `landing-page-supper-game` bỏ (người dùng 2026-12-28). Ảnh chụp Nối số để ở `store-assets/screenshots/raw/number-path-{vi,en}.png`, không dùng trong bộ 10 ảnh (người dùng 2026-12-27).
 - Game 19 Xạ Thủ: chơi thử bước 1 rồi duyệt các dòng [Đề xuất] trong GAME-DESIGN (độ trôi của đạn, điểm, số máu trùm, màu).
 - Game 20 Dò Mìn: chơi thử bước 1 rồi duyệt các dòng [Đề xuất] trong GAME-DESIGN (màu, số giây, cách tính điểm, tỉ lệ phím đặc biệt, bảng độ khó).
 - Game 18 Đẩy Thùng: chơi thử bước 1 rồi duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên EN, màu, số giây, độ tối, số lần lùi).
 - Game 17 Đấu Trường: duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên, màu, font, số liệu bảng độ khó, tầm chém, Gã Khổng Lồ mất 2 ô).
 - Game 16 Tăng Mê Cung: duyệt các dòng [Đề xuất] trong GAME-DESIGN (tên, đạn sơn, sát thương, luật bắn của địch, bảng độ khó); chơi thử bước 1.
 - Nhân vật mở bằng QC cho game 2, 3, 4, 6, 7, 8, 11 (duyệt ảnh màn chờ).
-- Font tiêu đề VI game 3 "BÓNG ĐỔI MÀU" (Fredoka thiếu Đ, Ổ; màn bắt đầu bản VI vẫn ghi "BALL JUMP").
 - Mốc mở khóa: người dùng chốt cả bảng 2026-12-26, chỉnh lại sau khi chơi thử (để ý Lăn Bi 60).
 - Duyệt chính thức bản GameHost hiện tại.
 - Tài liệu còn cũ chưa sửa: `RELEASE-CHECKLIST.md` mục 2 (vẫn ghi đổi `UNLOCK_PHASE` khỏi `'dev'`), `GAMEHOST.md` mục 6 + ghi chú QC khi Chơi lại, `CORE-SCREENS.md` (bản đồ, Lưu tiến trình, Supabase).

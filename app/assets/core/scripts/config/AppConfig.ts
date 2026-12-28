@@ -1,5 +1,5 @@
 /** App-wide constants. Bump APP_VERSION / APP_BUILD for every store release. */
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '1.0.0';
 export const APP_BUILD = 1;
 
 /**
@@ -18,4 +18,4 @@ export const SUPPORT_URL = WEBSITE_URL + 'support/';
  *         in any game, to test every level on a real device.
  * false = switch hidden and developer mode forced off (even if it was saved as on).
  */
-export const DEV_TOOLS_ENABLED: boolean = true;
+export const DEV_TOOLS_ENABLED: boolean = false;
