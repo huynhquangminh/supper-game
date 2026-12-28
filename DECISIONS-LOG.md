@@ -5,7 +5,34 @@
 
 ## Nhật ký
 
+### 2026-12-27 (game 21: luật mới sau khi chơi thử)
+- **Nối số** (người dùng): **thu hồi 1 lần cho cả ván chơi**, không phải mỗi màn; số cho sẵn không bao giờ là số 1 hoặc số cuối; "giảm 2s mỗi màn" (Claude hiểu: mọi cỡ bớt thêm 2 giây, vẫn giảm 2 giây giữa các ván cùng cỡ); 4×4 thêm 1 ván hiện 4 số. Đã code.
+
+### 2026-12-27 (trang web + App Store)
+- (người dùng) Cập nhật landing page và nội dung App Store: Làm Toán → Nối số (thẻ game, câu giới thiệu, từ khóa, mô tả). Trên web sửa thêm tên EN của Dò Mìn "Virus Sweep" → "Bomb Sweep" cho khớp app. Thêm ảnh chụp Nối số và mục `21` trong `store-assets/tools/capture/games.js`.
+
+### 2026-12-27 (game 21: số ván, thu hồi 1 lần)
+- **Nối số** (người dùng): 3×4 có 3 ván (2 ván 2 số, 1 ván 3 số), 4×4 3 ván, 4×5 4 ván; mỗi ván cùng cỡ giảm 2 giây. **Mỗi màn thu hồi 1 lần**; hết lượt mà kẹt thì xóa nét vẽ lại, đồng hồ vẫn chạy. Claude áp dụng giảm 2 giây cho cả 3×3 và 5×5 (5×5 thấp nhất 36 giây). Đã code.
+
+### 2026-12-27 (game 21: giờ riêng từng sàn; Cài đặt)
+- **Nối số** (người dùng): mỗi màn một khoảng thời gian riêng, thay cho đồng hồ chung + cộng giờ. Claude đề xuất số giây: 10 · 12 · 18 · 25 · 35 · 50 · 60 (5×5 mỗi sàn sau bớt 3 giây, thấp nhất 36). Mốc 60 điểm giữ nguyên. Đã code.
+- **Cài đặt** (người dùng): dòng phiên bản bị tràn dưới khung, đưa vào trong thẻ, cỡ chữ 14 → 11. Đã code.
+
+### 2026-12-27 (game 21: Nối số, code bước 1)
+- (người dùng) **Nối số thay chỗ Làm Toán** ở vị trí 14 trên phố; Làm Toán không xóa khỏi code (mục danh mục chuyển sang `RETIRED_GAMES`).
+- (người dùng) Phép tính thay cho số chỉ từ 4×5 trở đi. Điểm tính theo thời gian và số lượng số trong màn. Mốc mở game kế phải rơi vào màn 3×4 → Claude mô phỏng và đặt **60 điểm** (Nối số → Lái Xee).
+- Claude đề xuất, chờ duyệt: công thức điểm, tạm dừng thì che sàn, hết giờ hiện một cách đi đúng, "Chạm để chơi" ở sàn đầu. Combo: người dùng chưa trả lời, chưa làm.
+- Đã code và chơi thử trên Preview; chưa thử trên iPhone.
+- (người dùng) **Duyệt mốc 60 điểm và âm thanh.** Độ khó, thời gian từ 4×4 trở đi: quyết định sau khi chơi thử.
+
+### 2026-12-27 (game 21: Nối số, thiết kế)
+- **Game mới "Nối số"** (người dùng): lưới ô có số hiện sẵn, chọn ô đầu rồi vẽ một nét liền qua mọi ô sao cho khớp số. Mã `game-21`.
+- (người dùng) 4 loại sàn: bình thường, bàn phím như Dò Mìn, sàn băng, sàn cờ vua; **bốc ngẫu nhiên mỗi ván, không cần xem QC** → game này không có hàng mẫu mở bằng QC, không có nút "Đổi…".
+- (người dùng) Mở màn: ô khóa → mở ra → số chạy nhanh rồi dừng → mới tính giờ. Từ 3×3 mỗi cỡ lặp 2–3 sàn; từ 4×4 có 1–2 ô vật cản; vẽ nhanh hiện chữ khen.
+- Claude đề xuất, chờ duyệt: sàn "bình thường" = gạch bông, font Phudu + Mulish, màu `#F2C230`, bảng thời gian, ngưỡng khen, số hiện dưới dạng phép tính từ 3×4. Đã có canvas, icon, ảnh bìa, âm thanh, font. **Chưa code.**
+
 ### 2026-12-27
+- **Ghép Tranh (game 7)** (người dùng): đổi điều khiển từ chạm sang **vuốt/kéo** như đồ chơi thật (mảnh đi theo ngón, ≥ 35 % ô hoặc vuốt nhanh thì trượt vào, ít thì bật về; chạm không còn tác dụng). Đã code.
 - **Ghép Tranh (game 7)**: người dùng **duyệt** bộ 29 tranh (24 tranh vẽ lại theo nét họa sĩ + 5 tranh round 4).
 - **Ghép Tranh (game 7)** (người dùng): 24 tranh cũ **vẽ lại theo nét họa sĩ**, cùng nội dung (`art-src/game-07/redraw/`); 3 tranh đề tài Đông Hồ vẽ theo lối khắc gỗ; bản đồ giữ hình cũ + vân chì. Bản phẳng cũ ở `art-src/game-07/pics/flat/`. Thay cho bước "lớp vân chì" làm trước đó cùng ngày.
 - **Ghép Tranh (game 7)** (người dùng): thêm 5 tranh vuông từ ảnh người dùng gửi (Hồ Gươm, Ngọa Hổ Tàng Long, Sài Gòn, Lăng Bác, Mục đồng Đông Hồ) — Claude hỏi về bản quyền, người dùng chọn dùng thẳng ảnh. Nắn phẳng + phóng lên 720 (`art-src/game-07/pics/round4/prep.py`); ảnh gốc nhỏ nên hơi mờ. Kho: vuông 16, 3:4 6, 4:5 7.

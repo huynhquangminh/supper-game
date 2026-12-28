@@ -99,7 +99,7 @@ Lời khen **[ND]**: mỗi 15–30 giây ngẫu nhiên hiện 1,5 giây trên xe
 
 ## I. Gắn với Core
 
-38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **90 điểm Làm Toán**; đạt **100 điểm** ở game này → mở Tăng Mê Cung.
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **60 điểm Nối số** (2026-12-27, trước là 90 điểm Làm Toán); đạt **100 điểm** ở game này → mở Tăng Mê Cung.
 - Nút tạm dừng của Core **nằm đè lên góc trên trái** (đã chừa trống).
 - **Chế độ nhà phát triển** (`ctx.info.devMode`): không thua — xe ra khỏi đường thì được kéo về tim đường gần nhất.
 - Lệnh thử trên Preview: `?lxSpeed=` (giữ cố định km/h), `?lxK=` (độ cong đường 0–1 ngay từ đầu), `?lxGod=1` (không thua), `?lxCar=goc|dua|bat|rom`, `?lxRoad=dat|ql|lang|lua|cat|tuyet`, `?lxNight=0|1` (chọn cố định thay vì bốc ngẫu nhiên).

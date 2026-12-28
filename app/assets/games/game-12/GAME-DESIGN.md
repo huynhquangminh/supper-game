@@ -10,7 +10,7 @@
 | Mục | Trả lời |
 |---|---|
 | Mã game | `game-12` |
-| Vị trí | **Thứ 14 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-12`) |
+| Vị trí | **Đã rút khỏi con phố 2026-12-27** (người dùng: thay bằng game 21 Nối số, giữ code). Trước đó ở vị trí 14 |
 | Tên (VI / EN) | **Làm Toán** **[ND]** / Quick Math **[Đề xuất]** |
 | Trạng thái | **Bước 1 đã code 2026-11-28 (cả 2 cấp độ)**: `scripts/LamToan.ts` + `scripts/MathGen.ts`, bundle `game-12` |
 

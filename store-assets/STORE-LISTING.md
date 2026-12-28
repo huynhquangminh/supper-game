@@ -1,6 +1,6 @@
 # Nội dung trang App Store — XómGem
 
-> Soạn 2026-12-26 cho bản 1.0.0. Chép từng ô vào App Store Connect.
+> Soạn 2026-12-26 cho bản 1.0.0, sửa 2026-12-27 (Nối số thay Làm Toán). Chép từng ô vào App Store Connect.
 > Giới hạn: tên và phụ đề 30 ký tự · quảng bá 170 ký tự · mô tả 4000 ký tự · từ khóa 100 **byte** (chữ có dấu tốn 2–3 byte) · ghi chú duyệt 4000 byte.
 
 ## Thông tin chung
@@ -33,7 +33,7 @@ Dạo một vòng con phố XómGem: 20 gian game, mỗi gian một kiểu chơi
 ```
 **Từ khóa**
 ```
-offline,phản xạ,giải đố,đua xe,dò mìn,xếp hình,mê cung,né gai,làm toán,arcade
+offline,phản xạ,giải đố,đua xe,dò mìn,xếp hình,mê cung,né gai,nối số,arcade
 ```
 **Mô tả**
 ```
@@ -42,7 +42,7 @@ XómGem là một con phố nhỏ, mỗi gian hàng là một mini game. Bắt �
 20 GAME, 20 KIỂU CHƠI
 • Phản xạ: Chim Đập Tường, Bóng Đổi Màu, Bóng Màu, Né Gai, Tí Rơi Tháp
 • Lái và chạy: Xe Đôi, Lái Xee, Môtô, Rượt Đuổi
-• Động não: Soi Màu, Ghép Tranh, Làm Toán, Dò Mìn, Đẩy Thùng
+• Động não: Soi Màu, Ghép Tranh, Nối số, Dò Mìn, Đẩy Thùng
 • Khéo tay: Lăn Bi (nghiêng máy để lăn bi), Đu Dây, Xạ Thủ
 • Hành động: Phi Thuyền, Tăng Mê Cung, Đấu Trường
 
@@ -80,7 +80,7 @@ Take a walk down XomGem street: 20 stalls, 20 different games. Every round is sh
 ```
 **Keywords**
 ```
-offline,arcade,casual,reflex,puzzle,maze,racing,minefield,math,dodge,tap,one more,high score,quick
+offline,arcade,casual,reflex,puzzle,maze,racing,minefield,number,dodge,tap,one more,high score,quick
 ```
 **Description**
 ```
@@ -89,7 +89,7 @@ XomGem is a little street where every stall is a mini game. Start at the first s
 20 GAMES, 20 WAYS TO PLAY
 • Reflexes: Wall Bird, Color Bounce, Ball Color, Spike Dodge, Tower Drop
 • Driving: Dual Drive, Back Roads, Moto Hill, Hot Pursuit
-• Brain work: Color Spot, Tile Slide, Quick Math, Bomb Sweep, Crate Push
+• Brain work: Color Spot, Tile Slide, Number Path, Bomb Sweep, Crate Push
 • Steady hands: Tilt Maze (tilt your phone to roll the ball), Roof Swing, Sharpshooter
 • Action: Star Blaster, Maze Tanks, Arena Brawl
 

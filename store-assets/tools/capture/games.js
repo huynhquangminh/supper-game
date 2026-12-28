@@ -22,4 +22,8 @@ let up=0;module.exports={
 '20':{q:'?play={20}&dmGod=1&dmBoard=3',b:[220,760],f:async a=>{await a.tap(R(60,380),R(520,800));await a.S(500)}},
 '09':{q:'?play={09}&ngGod=1&ngStart=40',b:[220,787],b2:[220,820],f:async a=>{await a.drag(220,700,R(0,1)<.5?100:340,700,5,20);await a.S(400);await a.tap(220,700)}},
 '01':{q:'?play={01}',b:[220,350],f:async a=>{await a.tap(220,500);await a.S(430)}},
+'21':{q:'?play={21}&nsGod=1&nsSize=6&nsFloor=tile',b:[220,782],b2:[220,859],f:async a=>{await a.p.evaluate(async()=>{
+  const find=n=>{for(const c of n.components||[])if(c.owner&&c.owner.enter)return c.owner;for(const k of n.children){const r=find(k);if(r)return r}return null};
+  const g=find(cc.director.getScene());if(!g||g.phase!=='playing')return;if(g.step==='wait'){g.score=112;g.floors=8;g.refreshHud();g.endWait();return}
+  if(g.step==='draw'&&g.path.length<14)g.enter(g.floor.answer[g.path.length],true)});await a.S(160)}},
 };

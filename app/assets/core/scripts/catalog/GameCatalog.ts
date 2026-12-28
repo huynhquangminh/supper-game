@@ -74,13 +74,22 @@ const ENTRIES: GameEntry[] = [
     { id: 'game-20', order: 11, bundle: 'game-20',     name: { vi: 'Dò Mìn', en: 'Bomb Sweep' } /* user 2026-12-26 */, color: '#4FC47A' /* [Đề xuất] */, orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-03', minScore: 40 }, icon: 'catalog/game-20/icon', cover: 'catalog/game-20/cover' },
     { id: 'game-08', order: 12, bundle: 'game-08',      name: { vi: 'Lăn Bi', en: 'Tilt Maze' } /* kept 2026-12-15 */, color: '#FF7A59', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-20', minScore: 45 }, icon: 'catalog/game-08/icon', cover: 'catalog/game-08/cover' },
     { id: 'game-17', order: 13, bundle: 'game-17',     name: { vi: 'Đấu Trường', en: 'Arena Brawl' } /* tentative names (Claude 2026-12-19) */, color: '#9A6A3A', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-08', minScore: 60 }, icon: 'catalog/game-17/icon', cover: 'catalog/game-17/cover' },
-    { id: 'game-12', order: 14, bundle: 'game-12',     name: { vi: 'Làm Toán', en: 'Quick Math' } /* name chosen by the user 2026-11-28 */, color: '#2F5BD3', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-17', minScore: 45 }, icon: 'catalog/game-12/icon', cover: 'catalog/game-12/cover' },
-    { id: 'game-11', order: 15, bundle: 'game-11',     name: { vi: 'Lái Xee', en: 'Back Roads' } /* VI user 2026-11-26, EN user 2026-12-15 */, color: '#C4553A', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-12', minScore: 90 }, icon: 'catalog/game-11/icon', cover: 'catalog/game-11/cover' },
+    { id: 'game-21', order: 14, bundle: 'game-21',     name: { vi: 'Nối số', en: 'Number Path' } /* VI user 2026-12-27, EN [Đề xuất] */, color: '#F2C230' /* [Đề xuất] */, orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-17', minScore: 45 }, icon: 'catalog/game-21/icon', cover: 'catalog/game-21/cover' },
+    { id: 'game-11', order: 15, bundle: 'game-11',     name: { vi: 'Lái Xee', en: 'Back Roads' } /* VI user 2026-11-26, EN user 2026-12-15 */, color: '#C4553A', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-21', minScore: 60 } /* user 2026-12-27: reached on the 3×4 floors */, icon: 'catalog/game-11/icon', cover: 'catalog/game-11/cover' },
     { id: 'game-16', order: 16, bundle: 'game-16',     name: { vi: 'Tăng Mê Cung', en: 'Maze Tanks' } /* tentative names (Claude 2026-12-17) */, color: '#6E8B3D', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-11', minScore: 100 }, icon: 'catalog/game-16/icon', cover: 'catalog/game-16/cover' },
     { id: 'game-09', order: 17, bundle: 'game-09',      name: { vi: 'Né Gai', en: 'Spike Dodge' } /* user 2026-12-15: final */, color: '#E3262B', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-16', minScore: 50 }, icon: 'catalog/game-09/icon', cover: 'catalog/game-09/cover' },
     { id: 'game-18', order: 18, bundle: 'game-18',     name: { vi: 'Đẩy Thùng', en: 'Crate Push' } /* VI user 2026-12-24, EN [Đề xuất] */, color: '#4A5A8C' /* [Đề xuất] */, orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-09', minScore: 40 }, icon: 'catalog/game-18/icon', cover: 'catalog/game-18/cover' },
     { id: 'game-06', order: 19, bundle: 'game-06',      name: { vi: 'Bóng Màu', en: 'Ball Color' } /* user 2026-12-15 */, color: '#FF4D8D', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-18', minScore: 50 }, icon: 'catalog/game-06/icon', cover: 'catalog/game-06/cover' /* art polished 2026-12-04 (user: keep the provisional layout) */ },
     { id: 'game-14', order: 20, bundle: 'game-14',     name: { vi: 'Môtô', en: 'Moto Hill' } /* VI user 2026-11-29, EN user 2026-12-15 */, color: '#3FA34D', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-06', minScore: 40 }, icon: 'catalog/game-14/icon', cover: 'catalog/game-14/cover' },
+];
+
+/**
+ * Games taken off the street but kept in the project (code, bundle, art, the player's saved scores). Not used by Core.
+ * To bring one back: move its entry into ENTRIES and fix `order`, `fromGameId` and `minScore` of its neighbours.
+ * - game-12 Làm Toán: replaced by game-21 Nối số at position 14 (user 2026-12-27). It asked for 90 points to open the next game.
+ */
+export const RETIRED_GAMES: GameEntry[] = [
+    { id: 'game-12', order: 14, bundle: 'game-12',     name: { vi: 'Làm Toán', en: 'Quick Math' } /* name chosen by the user 2026-11-28 */, color: '#2F5BD3', orientation: 'portrait',  unlock: { kind: 'score', fromGameId: 'game-17', minScore: 45 }, icon: 'catalog/game-12/icon', cover: 'catalog/game-12/cover' },
 ];
 
 /** Applies UNLOCK_PHASE to a planned rule. */

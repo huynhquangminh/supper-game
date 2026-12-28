@@ -147,6 +147,8 @@ function levelSpec(level: number, timeMul: number): LevelSpec {
  * board[cell] = piece id, EMPTY = the free cell. Solved = every piece in its grid cell (so the slot is empty).
  */
 const EMPTY = -1;
+/** Share of a step a dragged piece must travel to slide in when released (user 2026-12-27: swipe controls). [Đề xuất] */
+const DRAG_COMMIT = 0.35;
 function cellRC(cell: number, C: number, R: number): [number, number] {
     return cell === C * R ? [-1, 0] : [Math.floor(cell / C), cell % C];
 }
@@ -210,8 +212,8 @@ const STRINGS = {
     vi: {
         title1: 'GHÉP', title2: 'TRANH', sub: 'Ghép lại bức tranh trước khi hết giờ', best: 'Kỷ lục: {score} điểm',
         play: 'Chơi', howTo: 'Cách chơi', gotIt: 'Hiểu rồi, chơi!',
-        tut1Title: '1. Chạm để trượt', tut1: 'Ô trống nằm phía trên góc trái khay. Chạm mảnh nằm cạnh ô trống, mảnh đó trượt vào.',
-        tut2Title: '2. Trượt cả dãy', tut2: 'Chạm mảnh cùng hàng hoặc cùng cột với ô trống: cả dãy trượt theo.',
+        tut1Title: '1. Vuốt để trượt', tut1: 'Ô trống nằm phía trên góc trái khay. Đặt ngón vào mảnh cạnh ô trống rồi vuốt về phía ô trống.',
+        tut2Title: '2. Đẩy cả dãy', tut2: 'Vuốt mảnh cùng hàng hoặc cùng cột với ô trống về phía ô trống: cả dãy trượt theo.',
         tut3Title: '3. Ghép trước khi hết giờ', tut3: 'Mỗi cấp có giờ riêng. Lưới lớn dần: 2×2 → 3×3 → 3×4 → 4×4 → 4×5, mỗi lưới 2 lần.',
         tut4Title: '4. Giữ để xem tranh', tut4: 'Giữ nút con mắt để xem tranh gốc, nhưng đồng hồ chạy nhanh gấp đôi.',
         tutScore: 'Điểm mỗi cấp = số mảnh + số giây còn lại.',
@@ -229,8 +231,8 @@ const STRINGS = {
     en: {
         title1: 'TILE', title2: 'SLIDE', sub: 'Put the picture back together before time runs out', best: 'Best: {score} points',
         play: 'Play', howTo: 'How to play', gotIt: 'Got it, play!',
-        tut1Title: '1. Tap to slide', tut1: 'The free slot sits above the top-left corner. Tap a piece next to the free cell to slide it in.',
-        tut2Title: '2. Slide a whole line', tut2: 'Tap a piece in the same row or column as the empty cell: the whole line slides.',
+        tut1Title: '1. Swipe to slide', tut1: 'The free slot sits above the top-left corner. Put a finger on a piece next to it and swipe towards it.',
+        tut2Title: '2. Push a whole line', tut2: 'Swipe a piece in the same row or column as the empty cell towards it: the whole line slides.',
         tut3Title: '3. Beat the clock', tut3: 'Every level has its own time. Grids grow: 2×2 → 3×3 → 3×4 → 4×4 → 4×5, each twice.',
         tut4Title: '4. Hold to peek', tut4: 'Hold the eye button to see the picture, but the clock runs twice as fast.',
         tutScore: 'Level score = number of pieces + seconds left.',
@@ -850,7 +852,11 @@ export class TileSlide implements GameModule {
             const outline = makeNode('o', node, t, t).addComponent(Graphics);
             this.pieceOutline(outline, t, t, false);
             node.setPosition(this.cellPos(id));
-            node.on(Node.EventType.TOUCH_END, () => this.onPieceTap(id));
+            // swipe / drag like the real toy (user 2026-12-27; was: tap to slide)
+            node.on(Node.EventType.TOUCH_START, (e: EventTouch) => this.dragStart(id, e));
+            node.on(Node.EventType.TOUCH_MOVE, (e: EventTouch) => this.dragMove(e));
+            node.on(Node.EventType.TOUCH_END, (e: EventTouch) => this.dragEnd(e));
+            node.on(Node.EventType.TOUCH_CANCEL, (e: EventTouch) => this.dragEnd(e));
             this.pieces.push({ id, node, outline });
         }
         this.boardFx = makeNode('boardfx', stage, bw, bh);
@@ -966,8 +972,55 @@ export class TileSlide implements GameModule {
         this.phase = 'playing';
     }
 
-    /** Tap a piece in the same row or column as the free cell: the whole line slides one step towards it. */
-    private onPieceTap(id: number): void {
+    /**
+     * Drag / swipe (user 2026-12-27: "chạm rồi vuốt vào hướng mình muốn, giống ngoài đời"): put a finger on a piece in
+     * the same row or column as the free cell and push it towards the free cell. The piece (and every piece between it
+     * and the free cell) follows the finger along that line only; released past DRAG_COMMIT of a step, or flicked
+     * fast, the line slides in, otherwise it springs back. Pushing the other way or sideways does nothing.
+     */
+    private drag: { id: number; cells: number[]; dx: number; dy: number; step: number; sx: number; sy: number; t0: number; off: number } | null = null;
+    private dragStart(id: number, e: EventTouch): void {
+        if (this.phase !== 'playing' || this.paused || this.drag) return;
+        const s = this.spec;
+        const i = this.board.indexOf(id), em = this.board.indexOf(EMPTY);
+        const [ri, ci] = cellRC(i, s.C, s.R), [re, ce] = cellRC(em, s.C, s.R);
+        if (i === em || (ri !== re && ci !== ce)) return;
+        const dr = Math.sign(re - ri), dc = Math.sign(ce - ci);       // from the piece towards the free cell
+        const cells: number[] = [];
+        let r = ri, c = ci;
+        while (!(r === re && c === ce)) { cells.push(cellAt(r, c, s.C, s.R)); r += dr; c += dc; }
+        const p = e.getUILocation();
+        this.drag = { id, cells, dx: dc, dy: -dr, step: dc ? this.tileW + this.gap : this.tileH + this.gap, sx: p.x, sy: p.y, t0: Date.now(), off: 0 };
+        cells.forEach((cell) => tween(this.pieces[this.board[cell]].node).stop());
+    }
+    private dragMove(e: EventTouch): void {
+        const d = this.drag;
+        if (!d || this.phase !== 'playing' || this.paused) return;
+        const p = e.getUILocation();
+        const along = (p.x - d.sx) * d.dx + (p.y - d.sy) * d.dy;
+        d.off = Math.max(0, Math.min(d.step, along));
+        for (const cell of d.cells) {
+            const base = this.cellPos(cell);
+            this.pieces[this.board[cell]].node.setPosition(base.x + d.dx * d.off, base.y + d.dy * d.off, 0);
+        }
+    }
+    private dragEnd(e: EventTouch): void {
+        const d = this.drag;
+        if (!d) return;
+        this.dragMove(e);
+        this.drag = null;
+        const dt = Math.max(1, Date.now() - d.t0);
+        const flick = d.off > 10 * this.U && d.off / dt > 0.6;          // fast short swipe (px per ms)
+        if (this.phase === 'playing' && !this.paused && (d.off >= d.step * DRAG_COMMIT || flick)) { this.slideLine(d.id); return; }
+        for (const cell of d.cells) {
+            const n = this.pieces[this.board[cell]].node;
+            tween(n).stop();
+            tween(n).to(0.1, { position: this.cellPos(cell) }, { easing: 'quadOut' }).start();
+        }
+    }
+
+    /** Slides the line from piece `id` one step towards the free cell (the piece must be in its row or column). */
+    private slideLine(id: number): void {
         if (this.phase !== 'playing' || this.paused) return;
         this.taps++;
         const s = this.spec, N = s.C * s.R;

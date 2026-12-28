@@ -153,6 +153,7 @@ export function showSettingsModal(parent: Node, screenBottomY: number, openProfi
         toggleSwitch(r, settings.devMode, (on) => { settings.setDevMode(on); onDevModeChanged?.(); }).setPosition(INNER_W / 2 - 29 * M, 0);
     }
 
-    label(face, i18n.t('settings.version', { v: `${APP_VERSION} (${APP_BUILD})` }), { size: 14 * M, bold: false, color: CoreColors.muted }).node.setPosition(0, at(h, 536 + devRow + privRow));
+    // small line inside the card, under the last row (user 2026-12-27: it used to fall below the card once the ad-free card was hidden)
+    label(face, i18n.t('settings.version', { v: `${APP_VERSION} (${APP_BUILD})` }), { size: 11 * M, bold: false, color: CoreColors.muted }).node.setPosition(0, at(h, 536 - NO_ADS_SHIFT + devRow + privRow));
     return layer;
 }

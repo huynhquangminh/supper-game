@@ -192,7 +192,7 @@ Chỉ khác hình, không khác sức mạnh [Đề xuất]. **Đã code 2026-12
 
 ## I. Gắn với Core / GameHost
 
-38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **60 điểm Lăn Bi**; đạt **45 điểm** ở game này → mở Làm Toán.
+38. **Mốc mở khóa** (người dùng 2026-12-26, theo `GameCatalog.ts`): mở khi đạt **60 điểm Lăn Bi**; đạt **45 điểm** ở game này → mở Nối số (2026-12-27, trước là Làm Toán).
 40. Lưu trên máy: nhân vật đã mở, đã xem cách chơi.
 41. Không cần lệnh GameHost mới (`requestRewardedAd` đã có).
 
