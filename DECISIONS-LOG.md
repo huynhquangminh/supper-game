@@ -9,6 +9,7 @@
 - **Đấu Trường** (người dùng): thêm vật phẩm **Kiếm Dài**: kiếm dài ra trong 5 giây, mỗi nhát chém trúng tối đa 4 kẻ địch. Claude đề xuất: rơi từ 10 điểm, 18 s một lần, tầm 58 → 92 px, vệt chém vàng, tên EN "Long Blade". Đã code.
 - **Đẩy Thùng** (người dùng): nút Lùi lại / Bỏ cuộc dời lên trên giữa (giữa nút tạm dừng và điểm), vì ở dưới bị vướng khi vuốt. Đã code.
 - **Ảnh App Store** (người dùng): thêm bộ cỡ 6.3" (1206×2622), thêm ảnh con phố ở cổng xóm và màn Cài đặt; ảnh Header 5244×2950 (Claude đề xuất bố cục).
+- **App Store Connect** (bản 1.0.0 build 1 đã nhận, có 2 cảnh báo): ITMS-90984 → bỏ `accelerometer` khỏi `UIRequiredDeviceCapabilities` trong `Info.plist` (có hiệu lực từ bản upload sau); ITMS-90725 → từ tháng 4/2027 phải build bằng Xcode 27 / iOS 27 SDK.
 - (người dùng) Bật lại chế độ nhà phát triển (`DEV_TOOLS_ENABLED = true`), quảng cáo dùng mã thử (`ADS_USE_TEST_IDS = true`). **Đổi cả hai về `false` trước khi nộp store.**
 
 ### 2026-12-28 (chuẩn bị bản 1.0.0)

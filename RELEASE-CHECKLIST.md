@@ -18,6 +18,8 @@
 
 - [ ] Tăng số build: `APP_BUILD` trong `AppConfig.ts` **và** Build trong Xcode (mỗi lần upload TestFlight phải khác số cũ). Đổi `APP_VERSION` khi ra bản mới.
 - [ ] Dùng **Xcode 26.3** (Xcode 26.5 trở lên đang lỗi biên dịch engine Cocos 3.8.8, file `enoki/half.h`).
+- [ ] ⏰ **Từ tháng 4/2027** Apple chỉ nhận bản build bằng Xcode 27 / iOS 27 SDK (ITMS-90725): trước đó phải thử Cocos 3.8.8 (hoặc bản mới hơn) với Xcode 27.
+- [ ] Bản upload kế tiếp phải là build **2** trở lên (build 1 đã gửi lên App Store Connect), sửa cả `AppConfig.ts` và `Info.plist`.
 - [ ] Chế độ nhà phát triển: **đang bật** từ 2026-12-29 để thử; nhớ tắt trước khi nộp store.
 - [ ] Quảng cáo: bản iPhone dùng AdMob với **mã thử của Google** (nhãn "Test Ad"), cần SDK trong `app/native/engine/ios/libs/` (thiếu thì build vẫn được nhưng không có QC). **Đừng bấm vào quảng cáo thật của chính mình** khi đã đổi sang mã thật (AdMob có thể khóa tài khoản).
 - [ ] Mở thử game 8 (Lăn Bi) trên máy thật để kiểm tra cảm biến nghiêng.
