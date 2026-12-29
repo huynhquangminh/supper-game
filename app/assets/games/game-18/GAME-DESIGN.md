@@ -116,7 +116,7 @@ Tự tổng hợp bằng `art-src/game-18/sfx.py`: push (kéo lê trên đá), b
 ## H. Màn hình & chữ
 
 35. Màn bắt đầu (nhân vật + TNT + bom, tên, kỷ lục, hàng nhân vật, Chơi, Cách chơi) → Cách chơi (lần đầu) → Chơi → Kết quả → Chơi lại / Về bản đồ.
-36. Trong ván: điểm + "Kỷ lục n" (trên phải), nút **Lùi lại ×n** (dưới giữa, mờ khi không có gì để lùi). Vuốt bắt đầu ngay trên nút vẫn tính là vuốt.
+36. Trong ván: điểm + "Kỷ lục n" (trên phải), nút **Lùi lại ×n** (trên giữa, giữa nút tạm dừng và điểm, người dùng 2026-12-29; trước ở dưới giữa bị vướng khi vuốt; mờ khi không có gì để lùi). Vuốt bắt đầu ngay trên nút vẫn tính là vuốt.
 37. Chữ song ngữ: bảng `STRINGS` trong `DayThung.ts`.
 
 ## Nhân vật mở bằng QC

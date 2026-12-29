@@ -32,7 +32,8 @@ const { ccclass } = _decorator;
  * part (legs, body, weapon) so the parts can move: legs step, body bobs, the weapon swings around the hand.
  * A fighter faces right when drawn; facing left = the "flip" node scaled -1 on x.
  *
- * Dev (browser Preview): ?daGod=1 (no damage), ?daScore=N (start with N points, to see later enemies).
+ * Dev (browser Preview): ?daGod=1 (no damage), ?daScore=N (start with N points, to see later enemies),
+ *   ?daSword=1 (Kiếm Dài drops right away and again 2 s after it runs out).
  * Keyboard: arrows / WASD walk, Space slashes.
  * Sizes: design px of the 390×844 canvas × S (S = U·k, U = width / 390, k shrinks short screens). Origin = screen
  * centre, y up. Arena positions are relative to the arena centre.
@@ -118,6 +119,10 @@ const T = {
     itemFrom: 5,              // user: items appear from 5 points
     itemLife: 8, itemBlink: 2, pickR: 22,
     shieldTime: 10,
+    // Kiếm Dài (user 2026-12-29): longer blade for 5 s, one slash hits up to 4 enemies. Reach / height / timing [Đề xuất]
+    swordTime: 5, swordMaxHits: 4, swordReach: 92, swordTall: 34,
+    swordExtra: 85,           // blade gets longer by this (SVG units; × playerScale = 34 design px, same as the extra reach)
+    swordFrom: 10, swordFirst: 4, swordGap: 18,
     rageMax: 100, rageHit: 10,          // [Đề xuất] each hit fills 10% of the rage bar (user 2026-12-27: thanh nộ)
     holdTime: 0.35, spinR: 74, spinMax: 5,   // hold a finger still 0.35 s = spin slash; kills up to 5 enemies within 74 px (user: tối đa 5)
     comboGap: 2,                        // kills less than 2 s apart = combo
@@ -194,9 +199,9 @@ const STRINGS = {
         how1: 'Kéo tay ở đâu cũng được: đấu sĩ đi theo và tự quay mặt theo hướng kéo',
         how2: 'Chạm nhanh để chém, chỉ trúng kẻ địch phía trước mặt',
         how3: 'Kẻ địch ra từ 4 cửa, càng lúc càng đông. Đứng trước mặt chúng là bị chém',
-        how4: 'Hạ kẻ địch để ghi điểm. Đi qua vật phẩm để nhặt: Bình Máu (khi dưới 50 máu), Vùng Khiên (từ 5 điểm). Hết máu là thua',
+        how4: 'Hạ địch để ghi điểm. Đi qua để nhặt Bình Máu, Vùng Khiên, Kiếm Dài (chém 4 địch). Hết máu là thua',
         minusHp: '-{n} MÁU', plusHp: '+{n} MÁU', blocked: 'CHẶN!', gotShield: 'VÙNG KHIÊN!',
-        chipShield: 'VÙNG KHIÊN {n}s',
+        chipShield: 'VÙNG KHIÊN {n}s', gotSword: 'KIẾM DÀI!', chipSword: 'KIẾM DÀI {n}s',
         tapToStart: 'CHẠM ĐỂ BẮT ĐẦU', fight: 'ĐẤU!', plus: '+{n}',
         out: 'GỤC NGÃ!', byEnemy: 'Bị {name} hạ', trialOver: 'HẾT VÁN CHƠI THỬ',
         eNgu: 'Ngư Thủ', eGay: 'Lính Gậy', eGiao: 'Lính Giáo', eKhien: 'Lính Khiên', eMuUng: 'Mũ Ưng', eKhongLo: 'Gã Khổng Lồ', eCung: 'Cung Thủ', eRieu: 'Lính Rìu', eChuy: 'Thủ Lĩnh Chùy',
@@ -215,9 +220,9 @@ const STRINGS = {
         how1: 'Drag anywhere: your gladiator follows and turns the way you drag',
         how2: 'Quick tap to slash. It only hits foes in front of you',
         how3: 'Foes walk out of 4 gates, more and more of them. Stand in front of one and you get hit',
-        how4: 'Take foes down to score. Walk over items: Potion (under 50 HP), Back Guard (from 5 points). No HP left: it is over',
+        how4: 'Take foes down to score. Walk over a Potion, Back Guard or Long Blade (5 s, hits 4 foes). No HP left: it is over',
         minusHp: '-{n} HP', plusHp: '+{n} HP', blocked: 'BLOCKED!', gotShield: 'BACK GUARD!',
-        chipShield: 'BACK GUARD {n}s',
+        chipShield: 'BACK GUARD {n}s', gotSword: 'LONG BLADE!', chipSword: 'LONG BLADE {n}s',
         tapToStart: 'TAP TO START', fight: 'FIGHT!', plus: '+{n}',
         out: 'DEFEATED!', byEnemy: 'Taken down by a {name}', trialOver: 'TRIAL OVER',
         eNgu: 'Net Fighter', eGay: 'Club Brute', eGiao: 'Spear Rookie', eKhien: 'Shield Guard', eMuUng: 'Hawk Helm', eKhongLo: 'Iron Giant', eCung: 'Archer', eRieu: 'Axe Raider', eChuy: 'Mace Captain',
@@ -231,8 +236,8 @@ const STRINGS = {
 };
 const KEY_TUT = 'tutSeen';
 
-type ItemKind = 'potion' | 'shield' | 'gift';   // gift = small potion thrown by the crowd (user 2026-12-27)
-/** Items (user 2026-12-19): Vùng Khiên from 5 points; Bình Máu whenever HP < 50 (own timer). Giày Gió dropped (user). At most one of each on the sand. */
+type ItemKind = 'potion' | 'shield' | 'sword' | 'gift';   // gift = small potion thrown by the crowd (user 2026-12-27)
+/** Items (user 2026-12-19): Vùng Khiên from 5 points; Bình Máu whenever HP < 50 (own timer); Kiếm Dài from 10 points (own timer, user 2026-12-29). Giày Gió dropped (user). At most one of each on the sand. */
 interface Item { kind: ItemKind; x: number; y: number; t: number; node: Node; op: UIOpacity }
 const HP_FULL = '#6CC58A', HP_MID = '#F6C64F';
 /** art-src/game-17/sfx.py. hit = "bịch bịch" (user 2026-12-19). */
@@ -582,6 +587,24 @@ const HEROES: Record<HeroId, { spec: HeroSpec; nameKey: string }> = {
     bach: { spec: HERO_BACH_PHU, nameKey: 'hBach' },
     vodich: { spec: HERO_VO_DICH, nameKey: 'hVoDich' },
 };
+/** Which way each weapon points (SVG, y down): the slanted swords lean back a little. */
+const WEAPON_DIR: Record<HeroId, [number, number]> = { tan: [-0.2, -0.98], riu: [0, -1], bach: [0, -1], vodich: [-0.2, -0.98] };
+/** Kiếm Dài: same fighter with a longer weapon. Everything well above the hand moves out along the weapon, the grip stays as it is. */
+function longWeapon(spec: HeroSpec, dir: [number, number]): HeroSpec {
+    const cut = spec.pivot[1] - 40, dx = dir[0] * T.swordExtra, dy = dir[1] * T.swordExtra;
+    const path = (d: string) => d.replace(/(-?[0-9.]+) (-?[0-9.]+)/g, (m, x, y) =>
+        parseFloat(y) < cut ? `${(parseFloat(x) + dx).toFixed(1)} ${(parseFloat(y) + dy).toFixed(1)}` : m);
+    return {
+        pivot: spec.pivot,
+        shapes: spec.shapes.map((sh): Shape => {
+            if (sh.p !== 'weapon') return sh;
+            if (sh.t === 'p' || sh.t === 'l') return { ...sh, d: path(sh.d) };
+            if (sh.y >= cut) return sh;
+            if (sh.t === 'r' && sh.y + sh.h > cut) return { ...sh, y: sh.y + dy, h: sh.h - dy };   // shaft: stretched
+            return { ...sh, x: sh.x + dx, y: sh.y + dy };
+        }),
+    };
+}
 const KEY_HEROES = 'heroes';
 const KEY_HERO_SEL = 'heroSel';   // the picked character (user 2026-12-24)
 
@@ -633,7 +656,7 @@ function drawPart(g: Graphics, spec: HeroSpec, part: Part, s: number, ox: number
     }
 }
 
-/** Items as on the canvas "Vật phẩm": potion bottle, blue Vùng Khiên coin. Centre = (0, 0). */
+/** Items as on the canvas "Vật phẩm": potion bottle, blue Vùng Khiên coin, red Kiếm Dài coin (2026-12-29, not on the canvas). Centre = (0, 0). */
 function drawItem(g: Graphics, kind: ItemKind, S: number): void {
     const ink = col(INK);
     g.lineJoin = Graphics.LineJoin.ROUND; g.lineCap = Graphics.LineCap.ROUND;
@@ -653,8 +676,23 @@ function drawItem(g: Graphics, kind: ItemKind, S: number): void {
         return;
     }
     const r = 15 * S;
-    g.fillColor = col('#3D6FB3'); g.circle(0, 0, r); g.fill();
+    g.fillColor = col(kind === 'sword' ? '#C0392B' : '#3D6FB3'); g.circle(0, 0, r); g.fill();
     g.lineWidth = 3 * S; g.strokeColor = ink; g.circle(0, 0, r); g.stroke();
+    if (kind === 'sword') {
+        // long sword on the diagonal, the tip sticks out of the coin; q(along, across) from the coin centre
+        const q = (a: number, b: number): [number, number] => [(a - b) * 0.7071 * S, (a + b) * 0.7071 * S];
+        const shape = (pts: [number, number][], c: string) => {
+            for (const fill of [true, false]) {
+                pts.forEach(([a, b], i) => { const [x, y] = q(a, b); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+                g.close();
+                if (fill) { g.fillColor = col(c); g.fill(); } else { g.lineWidth = 1.8 * S; g.strokeColor = ink; g.stroke(); }
+            }
+        };
+        shape([[-14, -1.5], [-6, -1.5], [-6, 1.5], [-14, 1.5]], '#7A4A2B');
+        shape([[-5, -2.6], [17, -2.6], [22, 0], [17, 2.6], [-5, 2.6]], '#EEF3F8');
+        shape([[-7, -6], [-4, -6], [-4, 6], [-7, 6]], GOLD);
+        return;
+    }
     g.fillColor = col('#FFFFFF');
     {
         const k = S * 0.9;
@@ -754,6 +792,7 @@ export class DauTruong implements GameModule {
     private readonly cfg = {
         god: devNum('daGod', 0, 0, 1) > 0,
         score: devNum('daScore', 0, 0, 999),
+        sword: devNum('daSword', 0, 0, 1) > 0,
     };
 
     // layout
@@ -816,6 +855,8 @@ export class DauTruong implements GameModule {
     private itemT = 0;
     private shieldT = 0;
     private potionT = T.potionFirst;
+    private swordT = 0;               // Kiếm Dài: seconds left
+    private swordWait = T.swordFirst;  // until the next one drops
     private itemLayer!: Node;
     private shieldNode!: Node;
     private shieldOp!: UIOpacity;
@@ -1160,7 +1201,7 @@ export class DauTruong implements GameModule {
         this.scoreLabel = outlined(makeText(this.hud, '0', Math.round(34 * U), CREAM, 0, 'display'), 3 * U, 0);
         this.scoreLabel.node.getComponent(UITransform)!.setAnchorPoint(1, 0.5);
         this.scoreLabel.node.setPosition(W / 2 - 16 * U, this.top - 32 * U);
-        this.chipLabel = makeText(this.hud, '', Math.round(11 * U), '#9CC4FF', 0, 'semi');
+        this.chipLabel = outlined(makeText(this.hud, '', Math.round(12 * U), '#9CC4FF', 0, 'semi'), 2 * U, 0);
         this.chipLabel.node.getComponent(UITransform)!.setAnchorPoint(0, 0.5);
         this.chipLabel.node.setPosition(x0, this.top - 106 * U);
         // thanh nộ (user 2026-12-27) under the HP bar
@@ -1209,7 +1250,10 @@ export class DauTruong implements GameModule {
                 g.fillColor = new Color(255, 255, 255, 70); g.rect(x0 + 6 * U, y + h - 8 * U, Math.max(0, (w - 12 * U) * f), 2.5 * U); g.fill();
             }
         }
-        const chip = this.shieldT > 0 ? this.ctx.t('chipShield', { n: Math.ceil(this.shieldT) }) : '';
+        const chips: string[] = [];
+        if (this.swordT > 0) chips.push(this.ctx.t('chipSword', { n: Math.ceil(this.swordT) }));
+        if (this.shieldT > 0) chips.push(this.ctx.t('chipShield', { n: Math.ceil(this.shieldT) }));
+        const chip = chips.join(' · ');
         if (chip !== this.shown.chip) { this.shown.chip = chip; this.chipLabel.string = chip; }
         const rk = Math.round(this.rage);
         if (rk !== this.shown.rage) {
@@ -1246,6 +1290,7 @@ export class DauTruong implements GameModule {
         p.root.setPosition(p.x, p.y); p.root.angle = 0;
         p.op.opacity = 255;
         p.weapon.angle = 0;
+        p.spec = HEROES[this.heroId].spec;
         drawFighter(p, false);
         this.hp = T.hpMax;
         this.invT = 0; this.slashCd = 0;
@@ -1268,6 +1313,7 @@ export class DauTruong implements GameModule {
         for (const it of this.items) { Tween.stopAllByTarget(it.op); it.node.destroy(); }
         this.items = [];
         this.itemT = 3; this.shieldT = 0; this.potionT = T.potionFirst; this.pickups = 0;
+        this.swordT = 0; this.swordWait = this.cfg.sword ? 1 : T.swordFirst;
         this.shieldOp.opacity = 0;
         this.updateHud();
     }
@@ -1400,31 +1446,32 @@ export class DauTruong implements GameModule {
         const p = this.player, S = this.S;
         swing(p, 150, 0.06, 0.16);
         this.slashArc(p);
-        // only the closest T.slashMaxHits enemies in the zone are hit (user: not the whole crowd)
+        const long = this.swordT > 0, reach = long ? T.swordReach : T.slashReach, tall = long ? T.swordTall : T.slashTall;
+        // only the closest T.slashMaxHits (Kiếm Dài: T.swordMaxHits) enemies in the zone are hit (user: not the whole crowd)
         const inZone = this.enemies.filter((e) => {
             const fx = (e.x - p.x) * p.face, dy = Math.abs(e.y - p.y);
-            return fx >= -T.slashBack * S && fx <= T.slashReach * S && dy <= T.slashTall * S;
+            return fx >= -T.slashBack * S && fx <= reach * S && dy <= tall * S;
         }).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
-        const targets = inZone.slice(0, T.slashMaxHits);
+        const targets = inZone.slice(0, long ? T.swordMaxHits : T.slashMaxHits);
         for (const e of targets) this.hitEnemy(e);
         const hit = targets.length > 0;
         if (hit) { this.shake(3 * S); this.play('hit'); } else this.play('swing', 0.8);
     }
-    /** White crescent in front of the player, gone in 0.16 s. */
+    /** White crescent in front of the player, gone in 0.16 s; bigger and golden with Kiếm Dài. */
     private slashArc(p: Fighter): void {
         const S = this.S;
         const n = makeNode('slash', this.fxLayer, 120 * S, 120 * S);
         n.setPosition(p.x + p.face * 18 * S, p.y + 26 * S);
         n.setScale(p.face, 1, 1);
         const g = n.addComponent(Graphics);
-        const r = 44 * S;
+        const long = this.swordT > 0, r = (long ? 44 * T.swordReach / T.slashReach : 44) * S;
         const path = () => {
             g.moveTo(0, r);
             g.quadraticCurveTo(r * 1.35, r * 0.2, r * 0.55, -r * 0.95);
             g.quadraticCurveTo(r * 0.95, r * 0.05, 0, r);
             g.close();
         };
-        g.fillColor = new Color(255, 255, 255, 235); path(); g.fill();
+        g.fillColor = long ? new Color(255, 232, 150, 235) : new Color(255, 255, 255, 235); path(); g.fill();
         g.lineWidth = 2 * S; g.strokeColor = col(INK); path(); g.stroke();
         const op = n.addComponent(UIOpacity);
         tween(op).delay(0.05).to(0.11, { opacity: 0 }).call(() => n.destroy()).start();
@@ -1610,6 +1657,14 @@ export class DauTruong implements GameModule {
             this.itemT -= dt;
             if (this.itemT <= 0) { this.itemT = this.itemEvery(); this.spawnItem('shield'); }
         }
+        // Kiếm Dài (user 2026-12-29): from 10 points, own timer, held while one is on the sand or in use
+        if (this.swordT > 0) {
+            this.swordT = Math.max(0, this.swordT - dt);
+            if (this.swordT <= 0) this.setLongSword(false);
+        } else if ((this.points >= T.swordFrom || this.cfg.sword) && !has('sword')) {
+            this.swordWait -= dt;
+            if (this.swordWait <= 0) { this.swordWait = this.cfg.sword ? 2 : T.swordGap; this.spawnItem('sword'); }
+        }
         // Bình Máu: only while HP < 50 (user), on its own timer so it always comes
         if (this.hp < T.potionBelow && !has('potion')) {
             this.potionT -= dt;
@@ -1622,6 +1677,12 @@ export class DauTruong implements GameModule {
             it.op.opacity = it.t < T.itemBlink && Math.floor(it.t * 8) % 2 === 0 ? 60 : 255;
             it.node.setPosition(it.x, it.y + Math.sin(it.t * 5) * 2 * S);
         }
+    }
+    /** Redraws only the weapon, so a swing or a step in progress is not disturbed. */
+    private setLongSword(on: boolean): void {
+        const p = this.player, base = HEROES[this.heroId].spec;
+        p.spec = on ? longWeapon(base, WEAPON_DIR[this.heroId]) : base;
+        drawPart(p.gs.weapon, p.spec, 'weapon', p.s, p.spec.pivot[0], p.spec.pivot[1], false);
     }
     private spawnItem(kind: ItemKind): void {
         const S = this.S, p = this.player;
@@ -1649,6 +1710,10 @@ export class DauTruong implements GameModule {
             const before = this.hp;
             this.hp = Math.min(T.hpMax, this.hp + (it.kind === 'gift' ? T.potionSmall : T.potionHeal));
             this.floatText(this.ctx.t('plusHp', { n: this.hp - before }), p.x, p.y + 70 * S, HP_FULL, Math.round(18 * S));
+        } else if (it.kind === 'sword') {
+            this.swordT = T.swordTime;
+            this.setLongSword(true);
+            this.floatText(this.ctx.t('gotSword'), p.x, p.y + 70 * S, GOLD, Math.round(16 * S));
         } else {
             this.shieldT = T.shieldTime;
             this.floatText(this.ctx.t('gotShield'), p.x, p.y + 70 * S, '#9CC4FF', Math.round(16 * S));

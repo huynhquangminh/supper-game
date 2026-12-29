@@ -11,7 +11,7 @@
 | Mã game | `game-17` |
 | Vị trí | **Thứ 13 trên con phố** (người dùng 2026-12-26; mã vẫn là `game-17`) |
 | Tên VI / EN | **Đấu Trường** / **Arena Brawl** [Đề xuất, tên tạm] |
-| Trạng thái | **Bước 1 đã code 2026-12-19** (`scripts/DauTruong.ts`), chờ chơi thử. Lệnh thử: `?daGod=1` (không mất máu), `?daScore=N` (bắt đầu với N điểm) |
+| Trạng thái | **Bước 1 đã code 2026-12-19** (`scripts/DauTruong.ts`), chờ chơi thử. Lệnh thử: `?daGod=1` (không mất máu), `?daScore=N` (bắt đầu với N điểm), `?daSword=1` (Kiếm Dài rơi ngay và liên tục) |
 
 ## A. Ý tưởng & thể loại
 
@@ -44,7 +44,7 @@
     - **Kéo tay ở bất kỳ đâu** (thường ở nửa dưới màn hình): nhân vật di chuyển theo độ dời của ngón tay [Đề xuất: tỉ lệ 1:1, tối đa ~260 px/s; nhân vật không ra khỏi sàn cát].
     - **Tự quay mặt theo hướng kéo ngang**: kéo sang trái → quay trái, kéo sang phải → quay phải. Kéo thẳng lên/xuống giữ hướng cũ. Đổi hướng = lật hình (scale X = −1).
     - **Chạm 1 lần = chém xuống ngay** (không có chạm 2 lần). [Đề xuất] chạm = nhấc ngón trong 0,25 s, dời < 12 px; đang kéo thì chạm bằng ngón thứ hai. Hồi chiêu ~0,35 s.
-    - Nhát chém trúng **vùng phía trước mặt** [Đề xuất: tầm ~58 px]; **mỗi nhát chỉ trúng 2 kẻ địch gần nhất** (người dùng 2026-12-19), không trúng cả đám đang tụ lại.
+    - Nhát chém trúng **vùng phía trước mặt** [Đề xuất: tầm ~58 px]; **mỗi nhát chỉ trúng 2 kẻ địch gần nhất** (người dùng 2026-12-19; có Kiếm Dài thì 4), không trúng cả đám đang tụ lại.
     - Máy tính (Preview): WASD/mũi tên đi, Space chém.
 15. Dọc. **Sân to hơn** (người dùng 2026-12-19: sàn cát bán kính 178, tường 194, khán đài 218 trên khung rộng 390; khán đài tràn ra hai mép màn hình). **Sân dời lên trên** (người dùng: tay điều khiển ở dưới sẽ che): HUD trên cùng → mặt tiền đấu trường → sân tròn (tâm khoảng 46% chiều cao màn hình) → nửa dưới là vùng kéo tay (nền đá, cột).
 16. Bắt đầu: màn bắt đầu → Chơi → nhân vật đứng giữa sân, "3-2-1-ĐẤU!" [Đề xuất] → kẻ địch đầu tiên ra.
@@ -63,6 +63,7 @@
     | Vật phẩm | Hình | Tác dụng |
     |---|---|---|
     | **Bình Máu** | bình thuốc đỏ có nút gỗ | +30 máu [Đề xuất] (tối đa 100). **Chỉ rơi khi còn dưới 50 máu** (người dùng) |
+    | **Kiếm Dài** (người dùng 2026-12-29) | đồng tròn đỏ có thanh kiếm chéo | Vũ khí dài ra **5 giây**, **mỗi nhát chém trúng tối đa 4 kẻ địch** (bình thường 2). [Đề xuất] tầm 58 → 92 px, vùng cao 26 → 34 px, vệt chém to màu vàng; rơi từ 10 điểm, 18 s một lần (đồng hồ riêng). Mỗi địch trúng vẫn mất 1 nhát. Lực Sĩ Rìu thì rìu dài ra. Hình chưa có trên canvas |
     | **Vùng Khiên** | vùng sáng xanh nửa vòng **sau lưng** (không phải đeo khiên) | Chặn mọi nhát chém từ phía sau trong 10 s [Đề xuất]. Phía trước vẫn mất máu. "Phía sau" = kẻ địch đứng ở phía ngược hướng mặt |
     
 21. **Ngẫu nhiên**: kẻ địch ra cửa nào, loại nào (theo tỉ lệ ở bảng độ khó), lúc nào chém; vật phẩm loại nào, rơi chỗ nào (không rơi sát kẻ địch [Đề xuất]).
@@ -174,7 +175,7 @@ Tự tổng hợp bằng `art-src/game-17/sfx.py` (**đã làm 2026-12-19**: hit
 | `howto.tap` | Chạm: chém | Tap: slash |
 | `howto.item` | Đi qua: nhặt vật phẩm | Walk over: pick up items |
 | `start.fight` | ĐẤU! | FIGHT! |
-| `item.potion` / `item.shield` / `item.boots` | Bình Máu / Vùng Khiên / Giày Gió | Potion / Back Guard / Wind Boots |
+| `item.potion` / `item.shield` / `gotSword` | Bình Máu / Vùng Khiên / Kiếm Dài | Potion / Back Guard / Long Blade |
 | `cheer.*` | (bảng chữ cổ vũ) | |
 
 ## Nhân vật mở bằng QC

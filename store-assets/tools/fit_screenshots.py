@@ -6,6 +6,7 @@ Turn raw iPhone screenshots into App Store sizes.
 2. Run from the repo root:  python3 store-assets/tools/fit_screenshots.py
    -> screenshots/ios-6.9/<name>.png  1320x2868 (6.9" slot, required)
    -> screenshots/ios-6.5/<name>.png  1242x2688 (6.5" slot, optional backup)
+   -> screenshots/ios-6.3/<name>.png  1206x2622 (6.3" slot)
 Images are scaled to cover the target and centre-cropped (iPhone 15 shots 1179x2556 only
 lose ~1 px), and saved as RGB without alpha (App Store rejects transparency).
 """
@@ -14,7 +15,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "store-assets/screenshots/raw"
-TARGETS = {"ios-6.9": (1320, 2868), "ios-6.5": (1242, 2688)}
+TARGETS = {"ios-6.9": (1320, 2868), "ios-6.5": (1242, 2688), "ios-6.3": (1206, 2622)}
 
 files = sorted(p for p in RAW.iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg"))
 if not files:

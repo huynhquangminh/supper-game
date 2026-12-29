@@ -9,7 +9,9 @@ store-assets/
 ├── screenshots/
 │   ├── raw/      ← bỏ ảnh chụp màn hình gốc từ iPhone vào đây
 │   ├── ios-6.9/  ← ảnh 1320×2868 để upload ô 6.9" (bắt buộc)
+│   ├── ios-6.3/{vi,en}/  ← ảnh 1206×2622 cho ô 6.3" (thu nhỏ từ bộ 6.9", 2026-12-29)
 │   └── ios-6.5/  ← ảnh 1242×2688 cho ô 6.5" (dự phòng, không bắt buộc khi đã có 6.9")
+├── header/   ← ảnh 5244×2950 cho ô Header and Search Results (2026-12-29)
 └── tools/
     ├── make_icons.py       ← xuất lại icon từ art-src/core/app_icon_1024.png
     └── fit_screenshots.py  ← đổi ảnh trong raw/ sang đúng cỡ App Store
@@ -26,6 +28,8 @@ python3 store-assets/tools/make_icons.py
 ## Ảnh chụp màn hình (App Store)
 - 1–10 ảnh mỗi ngôn ngữ, PNG/JPG, **không có nền trong suốt**, dọc.
 - Ô **6.9"** nhận 1320×2868 hoặc 1290×2796. App Store tự thu nhỏ cho máy nhỏ hơn.
+- Ô **6.3"** nhận 1206×2622 hoặc 1179×2556.
+- `11-street-gate` và `12-settings` là ảnh thêm: mỗi ô chỉ nhận tối đa 10 ảnh, muốn dùng thì bỏ bớt ảnh khác.
 - App chỉ chạy trên iPhone (2026-12-26) nên không cần ảnh iPad.
 
 **Chụp tự động từ Preview** (đang dùng, 2026-12-26): ảnh nằm sẵn trong `screenshots/ios-6.9/vi/` và `screenshots/ios-6.9/en/`, đánh số theo thứ tự hiện trên store. Muốn chụp lại: mở project trong Cocos rồi xem `tools/capture/README.md`.

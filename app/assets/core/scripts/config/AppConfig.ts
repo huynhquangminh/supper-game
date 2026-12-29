@@ -14,8 +14,8 @@ export const SUPPORT_URL = WEBSITE_URL + 'support/';
 /**
  * ⚠️ RELEASE CHECK (user, 2026-11-24): set to FALSE before building the version for real players
  * (App Store release / public TestFlight). See RELEASE-CHECKLIST.md at the project root.
- * true  = Settings shows the "Developer mode" switch; when the switch is on the player cannot lose
- *         in any game, to test every level on a real device.
+ * true  = Settings shows the "Developer mode" switch; when the switch is on every game is open
+ *         (games still end as usual, 2026-12-15), to test on a real device.
  * false = switch hidden and developer mode forced off (even if it was saved as on).
  */
-export const DEV_TOOLS_ENABLED: boolean = false;
+export const DEV_TOOLS_ENABLED: boolean = true;

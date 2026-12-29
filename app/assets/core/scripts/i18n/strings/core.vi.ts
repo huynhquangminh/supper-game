@@ -107,7 +107,7 @@ export const CORE_STRINGS_VI = {
     'm9.irreversible': 'Không thể hoàn tác.',
     'm9.next': 'Tiếp tục',
     'm9.typeLabel': 'Gõ {word} để xác nhận',
-    'm9.word': 'XÓA',
+    'm9.word': 'DELETE',
     'm9.delete': 'Xóa',
     'm9.typeError': 'Gõ đúng {word} để xác nhận.',
     'm9.done': 'Đã xóa dữ liệu trên máy này',

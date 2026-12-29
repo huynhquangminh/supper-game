@@ -5,8 +5,15 @@
 
 ## Nhật ký
 
+### 2026-12-29 (Đấu Trường: Kiếm Dài; bật lại chế độ thử)
+- **Đấu Trường** (người dùng): thêm vật phẩm **Kiếm Dài**: kiếm dài ra trong 5 giây, mỗi nhát chém trúng tối đa 4 kẻ địch. Claude đề xuất: rơi từ 10 điểm, 18 s một lần, tầm 58 → 92 px, vệt chém vàng, tên EN "Long Blade". Đã code.
+- **Đẩy Thùng** (người dùng): nút Lùi lại / Bỏ cuộc dời lên trên giữa (giữa nút tạm dừng và điểm), vì ở dưới bị vướng khi vuốt. Đã code.
+- **Ảnh App Store** (người dùng): thêm bộ cỡ 6.3" (1206×2622), thêm ảnh con phố ở cổng xóm và màn Cài đặt; ảnh Header 5244×2950 (Claude đề xuất bố cục).
+- (người dùng) Bật lại chế độ nhà phát triển (`DEV_TOOLS_ENABLED = true`), quảng cáo dùng mã thử (`ADS_USE_TEST_IDS = true`). **Đổi cả hai về `false` trước khi nộp store.**
+
 ### 2026-12-28 (chuẩn bị bản 1.0.0)
-- (người dùng) `DEV_TOOLS_ENABLED = false`; `ADS_USE_TEST_IDS` giữ `true` để kiểm lại mã AdMob, đổi `false` trước khi nộp store; phiên bản **1.0.0** trong `AppConfig.ts` và `Info.plist` (build 1).
+- (người dùng) **Xóa dữ liệu**: chữ phải gõ để xác nhận ở bản tiếng Việt đổi từ "XÓA" thành "DELETE" (giống bản tiếng Anh, khỏi gõ dấu; gõ chữ thường cũng nhận).
+- (người dùng) `DEV_TOOLS_ENABLED = false`; `ADS_USE_TEST_IDS = false` (mã AdMob thật); phiên bản **1.0.0** trong `AppConfig.ts` và `Info.plist` (build 1).
 - (người dùng) **Bóng Đổi Màu (game 3)**: tiêu đề VI "BALL JUMP" → "BÓNG ĐỔI MÀU". Claude dùng M PLUS Rounded 1c Bold (font chữ Việt đã duyệt của game này) vì Fredoka thiếu Đ, Ổ; bản EN giữ nguyên.
 - (người dùng) **Ghép Tranh (game 7)**: xác nhận có quyền dùng 5 tranh round 4 (Hồ Gươm, Ngọa Hổ Tàng Long, Sài Gòn, Lăng Bác, Mục đồng Đông Hồ).
 

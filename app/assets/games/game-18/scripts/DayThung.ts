@@ -658,7 +658,7 @@ export class DayThung implements GameModule {
 
     // ---------------------------------------------------------------- HUD
 
-    /** Canvas "Màn chơi": pause corner left empty, score + best on the right, hint / undo button at the bottom. */
+    /** Canvas "Màn chơi": pause corner left empty, undo button in the middle, score + best on the right, hint at the bottom. */
     private buildHud(): void {
         const { W, H, U } = this;
         this.hud = makeNode('hud', this.ctx.root, W, H);
@@ -680,7 +680,7 @@ export class DayThung implements GameModule {
 
         const bw = 156 * U, bh = 48 * U;
         this.undoBtn = makeNode('undo', this.ctx.root, bw, bh);
-        this.undoBtn.setPosition(0, this.bottom + 46 * U);
+        this.undoBtn.setPosition(0, this.top - 44 * U);      // user 2026-12-29: at the top, between pause and score (at the bottom the swiping hand and the room were in its way)
         const look = (fill: string, text: string, icon: string, kind: BtnIcon = 'undo'): UIOpacity => {
             const n = makeNode('look', this.undoBtn, bw, bh);
             this.panel(n.addComponent(Graphics), 0, 0, bw, bh, 14 * U, fill, 3 * U, 5 * U);

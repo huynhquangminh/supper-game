@@ -15,7 +15,8 @@
 | Support URL | https://xom-game.minhhuynh.workers.dev/support/ |
 | Marketing URL | https://xom-game.minhhuynh.workers.dev/ |
 | Copyright | 2026 Minh Huynh |
-| Ảnh chụp | `screenshots/ios-6.9/vi/` và `screenshots/ios-6.9/en/` |
+| Ảnh chụp | 6.9": `screenshots/ios-6.9/vi/`, `screenshots/ios-6.9/en/` · 6.3": `screenshots/ios-6.3/vi/`, `screenshots/ios-6.3/en/` |
+| Header and Search Results | `header/header-5244x2950.png` |
 
 ## Tiếng Việt
 
